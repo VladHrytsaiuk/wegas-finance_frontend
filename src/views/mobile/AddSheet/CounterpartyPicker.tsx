@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { HiCheck } from "react-icons/hi2";
+import { HiCheck, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import type { Counterparty } from "../../../types";
 import { getCpCategoriesApi } from "../../../services/apiCounterparties";
 import { Sheet, PrimaryButton } from "../../../mobile/ui/Sheet";
 import { Section, Group, Row } from "../../../mobile/ui/Group";
+import { Footnote } from "../../../mobile/ui/Field";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Segmented } from "../../../mobile/ui/Segmented";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 import { CounterpartyTile } from "../../../mobile/counterpartyTile";
+import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 
 // Вибір контрагента з тими ж групами, що й у старій формі: тип (магазини,
 // інше, люди) → категорія контрагента → контрагенти. Зверху — часті.
@@ -42,30 +45,12 @@ const NameInput = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 17px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
 `;
 
 interface CounterpartyPickerProps {
@@ -81,6 +66,8 @@ interface CounterpartyPickerProps {
   onSelect: (id: string) => void;
   onCreate: (data: NewCounterparty) => void;
   isCreating: boolean;
+  /** Категорія, яку показати першою (частина назви), напр. комунальні послуги. */
+  firstCategory?: string;
   /** «Не вказувати» — для необов'язкового поля. */
   onClear?: () => void;
 }
@@ -96,14 +83,16 @@ export function CounterpartyPicker({
   onSelect,
   onCreate,
   isCreating,
+  firstCategory,
   onClear,
 }: CounterpartyPickerProps) {
+  const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
   // Чернетка нового контрагента; null — показуємо список.
   const [draft, setDraft] = useState<NewCounterparty | null>(null);
 
   const { data: cpCategories = [] } = useQuery({
-    queryKey: ["cp-categories-for-select"],
+    queryKey: ["counterparty-categories"],
     queryFn: getCpCategoriesApi,
     enabled: open,
     staleTime: 5 * 60 * 1000,
@@ -114,7 +103,12 @@ export function CounterpartyPicker({
   const q = query.trim().toLowerCase();
   const exists = counterparties.some((c) => c.name.toLowerCase() === q);
 
+  // У борг дають людям: магазини й сервіси тут лише в пошуку, щоб не затуляли людей.
+  const peopleOnly = typeOrder[0] === "person" && !q;
+
   const sections = useMemo(() => {
+    const isFirst = (name: string) =>
+      !!firstCategory && name.toLowerCase().includes(firstCategory);
     const byUsage = (a: Counterparty, b: Counterparty) =>
       (usage.get(b.id) || 0) - (usage.get(a.id) || 0) ||
       a.name.localeCompare(b.name);
@@ -134,14 +128,20 @@ export function CounterpartyPicker({
         .filter((cp) => usage.get(cp.id))
         .sort(byUsage)
         .slice(0, 5);
-      if (frequent.length)
+      // Людей кілька — вони й так усі на екрані, повторювати нема чого.
+      const few = peopleOnly && visible.filter((cp) => cp.type === "person").length <= 5;
+      if (frequent.length && !few)
         result.push({ key: "frequent", caption: "Часті", items: frequent });
     }
-    for (const type of typeOrder) {
+    for (const type of peopleOnly ? (["person"] as const) : typeOrder) {
       const ofType = visible.filter((cp) => (cp.type || "other") === type);
       const categories = cpCategories
         .filter((c) => c.type === type)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(
+          (a, b) =>
+            Number(isFirst(b.name)) - Number(isFirst(a.name)) ||
+            a.name.localeCompare(b.name),
+        );
       for (const category of categories) {
         const items = ofType
           .filter((cp) => cp.category_id === category.id)
@@ -163,7 +163,7 @@ export function CounterpartyPicker({
         });
     }
     return result;
-  }, [counterparties, cpCategories, usage, typeOrder, q]);
+  }, [counterparties, cpCategories, usage, typeOrder, q, peopleOnly, firstCategory]);
 
   const close = (next: boolean) => {
     if (!next) {
@@ -208,6 +208,7 @@ export function CounterpartyPicker({
             title={
               <NameInput
                 type="text"
+                autoFocus={!isMobile}
                 aria-label="Назва контрагента"
                 placeholder="Назва"
                 value={draft.name}
@@ -230,7 +231,7 @@ export function CounterpartyPicker({
         />
         {draftCategories.length > 0 && (
           <Section caption="Категорія">
-            <ChipRow role="group" aria-label="Категорія контрагента">
+            <WrapRow role="group" aria-label="Категорія контрагента">
               {draftCategories.map((c) => (
                 <Chip
                   key={c.id}
@@ -248,7 +249,7 @@ export function CounterpartyPicker({
                   {c.name}
                 </Chip>
               ))}
-            </ChipRow>
+            </WrapRow>
           </Section>
         )}
       </Sheet>
@@ -260,15 +261,14 @@ export function CounterpartyPicker({
       <SearchField
         value={query}
         onChange={setQuery}
-        placeholder="Пошук"
         label="Пошук контрагента"
       />
-      {q && !exists && (
+      {!q && (
         <Group>
           <Row
-            onClick={() => setDraft({ name: query.trim(), type: typeOrder[0] })}
-            title={`Додати «${query.trim()}»`}
-            inset={16}
+            onClick={() => setDraft({ name: "", type: typeOrder[0] })}
+            title={peopleOnly ? "Нова людина" : "Новий контрагент"}
+            leading={<HiPlus size={20} color="var(--m-accent)" aria-hidden="true" />}
           />
         </Group>
       )}
@@ -295,12 +295,21 @@ export function CounterpartyPicker({
                 trailing={
                   cp.id === value ? <Check aria-label="Обрано" /> : undefined
                 }
-                inset={58}
               />
             ))}
           </Group>
         </Section>
       ))}
+      {/* Після збігів: Enter у пошуку бере наявного, а не створює ще одного. */}
+      {q && !exists && (
+        <Group>
+          <Row
+            onClick={() => setDraft({ name: query.trim(), type: typeOrder[0] })}
+            title={`Додати «${query.trim()}»`}
+          />
+        </Group>
+      )}
+      {peopleOnly && <Footnote>Магазин чи компанію знайдіть за назвою в пошуку.</Footnote>}
     </Sheet>
   );
 }

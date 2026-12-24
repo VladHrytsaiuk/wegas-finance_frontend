@@ -15,6 +15,10 @@ export interface TransactionFilters {
   search?: string;
   sort?: string;
   asset_id?: string;
+  /** Лише рахунки цієї людини. */
+  owner?: string;
+  /** Рядки списку приходять без товарів; «items» просить додати й їх. */
+  include?: "items";
 }
 
 // 🔥 ДОДАНО: Тип для створення активу при покупці

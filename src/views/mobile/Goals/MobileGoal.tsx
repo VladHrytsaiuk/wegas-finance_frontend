@@ -19,6 +19,7 @@ import { useUserRole } from "../../../hooks/useUserRole";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { safeExternalUrl } from "../../../utils/safeUrl";
 import { AccountTile } from "../../../mobile/accountTile";
+import { RowInput } from "../../../mobile/ui/Field";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
@@ -29,42 +30,24 @@ import {
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { Tile } from "../../../mobile/ui/Tile";
+import { AddSheet } from "../AddSheet/AddSheet";
+import { emptyInitial } from "../AddSheet/editState";
 import { GoalFormSheet } from "./GoalFormSheet";
-import { deadlineLabel, goalStats } from "./goals";
+import { goalStats } from "./goals";
+import { daysText } from "../../../mobile/plural";
+import {
+  ActionButton,
+  Actions,
+  Body,
+  DestructiveButton,
+  DetailHero,
+  Note,
+  Page,
+  ProgressBar,
+} from "../../../mobile/ui/Page";
 
 // Ціль: прогрес, прогноз, рахунки-джерела, опис, фото й дії старих GoalCard /
 // GoalDetails (пауза, змінити, видалити, продовжити термін).
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
-
-const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-
-  h2 {
-    margin: 6px 0 0;
-    font-size: 22px;
-    font-weight: 700;
-  }
-`;
 
 const Photo = styled.button`
   width: 100%;
@@ -82,119 +65,23 @@ const Photo = styled.button`
   }
 `;
 
-const Card = styled.div`
+const Progress = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-`;
-
-const Big = styled.strong`
-  font-size: 30px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-`;
-
-const Track = styled.span`
-  display: block;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--m-fill);
-  overflow: hidden;
-`;
-
-const Fill = styled.span<{ $pct: number; $color: string }>`
-  display: block;
-  height: 100%;
-  width: ${(p) => p.$pct}%;
-  border-radius: 4px;
-  background: ${(p) => p.$color};
 `;
 
 const Line = styled.span`
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  font-size: 15px;
-  color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
-`;
-
-const Badge = styled.span<{ $tone: "accent" | "warning" | "muted" }>`
-  padding: 3px 10px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: ${(p) => (p.$tone === "accent" ? "var(--m-accent)" : p.$tone === "warning" ? "#c2410c" : "var(--m-label-2)")};
-  background: ${(p) =>
-    p.$tone === "accent"
-      ? "var(--m-accent-soft)"
-      : p.$tone === "warning"
-        ? "#fdf0e6"
-        : "var(--m-fill)"};
-`;
-
-const Note = styled.p`
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  font-size: 16px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-`;
-
-const Actions = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-`;
-
-const ActionButton = styled.button<{ $primary?: boolean }>`
-  min-height: 44px;
-  border: none;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  color: ${(p) => (p.$primary ? "var(--m-on-accent)" : "var(--m-accent)")};
-  background: ${(p) => (p.$primary ? "var(--m-accent)" : "var(--m-accent-soft)")};
-
-  &:disabled {
-    opacity: 0.5;
-  }
-`;
-
-const DestructiveButton = styled.button`
-  width: 100%;
-  min-height: 48px;
-  border: none;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  font: inherit;
-  font-size: 17px;
-  color: #ff3b30;
-  cursor: pointer;
-`;
-
-const DateField = styled.input`
-  border: none;
-  background: none;
-  outline: none;
-  font: inherit;
-  font-size: 17px;
-  color: var(--m-label);
-  text-align: right;
+  gap: 2px 12px;
 `;
 
 const FORECAST: Record<string, string> = {
-  reached: "Ціль досягнута",
-  on_track: "Встигаєте вчасно",
-  behind: "Відстаєте від дедлайну",
-  no_data: "Мало даних для прогнозу",
+  on_track: "Встигаєте",
+  behind: "Відстаєте",
+  no_data: "Мало даних",
 };
 
 export default function MobileGoal() {
@@ -213,6 +100,7 @@ export default function MobileGoal() {
     actions: ConfirmAction[];
   }>(null);
   const [viewer, setViewer] = useState(false);
+  const [toppingUp, setToppingUp] = useState(false);
 
   const {
     data: goal,
@@ -275,15 +163,16 @@ export default function MobileGoal() {
     formatMoney(minor, cur, language);
   const photo = getUploadedFileUrl(goal.photo_url);
   const link = safeExternalUrl(goal.external_link);
-  const accounts = (goal.accounts ?? []) as Account[];
+  const accounts = (goal.accounts ?? []) as (Account & { is_synced?: boolean })[];
   const accountsTotal = accounts.reduce((sum, a) => sum + (a.balance || 0), 0);
   const canEdit = !goal.user_id || goal.user_id === me?.id;
-  const canPause = goal.status === "active" || goal.status === "paused";
-  const tone = stats.isCompleted
-    ? "accent"
-    : stats.isOverdue || goal.status === "failed"
-      ? "warning"
-      : "muted";
+  // Досягнуту ціль нема сенсу ставити на паузу — лише зняти з неї.
+  const canPause =
+    goal.status === "paused" || (goal.status === "active" && !stats.isCompleted);
+  // Гроші на ціль — це переказ на її рахунок; банківський рахунок поповнює лише банк.
+  const topUpAccount = accounts.find((a) => !a.is_synced && !a.is_archived);
+  const canTopUp = !!topUpAccount && !stats.isCompleted && !stats.isPaused;
+  const canExtend = stats.isOverdue || goal.status === "failed";
   const statusText = stats.isCompleted
     ? "Ціль досягнута"
     : stats.isPaused
@@ -312,35 +201,35 @@ export default function MobileGoal() {
             aria-label="Фото цілі"
             onClick={() => setViewer(true)}
           >
-            <img src={photo} alt="" />
+            <img src={photo} alt="" height={220} />
           </Photo>
         )}
-        <Hero>
-          {!photo && <Tile iconName={goal.icon} color={goal.color} size={64} />}
-          <h2>{goal.name}</h2>
-          <Badge $tone={tone}>{statusText}</Badge>
-        </Hero>
+        <DetailHero
+          tile={photo ? undefined : <Tile iconName={goal.icon} color={goal.color} size={48} />}
+          title={goal.name}
+          meta={statusText}
+          amount={money(goal.current_amount)}
+          note={
+            <Progress>
+              <ProgressBar pct={stats.percentage} color={goal.color || undefined} height={8} />
+              <Line>
+                <span>
+                  {Math.round(stats.percentage)}% з {formatMoney(goal.target_amount, goal.currency, language, goal.target_amount % 100 !== 0)}
+                </span>
+                {!stats.isCompleted && <span>лишилось {money(stats.remaining)}</span>}
+              </Line>
+            </Progress>
+          }
+        />
 
-        <Card>
-          <Big>{money(goal.current_amount)}</Big>
-          <Track>
-            <Fill
-              $pct={stats.percentage}
-              $color={goal.color || "var(--m-accent)"}
-            />
-          </Track>
-          <Line>
-            <span>з {money(goal.target_amount)}</span>
-            <span>{Math.round(stats.percentage)}%</span>
-          </Line>
-          {!stats.isCompleted && (
-            <Line>Залишилось зібрати: {money(stats.remaining)}</Line>
-          )}
-        </Card>
-
-        {canEdit && (
+        {(canTopUp || (canEdit && (canPause || canExtend))) && (
           <Actions>
-            {canPause && (
+            {canTopUp && (
+              <ActionButton type="button" $primary={!canExtend} onClick={() => setToppingUp(true)}>
+                Поповнити
+              </ActionButton>
+            )}
+            {canEdit && canPause && (
               <ActionButton
                 type="button"
                 disabled={update.isPending}
@@ -353,7 +242,7 @@ export default function MobileGoal() {
                 {stats.isPaused ? "Відновити" : "Пауза"}
               </ActionButton>
             )}
-            {(stats.isOverdue || goal.status === "failed") && (
+            {canEdit && canExtend && (
               <ActionButton
                 type="button"
                 $primary
@@ -378,22 +267,25 @@ export default function MobileGoal() {
               </Meta>
             }
           />
-          {goal.date_deadline && (
+          {!stats.isCompleted && stats.daysLeft !== null && stats.daysLeft >= 0 && (
             <Row
-              title="Днів лишилось"
-              trailing={<Meta>{deadlineLabel(goal, stats)}</Meta>}
+              title="Лишилось"
+              trailing={<Meta>{stats.daysLeft === 0 ? "Сьогодні" : daysText(stats.daysLeft)}</Meta>}
             />
           )}
-          <Row
-            title="Прогноз"
-            subtitle={
-              stats.forecastDate
-                ? `Досягнете ${format(stats.forecastDate, "d MMMM yyyy", { locale: uk })}`
-                : undefined
-            }
-            trailing={<Meta>{FORECAST[stats.forecastStatus]}</Meta>}
-          />
           {!stats.isCompleted && (
+            <Row
+              title="Прогноз"
+              subtitle={
+                stats.forecastDate
+                  ? `За нинішнього темпу ${format(stats.forecastDate, "d MMMM yyyy", { locale: uk })}`
+                  : undefined
+              }
+              wrapSubtitle
+              trailing={<Meta>{FORECAST[stats.forecastStatus]}</Meta>}
+            />
+          )}
+          {!stats.isCompleted && !!goal.date_deadline && (
             <Row
               title="Потрібно на день"
               trailing={<Amount>{money(stats.dailyNeeded)}</Amount>}
@@ -411,7 +303,6 @@ export default function MobileGoal() {
                 title={acc.name}
                 trailing={<Meta>{money(acc.balance ?? 0, acc.currency)}</Meta>}
                 chevron
-                inset={58}
               />
             ))}
             {accounts.length > 0 ? (
@@ -441,7 +332,6 @@ export default function MobileGoal() {
               }
               title="Посилання"
               subtitle={goal.external_link}
-              inset={48}
             />
           </Group>
         )}
@@ -503,7 +393,7 @@ export default function MobileGoal() {
           <Row
             title="Новий дедлайн"
             trailing={
-              <DateField
+              <RowInput
                 type="date"
                 aria-label="Новий дедлайн"
                 min={format(new Date(), "yyyy-MM-dd")}
@@ -514,6 +404,20 @@ export default function MobileGoal() {
           />
         </Group>
       </Sheet>
+      {toppingUp && topUpAccount && (
+        <AddSheet
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setToppingUp(false);
+              refresh();
+            }
+          }}
+          onOpenReceiptImport={() => undefined}
+          title="Поповнити ціль"
+          prefill={{ ...emptyInitial(), kind: "transfer", targetAccountId: topUpAccount.id }}
+        />
+      )}
       {editing && (
         <GoalFormSheet
           open={editing}

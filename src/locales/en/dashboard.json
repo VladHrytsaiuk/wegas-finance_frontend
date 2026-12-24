@@ -13,7 +13,7 @@
     "filter_period_month": "This month"
   },
   "recentTransactions": {
-    "status_loading": "Loading...",
+    "status_loading": "Loading…",
     "status_empty": "No transactions",
     "default_name": "Transaction"
   },

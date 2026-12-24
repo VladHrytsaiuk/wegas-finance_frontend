@@ -43,6 +43,8 @@ export function usePinLogin() {
         throw new Error("No token received from server");
       }
 
+      // Завантажене могло належати іншому акаунту.
+      queryClient.clear();
       localStorage.setItem("token", finalToken);
       
       if (user) {
@@ -84,17 +86,19 @@ export function usePinLogin() {
         passkeyTriggered.current = true;
         const success = await loginWithPasskey();
         if (success) {
+          queryClient.clear();
           unlock();
           navigate("/dashboard", { replace: true, state: { unlocked: true } });
         }
       }
     };
     triggerPasskey();
-  }, [isSupported, hasPasskeys, loginWithPasskey, unlock, navigate]);
+  }, [isSupported, hasPasskeys, loginWithPasskey, unlock, navigate, queryClient]);
 
   const loginWithBiometrics = async () => {
     const success = await loginWithPasskey();
     if (success) {
+      queryClient.clear();
       unlock();
       navigate("/dashboard", { replace: true, state: { unlocked: true } });
     }

@@ -104,7 +104,6 @@ export default function MobileSecurity() {
           onClick={() => setOpen(true)}
           leading={<Tile icon={<HiOutlineKey size={18} />} tint="gray" size={30} />}
           title="Змінити пароль"
-          inset={58}
           chevron
         />
       </Group>

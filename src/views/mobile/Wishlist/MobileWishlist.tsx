@@ -32,45 +32,12 @@ import {
   type GroupFilters,
   type GroupSort,
 } from "./wishlist";
+import { useUrlState } from "../../../mobile/useUrlState";
+import { plural } from "../../../mobile/plural";
+import { Page, Body, SortButton } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Вішліст: групи (папки) бажань, віртуальні «Мої» і «Спільні» для бажань без групи.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
-
-const SortButton = styled.button.attrs({ type: "button" })`
-  padding: 0;
-  color: var(--m-accent);
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
 
 const Sub = styled.span`
   display: inline-flex;
@@ -85,27 +52,22 @@ const FILTER_CHIPS: { key: keyof GroupFilters; value: string; label: string }[] 
   { key: "visibility", value: "private", label: "Приватні" },
 ];
 
-const countLabel = (n: number) => {
-  const last = n % 10;
-  const tens = n % 100;
-  const word =
-    tens >= 11 && tens <= 14
-      ? "бажань"
-      : last === 1
-        ? "бажання"
-        : last >= 2 && last <= 4
-          ? "бажання"
-          : "бажань";
-  return `${n} ${word}`;
-};
+const countLabel = (n: number) => `${n} ${plural(n, "бажання", "бажання", "бажань")}`;
+const SORTS = GROUP_SORTS.map((s) => s.value);
 
 export default function MobileWishlist() {
   const navigate = useNavigate();
   const { user } = useUserRole();
   const me = user?.id ?? "";
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<GroupFilters>({ author: [], visibility: [] });
-  const [sort, setSort] = useState<GroupSort>("name-asc");
+  const [active, setActive] = useUrlState<string>("filter", "");
+  const filters = useMemo<GroupFilters>(() => {
+    const picked = active.split(",");
+    const of = (key: keyof GroupFilters) =>
+      FILTER_CHIPS.filter((c) => c.key === key && picked.includes(c.value)).map((c) => c.value);
+    return { author: of("author"), visibility: of("visibility") };
+  }, [active]);
+  const [sort, setSort] = useUrlState<GroupSort>("sort", "name-asc", SORTS);
   const [sortOpen, setSortOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [creating, setCreating] = useState<"group" | "wish" | null>(null);
@@ -128,13 +90,12 @@ export default function MobileWishlist() {
     () => virtualGroups(items, me, query, filters),
     [items, me, query, filters],
   );
-  const toggle = (key: keyof GroupFilters, value: string) =>
-    setFilters((prev) => ({
-      ...prev,
-      [key]: prev[key].includes(value)
-        ? prev[key].filter((v) => v !== value)
-        : [...prev[key], value],
-    }));
+  const toggle = (value: string) => {
+    const picked = active ? active.split(",") : [];
+    setActive(
+      (picked.includes(value) ? picked.filter((v) => v !== value) : [...picked, value]).join(","),
+    );
+  };
   const anyFilter = !!query.trim() || filters.author.length > 0 || filters.visibility.length > 0;
   const shown = entries.length + (virtual.mine ? 1 : 0) + (virtual.shared ? 1 : 0);
 
@@ -156,13 +117,15 @@ export default function MobileWishlist() {
           <>
             <SearchField value={query} onChange={setQuery} label="Пошук груп і бажань" />
             <ChipRow role="group" aria-label="Фільтри груп">
+              <Chip $active={!active} onClick={() => setActive("")}>
+                Усі
+              </Chip>
               {FILTER_CHIPS.map((c) => (
                 <Chip
                   key={`${c.key}-${c.value}`}
                   type="button"
                   $active={filters[c.key].includes(c.value)}
-                  aria-pressed={filters[c.key].includes(c.value)}
-                  onClick={() => toggle(c.key, c.value)}
+                  onClick={() => toggle(c.value)}
                 >
                   {c.label}
                 </Chip>
@@ -175,7 +138,7 @@ export default function MobileWishlist() {
 
         {shown > 0 && (
           <Section
-            caption={`Групи · ${shown}`}
+            caption={`${shown} ${plural(shown, "група", "групи", "груп")}`}
             action={
               <SortButton onClick={() => setSortOpen(true)}>
                 {GROUP_SORTS.find((s) => s.value === sort)?.label}
@@ -186,28 +149,26 @@ export default function MobileWishlist() {
               {virtual.mine > 0 && (
                 <Row
                   to={`/wishlist/${VIRTUAL_MY}`}
-                  leading={<Tile icon={<HiOutlineUser size={22} />} tint="blue" size={44} />}
+                  leading={<Tile icon={<HiOutlineUser size={22} />} tint="gray" size={40} />}
                   title="Мої бажання"
                   subtitle={countLabel(virtual.mine)}
                   chevron
-                  inset={72}
                 />
               )}
               {virtual.shared > 0 && (
                 <Row
                   to={`/wishlist/${VIRTUAL_SHARED}`}
-                  leading={<Tile icon={<HiOutlineUsers size={22} />} tint="orange" size={44} />}
+                  leading={<Tile icon={<HiOutlineUsers size={22} />} tint="gray" size={40} />}
                   title="Спільні бажання"
                   subtitle={countLabel(virtual.shared)}
                   chevron
-                  inset={72}
                 />
               )}
               {entries.map(({ group, count, hit }) => (
                 <Row
                   key={group.id}
                   to={`/wishlist/${group.id}`}
-                  leading={<Tile iconName={group.icon} color={group.color} size={44} />}
+                  leading={<Tile iconName={group.icon} color={group.color} size={40} />}
                   title={group.name}
                   subtitle={
                     <Sub>
@@ -222,7 +183,6 @@ export default function MobileWishlist() {
                   }
                   trailing={group.user_id !== me ? <Meta>Спільна</Meta> : undefined}
                   chevron
-                  inset={72}
                 />
               ))}
             </Group>
@@ -230,8 +190,8 @@ export default function MobileWishlist() {
         )}
 
         {!isLoading && groups.length === 0 && items.length === 0 && (
-          <Empty>
-            Створіть першу групу або додайте бажання, щоб почати. Натисніть «+».
+          <Empty action={{ label: "Додати", onClick: () => setAddOpen(true) }}>
+            Створіть першу групу або додайте бажання, щоб почати.
           </Empty>
         )}
         {!isLoading && (groups.length > 0 || items.length > 0) && anyFilter && shown === 0 && (

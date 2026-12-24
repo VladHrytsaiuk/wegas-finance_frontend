@@ -1,5 +1,6 @@
 import { addDays, differenceInCalendarDays } from "date-fns";
 
+import { daysText } from "../../../mobile/plural";
 import type { GoalWithDoneStatus } from "../../../services/apiGoals";
 
 // Розрахунки цілі — ті самі, що в старих useGoalsPage / useGoalDetails.
@@ -160,5 +161,5 @@ export function deadlineLabel(goal: GoalWithDoneStatus, stats: GoalStats) {
   if (stats.isOverdue || goal.status === "failed") return "Дедлайн минув";
   if (stats.daysLeft === null) return "Без дедлайну";
   if (stats.daysLeft === 0) return "Сьогодні";
-  return `${stats.daysLeft} дн.`;
+  return `лишилось ${daysText(stats.daysLeft)}`;
 }

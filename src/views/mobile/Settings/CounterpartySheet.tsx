@@ -113,7 +113,7 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
             trailing={<RowInput aria-label="Назва контрагента" value={name} onChange={(e) => setName(e.target.value)} />}
           />
           {isPerson ? (
-            <Row leading={<CounterpartyTile cp={preview} category={category} />} title="Іконка" trailing={<Meta>Фіксована для людини</Meta>} inset={58} />
+            <Row leading={<CounterpartyTile cp={preview} category={category} />} title="Іконка" trailing={<Meta>Фіксована для людини</Meta>} />
           ) : (
             <>
               <Row
@@ -121,7 +121,6 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
                 leading={<CounterpartyTile cp={preview} category={category} />}
                 title="Іконка"
                 trailing={logo ? <Meta>Замінена логотипом</Meta> : undefined}
-                inset={58}
                 chevron={!logo}
               />
               <Row
@@ -145,7 +144,7 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
       {editing && (
         <Section>
           <Group>
-            <Row onClick={remove} title={<span style={{ color: "#ff3b30" }}>Видалити контрагента</span>} />
+            <Row onClick={remove} title={<span style={{ color: "var(--m-danger)" }}>Видалити контрагента</span>} />
           </Group>
         </Section>
       )}
@@ -190,7 +189,6 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
               leading={<Tile iconName={c.icon} color={c.color} size={30} />}
               title={c.name}
               trailing={categoryId === c.id ? <HiCheck size={20} color="var(--m-accent)" aria-label="Обрано" /> : undefined}
-              inset={58}
             />
           ))}
         </Group>

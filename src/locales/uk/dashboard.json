@@ -13,7 +13,7 @@
     "filter_period_month": "Цей місяць"
   },
   "recentTransactions": {
-    "status_loading": "Завантаження...",
+    "status_loading": "Завантаження…",
     "status_empty": "Немає транзакцій",
     "default_name": "Транзакція"
   },

@@ -1,75 +1,40 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
 import {
+  endUserSessionsApi,
   getAdminUsersApi,
-  toggleAdminUserBlockApi,
-  forceAdminUserLogoutApi,
-  setAdminUserRoleApi,
-  getAdminAuditLogsApi,
-  getAdminSettingsApi,
-  setAdminMaintenanceModeApi
+  getAuditApi,
+  setUserAccessApi,
+  setUserBlockedApi,
+  type AuditKind,
 } from "../../services/apiAdminUsers";
+import { useAdminAction } from "./useAdminAction";
 
-export function useAdminUsers(limit: number, offset: number, search: string) {
-  return useQuery({
-    queryKey: ["admin", "users", limit, offset, search],
-    queryFn: () => getAdminUsersApi(limit, offset, search),
+export const ADMIN_PAGE = 50;
+
+export const useAdminUsers = (page = 0, search = "") =>
+  useQuery({
+    queryKey: ["admin", "users", page, search],
+    queryFn: () => getAdminUsersApi(ADMIN_PAGE, page * ADMIN_PAGE, search),
+    placeholderData: keepPreviousData,
   });
+
+interface Target {
+  id: string;
+  on: boolean;
 }
 
-export function useAdminUsersMutations() {
-  const queryClient = useQueryClient();
+export const useSetBlocked = () =>
+  useAdminAction(({ id, on }: Target) => setUserBlockedApi(id, on), ({ on }) => (on ? "Акаунт заблоковано" : "Акаунт розблоковано"));
 
-  const toggleBlock = useMutation({
-    mutationFn: toggleAdminUserBlockApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
-    },
+export const useSetAccess = () =>
+  useAdminAction(({ id, on }: Target) => setUserAccessApi(id, on), ({ on }) => (on ? "Доступ надано" : "Доступ забрано"));
+
+export const useEndSessions = () => useAdminAction((id: string) => endUserSessionsApi(id), () => "Сеанси завершено");
+
+export const useAudit = (page = 0, kind: AuditKind = "", limit = ADMIN_PAGE) =>
+  useQuery({
+    queryKey: ["admin", "audit", page, kind, limit],
+    queryFn: () => getAuditApi(limit, page * limit, kind),
+    placeholderData: keepPreviousData,
   });
-
-  const forceLogout = useMutation({
-    mutationFn: forceAdminUserLogoutApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
-    },
-  });
-
-  const setRole = useMutation({
-    mutationFn: ({ id, is_platform_admin }: { id: string; is_platform_admin: boolean }) => setAdminUserRoleApi(id, is_platform_admin),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
-    },
-  });
-
-  return { toggleBlock, forceLogout, setRole };
-}
-
-export function useAdminAuditLogs(limit: number, offset: number) {
-  return useQuery({
-    queryKey: ["admin", "audit", limit, offset],
-    queryFn: () => getAdminAuditLogsApi(limit, offset),
-  });
-}
-
-export function useAdminSettings() {
-  return useQuery({
-    queryKey: ["admin", "settings"],
-    queryFn: getAdminSettingsApi,
-  });
-}
-
-export function useAdminSettingsMutations() {
-  const queryClient = useQueryClient();
-
-  const setMaintenanceMode = useMutation({
-    mutationFn: setAdminMaintenanceModeApi,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "settings"] });
-      queryClient.invalidateQueries({ queryKey: ["admin", "audit"] });
-    },
-  });
-
-  return { setMaintenanceMode };
-}

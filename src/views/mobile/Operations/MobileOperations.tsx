@@ -1,92 +1,43 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
-import {
-  format,
-  isToday,
-  isYesterday,
-  isThisYear,
-  type Locale,
-} from "date-fns";
-import { uk, enUS } from "date-fns/locale";
-import { HiOutlineCamera, HiOutlineReceiptPercent, HiXMark } from "react-icons/hi2";
+import { HiXMark } from "react-icons/hi2";
 
+import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useDebounce } from "../../../hooks/useDebounce";
 import { useInfiniteTransactionsData } from "../../../hooks/Transactions/useInfiniteTransactionsData";
 import { useSettings } from "../../../context/SettingsContext";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
-import {
-  getInboxApi,
-  getInboxPendingCountApi,
-  PENDING_INBOX_STATUSES,
-  type InboxEntry,
-} from "../../../services/apiInbox";
-import { formatMoney, sortTransactions } from "../../../utils/helpers";
-import {
-  collapseTransfers,
-  type DisplayTransaction,
-} from "../../../mobile/transfers";
+import { getInboxPendingCountApi } from "../../../services/apiInbox";
 import type { Account, Category } from "../../../types";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
 import { Screen, LargeTitle } from "../../../mobile/ui/Screen";
-import { INBOX_ACTION, receiptTitle } from "../Inbox/inboxLabels";
-import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
+import { Section, Group, Meta } from "../../../mobile/ui/Group";
+import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { SearchField } from "../../../mobile/ui/SearchField";
-import { Tile } from "../../../mobile/ui/Tile";
 import { TxRow } from "../../../mobile/ui/TxRow";
+import { Chip, WrapRow } from "../../../mobile/ui/Chips";
+import { Empty } from "../../../mobile/ui/Empty";
+import { ReceiptList } from "../Inbox/ReceiptList";
+import { signedMoney, useDayGroups } from "./useDayGroups";
 
 type Filter = "all" | "expense" | "income" | "inbox";
-
-// Підсумок над чеками, як на старій сторінці: що саме чекає на дію.
-function inboxSummary(entries: InboxEntry[]) {
-  const noAccount = entries.filter((e) => e.status === "needs_account").length;
-  const review = entries.filter((e) => e.status === "needs_review").length;
-  const parts = [
-    noAccount ? `${noAccount} без рахунку` : "",
-    review ? `${review} на перевірці` : "",
-  ].filter(Boolean);
-  return parts.length
-    ? parts.join(" · ")
-    : `${entries.length} готові до звʼязування`;
-}
 
 const Controls = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: -8px;
+  margin-top: -12px;
 `;
 
-const AccountChip = styled.button`
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 16px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--m-accent);
-  background: var(--m-fill);
-  cursor: pointer;
-`;
-
-const Note = styled.p`
-  margin: -8px 4px 0;
-  font-size: 13px;
-  color: var(--m-label-2);
-`;
-
-const Empty = styled.p`
-  margin: 48px 16px;
-  text-align: center;
+const Intro = styled.p`
+  margin: -12px 0 0;
   font-size: 15px;
+  line-height: 1.4;
   color: var(--m-label-2);
 `;
 
@@ -94,35 +45,33 @@ const Sentinel = styled.div`
   height: 1px;
 `;
 
-function dayLabel(date: Date, locale: Locale) {
-  if (isToday(date)) return "Сьогодні";
-  if (isYesterday(date)) return "Вчора";
-  return format(date, isThisYear(date) ? "d MMMM" : "d MMMM yyyy", { locale });
-}
-
 function MobileOperations() {
   usePageTitle("Операції");
   const { currency, language } = useSettings();
-  const locale = language === "uk" ? uk : enUS;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const filter = (searchParams.get("filter") as Filter) || "all";
   // Рахунок приходить з екрана рахунку: ?account=<id>
   const accountId = searchParams.get("account") || undefined;
-  const setFilter = (value: Filter) => {
-    const next: Record<string, string> = {};
-    if (value !== "all") next.filter = value;
-    if (accountId) next.account = accountId;
+  const setParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
     setSearchParams(next, { replace: true });
   };
-  const clearAccount = () => {
-    const next: Record<string, string> = {};
-    if (filter !== "all") next.filter = filter;
-    setSearchParams(next, { replace: true });
-  };
+  const setFilter = (value: Filter) => setParam("filter", value === "all" ? "" : value);
+  const clearAccount = () => setParam("account", "");
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const debouncedSearch = useDebounce(search.trim(), 300);
+  // Запит теж в адресі: після перегляду операції повертаємось до тих самих результатів.
+  useEffect(() => {
+    if ((searchParams.get("q") ?? "") === debouncedSearch) return;
+    const next = new URLSearchParams(searchParams);
+    if (debouncedSearch) next.set("q", debouncedSearch);
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  }, [debouncedSearch, searchParams, setSearchParams]);
 
   const { data: accounts = [] } = useQuery({
     queryKey: ["accounts"],
@@ -139,47 +88,14 @@ function MobileOperations() {
   });
 
   const isInbox = filter === "inbox";
+  const { owner } = useMoneyScope();
   const list = useInfiniteTransactionsData({
+    owner: accountId ? undefined : owner,
     type: filter === "expense" || filter === "income" ? filter : undefined,
     search: debouncedSearch || undefined,
     account_id: accountId,
   });
-  const inbox = useQuery({
-    queryKey: ["inbox", "mobile-pending"],
-    queryFn: () =>
-      getInboxApi({ status: [...PENDING_INBOX_STATUSES], limit: 100 }),
-    enabled: isInbox,
-  });
-
-  // Групи по днях; підсумок дня — доходи мінус витрати в базовій валюті.
-  const groups = useMemo(() => {
-    const byDay = new Map<
-      string,
-      { label: string; total: number; items: DisplayTransaction[] }
-    >();
-    const sorted = sortTransactions(list.transactions as TransactionListItem[]);
-    for (const tx of collapseTransfers(
-      sorted,
-      accounts as unknown as Account[],
-    )) {
-      const date = new Date(tx.date);
-      const key = format(date, "yyyy-MM-dd");
-      if (!byDay.has(key))
-        byDay.set(key, { label: dayLabel(date, locale), total: 0, items: [] });
-      const group = byDay.get(key)!;
-      group.items.push(tx);
-      const txCurrency =
-        (accounts as unknown as Account[]).find((a) => a.id === tx.account_id)
-          ?.currency ||
-        tx.currency ||
-        currency;
-      if (txCurrency === currency) {
-        if (tx.type === "income") group.total += tx.amount;
-        if (tx.type === "expense") group.total -= tx.amount;
-      }
-    }
-    return [...byDay.values()];
-  }, [list.transactions, accounts, currency, locale]);
+  const groups = useDayGroups(list.transactions as TransactionListItem[], accounts as unknown as Account[]);
 
   // Довантаження, коли низ списку доходить до екрана.
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -198,56 +114,9 @@ function MobileOperations() {
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, isInbox]);
 
-  const signed = (amount: number) =>
-    `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${formatMoney(Math.abs(amount), currency, language)}`;
-
-  const inboxRow = (entry: InboxEntry) => {
-    const title = receiptTitle(entry);
-    const when = entry.occurred_at ?? entry.created_at;
-    // Як у старому списку: статус, дата, рахунок і кількість позицій.
-    const itemCount = entry.receipt_source?.items?.length ?? 0;
-    const subtitle = [
-      INBOX_ACTION[entry.status] ?? entry.status,
-      when ? format(new Date(when), "d MMM, HH:mm", { locale }) : null,
-      entry.selected_account?.name,
-      itemCount ? `${itemCount} поз.` : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    return (
-      <Row
-        key={entry.id}
-        to={`/inbox/${entry.id}`}
-        leading={
-          <Tile
-            tint="green"
-            icon={
-              entry.source_type === "photo" ? (
-                <HiOutlineCamera size={20} />
-              ) : (
-                <HiOutlineReceiptPercent size={20} />
-              )
-            }
-          />
-        }
-        title={title}
-        subtitle={subtitle}
-        wrapSubtitle
-        trailing={
-          entry.total !== null ? (
-            <Amount>
-              {formatMoney(entry.total, entry.currency || currency, language)}
-            </Amount>
-          ) : undefined
-        }
-        chevron
-      />
-    );
-  };
-
   return (
     <Screen>
-      <LargeTitle title="Операції" />
+      <LargeTitle title="Операції" trailing={isInbox ? undefined : <ScopeSwitch onSwitch={() => accountId && clearAccount()} />} />
 
       <Controls>
         {!isInbox && (
@@ -274,34 +143,36 @@ function MobileOperations() {
       </Controls>
 
       {accountId && !isInbox && (
-        <AccountChip type="button" aria-label="Прибрати фільтр за рахунком" onClick={clearAccount}>
-          Рахунок: {(accounts as unknown as Account[]).find((a) => a.id === accountId)?.name ?? "…"} <HiXMark size={14} />
-        </AccountChip>
+        <WrapRow>
+          <Chip
+            $active
+            aria-pressed={undefined}
+            aria-label="Прибрати фільтр за рахунком"
+            onClick={clearAccount}
+          >
+            {(accounts as unknown as Account[]).find((a) => a.id === accountId)?.name ?? "Рахунок"}
+            <HiXMark size={16} aria-hidden="true" />
+          </Chip>
+        </WrapRow>
       )}
 
       {isInbox ? (
         <>
-          <Note>
+          <Intro>
             Чеки з Telegram-бота, фото й файлів. Відкрийте чек, щоб звʼязати
             його з операцією.
-          </Note>
-          {inbox.data?.data.length ? (
-            <Section caption={inboxSummary(inbox.data.data)}>
-              <Group>{inbox.data.data.map(inboxRow)}</Group>
-            </Section>
-          ) : (
-            !inbox.isLoading && <Empty>Усі чеки розібрано</Empty>
-          )}
+          </Intro>
+          <ReceiptList />
         </>
       ) : (
         <>
           {groups.map((group) => (
             <Section
-              key={group.label}
+              key={group.key}
               caption={group.label}
               action={
                 group.total !== 0 ? (
-                  <Meta>{signed(group.total)}</Meta>
+                  <Meta>{signedMoney(group.total, currency, language)}</Meta>
                 ) : undefined
               }
             >
@@ -321,7 +192,11 @@ function MobileOperations() {
           ))}
           {!list.isLoading && groups.length === 0 && (
             <Empty>
-              {debouncedSearch ? "Нічого не знайдено" : "Операцій поки немає"}
+              {debouncedSearch
+                ? "Нічого не знайдено"
+                : accountId || filter !== "all"
+                  ? "Таких операцій поки немає"
+                  : "Операцій поки немає. Додайте першу кнопкою «+» унизу: витрату, дохід, переказ або борг."}
             </Empty>
           )}
           <Sentinel ref={sentinelRef} />

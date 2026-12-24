@@ -1,6 +1,6 @@
 import api from "./Axios";
 
-export const sendFeedback = async (data) => {
+export const sendFeedback = async (data: FormData) => {
   // data тепер приходить як об'єкт FormData
   return api.post("/feedback", data, {
     headers: {

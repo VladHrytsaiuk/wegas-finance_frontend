@@ -70,7 +70,6 @@ export function MultiPickSheet({ open, onOpenChange, title, options, value, onCh
             leading={option.nested ? <span style={{ display: "flex", paddingLeft: 22 }}>{option.leading}</span> : option.leading}
             title={option.label}
             trailing={selected.has(option.id) ? <HiCheck size={20} color="var(--m-accent)" aria-label="Обрано" /> : undefined}
-            inset={option.leading ? (option.nested ? 84 : 58) : 16}
           />
         ))}
       </Group>

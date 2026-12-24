@@ -70,9 +70,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       } catch (error) {
         const axiosError = error as AxiosError<ErrorResponse>;
 
-        if (axiosError.response?.status === 401) {
-          console.log("User not logged in, using default settings");
-        } else {
+        // 401 — ще не ввійшли: лишаються типові налаштування.
+        if (axiosError.response?.status !== 401) {
           console.error("Failed to load settings:", axiosError);
         }
       } finally {

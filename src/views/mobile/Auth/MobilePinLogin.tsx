@@ -31,8 +31,8 @@ const Dot = styled.span<{ $filled: boolean; $error: boolean }>`
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 1.5px solid ${(p) => (p.$error ? "#ff3b30" : "var(--m-label-2)")};
-  background: ${(p) => (p.$filled ? (p.$error ? "#ff3b30" : "var(--m-label)") : "transparent")};
+  border: 1.5px solid ${(p) => (p.$error ? "var(--m-danger)" : "var(--m-label-2)")};
+  background: ${(p) => (p.$filled ? (p.$error ? "var(--m-danger)" : "var(--m-label)") : "transparent")};
   transition: background 0.12s ease;
 `;
 
@@ -80,7 +80,7 @@ const Message = styled.p`
   min-height: 20px;
   text-align: center;
   font-size: 14px;
-  color: #ff3b30;
+  color: var(--m-danger);
 `;
 
 const DIGITS = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];

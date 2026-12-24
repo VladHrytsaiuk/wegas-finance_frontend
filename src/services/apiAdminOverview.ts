@@ -11,12 +11,7 @@ export interface AdminOverviewStats {
   maintenance_mode: boolean;
 }
 
-export const getAdminStatsApi = async () => {
-  const response = await api.get<AdminOverviewStats>("/admin/overview/stats");
-  return response.data;
-};
+export const getAdminStatsApi = async () => (await api.get<AdminOverviewStats>("/admin/overview/stats")).data;
 
-export const toggleMaintenanceModeApi = async (enabled: boolean) => {
-  const response = await api.post<{ maintenance_mode: boolean }>("/admin/maintenance", { enabled });
-  return response.data;
-};
+export const setMaintenanceApi = async (enabled: boolean) =>
+  (await api.post<{ maintenance_mode: boolean }>("/admin/maintenance", { enabled })).data;

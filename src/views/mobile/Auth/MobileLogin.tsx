@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 
 import { useLogin } from "../../../hooks/Auth/useLogin";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { AuthLink, AuthLinkButton, AuthShell } from "./AuthShell";
 import {
@@ -21,6 +22,7 @@ interface MobileLoginProps {
 export default function MobileLogin({ setToken }: MobileLoginProps) {
   const { state, actions, t } = useLogin({ setToken });
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   usePageTitle(t("auth:auth.login_title", "Вхід"));
 
   const { email, password, isPending } = state;
@@ -41,6 +43,7 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
       <FormColumn onSubmit={actions.handleSubmit} noValidate>
         <FieldGroup>
           <FieldRow
+            autoFocus={!isMobile}
             id="email"
             name="email"
             label={t("auth:auth.login_label_email")}

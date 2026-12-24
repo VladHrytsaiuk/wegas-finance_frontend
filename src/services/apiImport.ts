@@ -38,14 +38,6 @@ export const uploadBankStatementApi = async (
   file: File,
 ) => {
   // ДЕБАГ: Перевір у консолі браузера, що це саме File і він має розмір
-  console.log(
-    "Uploading file:",
-    file.name,
-    "Size:",
-    file.size,
-    "Type:",
-    file.type,
-  );
 
   const formData = new FormData();
   formData.append("file", file);

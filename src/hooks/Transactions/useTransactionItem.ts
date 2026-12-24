@@ -6,25 +6,25 @@ import type { Account, Category, Counterparty, Transaction } from "../../types";
 
 // 🔥 ОНОВЛЕНІ КОЛЬОРИ ТУТ
 const TX_CONFIG: Record<string, { color: string; sign: string }> = {
-  expense: { color: "var(--color-red-600)", sign: "- " },
-  income: { color: "var(--color-green-600)", sign: "+ " },
+  expense: { color: "var(--color-text-main)", sign: "−" },
+  income: { color: "var(--color-green-600)", sign: "+" },
 
   // Гроші ЙДУТЬ від тебе (Помаранчевий)
-  loan_give: { color: "var(--color-yellow-600)", sign: "- " }, // Дав у борг
-  debt_repay: { color: "var(--color-yellow-600)", sign: "- " }, // Повернув борг
-  debt_out: { color: "var(--color-yellow-600)", sign: "- " }, // Legacy
+  loan_give: { color: "var(--color-text-main)", sign: "−" }, // Дав у борг
+  debt_repay: { color: "var(--color-text-main)", sign: "−" }, // Повернув борг
+  debt_out: { color: "var(--color-text-main)", sign: "−" }, // Legacy
 
   // Гроші ПРИХОДЯТЬ тобі (Жовтий)
-  debt_take: { color: "var(--color-yellow-800)", sign: "+ " }, // Взяв у борг
-  loan_repay: { color: "var(--color-yellow-800)", sign: "+ " }, // Мені повернули
-  debt_in: { color: "var(--color-yellow-800)", sign: "+ " }, // Legacy
+  debt_take: { color: "var(--color-text-main)", sign: "+" }, // Взяв у борг
+  loan_repay: { color: "var(--color-text-main)", sign: "+" }, // Мені повернули
+  debt_in: { color: "var(--color-text-main)", sign: "+" }, // Legacy
 
-  transfer_out: { color: "var(--color-transfer-out)", sign: "- " },
-  transfer_in: { color: "var(--color-transfer-in)", sign: "+ " },
-  transfer: { color: "var(--color-transfer-out)", sign: "- " },
+  transfer_out: { color: "var(--color-transfer-out)", sign: "−" },
+  transfer_in: { color: "var(--color-transfer-in)", sign: "+" },
+  transfer: { color: "var(--color-transfer-out)", sign: "−" },
 
   // Комуналку можна залишити червоною, бо це чиста витрата
-  utility_payment: { color: "var(--color-red-600)", sign: "- " },
+  utility_payment: { color: "var(--color-text-main)", sign: "−" },
 };
 
 const getTxConfig = (type: string) => {
@@ -130,7 +130,7 @@ export const useTransactionItem = ({
       "debt_out",
     ].includes(rawType);
 
-    const isIncoming = config.sign === "+ ";
+    const isIncoming = config.sign === "+";
 
     // --- 3. Дефолти контенту ---
     let title = t("transactions:transactionsTable.default_category");
@@ -202,15 +202,12 @@ export const useTransactionItem = ({
       if (tx.counterparty?.name) {
         subtitle = title;
         title = tx.counterparty.name;
-        logoUrl = tx.counterparty.logo;
+        logoUrl = tx.counterparty.logo || null;
 
         // 🔥 FALLBACK: Якщо у транзакції немає категорії, беремо її з контрагента
         if (!category) {
-          const cpCat =
-            tx.counterparty.category ||
-            categories?.find(
-              (c) => String(c.id) === String(tx.counterparty.category_id),
-            );
+          const { category: own, category_id: ownId } = tx.counterparty;
+          const cpCat = own || categories?.find((c) => String(c.id) === String(ownId));
 
           if (cpCat) {
             iconName = cpCat.icon;

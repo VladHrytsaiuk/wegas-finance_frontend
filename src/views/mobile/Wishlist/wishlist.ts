@@ -7,9 +7,9 @@ export const VIRTUAL_MY = "virtual-my";
 export const VIRTUAL_SHARED = "virtual-shared";
 
 export const PRIORITIES = [
-  { value: 3, label: "🔥 Високий" },
-  { value: 2, label: "⚡ Середній" },
-  { value: 1, label: "☕ Низький" },
+  { value: 3, label: "Високий" },
+  { value: 2, label: "Середній" },
+  { value: 1, label: "Низький" },
 ];
 export const priorityLabel = (p?: number) =>
   PRIORITIES.find((x) => x.value === (p || 1))?.label ?? PRIORITIES[2].label;

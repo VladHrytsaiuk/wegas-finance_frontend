@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   HiOutlineChartBar,
+  HiOutlineChartPie,
   HiOutlineFlag,
   HiOutlineUsers,
   HiOutlineCheckCircle,
@@ -14,6 +15,7 @@ import {
 } from "react-icons/hi2";
 
 import { usePageTitle } from "../../../hooks/usePageTitle";
+import { useBudgets, useCategories } from "../../../hooks/Budgets/useBudgets";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { useSettings } from "../../../context/SettingsContext";
 import { formatMoney } from "../../../utils/helpers";
@@ -22,7 +24,9 @@ import { getShoppingListsApi } from "../../../services/apiShopping";
 import { getCounterpartiesApi } from "../../../services/apiCounterparties";
 import { Screen, LargeTitle } from "../../../mobile/ui/Screen";
 import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
+import { plural } from "../../../mobile/plural";
 import { Tile } from "../../../mobile/ui/Tile";
+import { budgetTotals } from "../Budgets/budgets";
 import { FeedbackSheet } from "../../../mobile/FeedbackSheet";
 
 interface Item {
@@ -47,6 +51,10 @@ function MobileMore() {
     queryFn: getCounterpartiesApi,
   });
 
+  const { budgets } = useBudgets();
+  const totals = budgetTotals(budgets, useCategories());
+  const budgetLeft = totals ? totals.amount - totals.spent : 0;
+
   const activeGoals = goals.filter((g) => g.status === "active").length;
   const itemsLeft = lists.reduce(
     (sum, list) => sum + (list.items || []).filter((i) => !i.is_bought).length,
@@ -63,7 +71,17 @@ function MobileMore() {
 
   const sections: { caption?: string; items: Item[] }[] = [
     {
-      items: [{ to: "/statistics", label: "Статистика", icon: <HiOutlineChartBar size={18} /> }],
+      items: [
+        { to: "/statistics", label: "Статистика", icon: <HiOutlineChartBar size={18} /> },
+        {
+          to: "/budgets",
+          label: "Бюджети",
+          icon: <HiOutlineChartPie size={18} />,
+          detail: totals
+            ? `${budgetLeft < 0 ? "понад ліміт" : "лишилось"} ${formatMoney(Math.abs(budgetLeft), totals.currency, language, false)}`
+            : undefined,
+        },
+      ],
     },
     {
       caption: "Сімʼя",
@@ -72,7 +90,7 @@ function MobileMore() {
           to: "/goals",
           label: "Цілі",
           icon: <HiOutlineFlag size={18} />,
-          detail: activeGoals > 0 ? `${activeGoals} активн${activeGoals === 1 ? "а" : "і"}` : undefined,
+          detail: activeGoals > 0 ? `${activeGoals} ${plural(activeGoals, "активна", "активні", "активних")}` : undefined,
         },
         {
           to: "/debts",
@@ -84,7 +102,7 @@ function MobileMore() {
           to: "/shopping",
           label: "Покупки",
           icon: <HiOutlineCheckCircle size={18} />,
-          detail: itemsLeft > 0 ? String(itemsLeft) : undefined,
+          detail: itemsLeft > 0 ? `${itemsLeft} ${plural(itemsLeft, "товар", "товари", "товарів")}` : undefined,
         },
         { to: "/wishlist", label: "Вішліст", icon: <HiOutlineGift size={18} /> },
       ],
@@ -119,7 +137,6 @@ function MobileMore() {
                 leading={icon(item.icon)}
                 title={item.label}
                 trailing={item.detail && <Meta>{item.detail}</Meta>}
-                inset={58}
                 chevron
               />
             ))}
@@ -130,8 +147,7 @@ function MobileMore() {
         <Row
           onClick={() => setFeedback(true)}
           leading={icon(<HiOutlineChatBubbleLeftRight size={18} />)}
-          title="Підтримка / Баг"
-          inset={58}
+          title="Написати в підтримку"
           chevron
         />
       </Group>

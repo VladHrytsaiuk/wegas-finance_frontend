@@ -11,11 +11,10 @@ import { useSettings } from "../../../context/SettingsContext";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useUtilityReadings } from "../../../hooks/Utility/useUtility";
 import { formatMoney } from "../../../utils/helpers";
-import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { Amount, Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ConfirmSheet, type ConfirmAction } from "../../../mobile/ui/ConfirmSheet";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
-import { PrimaryButton } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { emptyInitial } from "../AddSheet/editState";
@@ -27,76 +26,18 @@ import {
   fmtNumber,
   meterDebt,
   serviceType,
+  unitLabel,
   unpaidTotal,
 } from "./utility";
+import { ActionButton, Actions, Body, DetailHero, Page } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Один лічильник: борг, останній показник, тариф, історія показників, оплата
 // (звичайною панеллю «+» з боргом) і видалення показника.
 
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
-
-const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-`;
-
-const HeroTitle = styled.h1`
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-`;
-
-const Actions = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-`;
-
-const SecondaryButton = styled.button`
-  width: 100%;
-  height: 50px;
-  border: none;
-  border-radius: var(--m-radius-group);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  color: var(--m-accent);
-  background: var(--m-surface);
-  cursor: pointer;
-`;
-
 const Tone = styled.span<{ $tone: "debt" | "ok" }>`
-  font-weight: 600;
-  color: ${(p) => (p.$tone === "debt" ? "#c2410c" : "var(--m-accent)")};
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
+  font-size: 14px;
+  color: ${(p) => (p.$tone === "debt" ? "var(--m-warn)" : "var(--m-accent)")};
 `;
 
 type Paying = { kind: "one"; reading: UtilityReading } | { kind: "all" };
@@ -138,6 +79,10 @@ export default function MobileMeter() {
   const totalDebt = unpaidTotal(readings);
   const money = (minor: number) => formatMoney(minor, meter.currency, language);
   const lastReading = readings[0];
+  const canPayAll = totalDebt > 0 && !!meter.counterparty_id;
+  const unit = unitLabel(meter.unit);
+  // Перший показник лише задає початок відліку: за нього нічого не нараховано.
+  const isBaseline = (r: UtilityReading) => !r.diff && !r.calculated_cost;
 
   const refresh = () => {
     for (const key of [
@@ -147,6 +92,7 @@ export default function MobileMeter() {
       "counterparties",
       "accounts",
       "transactions",
+      "stats",
     ]) {
       queryClient.invalidateQueries({ queryKey: [key] });
     }
@@ -192,7 +138,7 @@ export default function MobileMeter() {
   const readingActions = (r: UtilityReading): ConfirmAction[] => {
     const paymentTx = r.payment_transaction_id || (r.is_paid ? r.transaction_id : null);
     return [
-      ...(!r.is_paid && meter.counterparty_id
+      ...(!r.is_paid && r.calculated_cost > 0 && meter.counterparty_id
         ? [{ label: "Оплатити", onSelect: () => setPaying({ kind: "one", reading: r }) }]
         : []),
       ...(r.transaction_id
@@ -211,7 +157,7 @@ export default function MobileMeter() {
         backLabel="Комуналка"
         onBack={back}
         trailing={
-          <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
             <NavButton
               type="button"
               aria-label="Аналітика лічильника"
@@ -226,30 +172,33 @@ export default function MobileMeter() {
         }
       />
       <Body>
-        <Hero>
-          <Tile icon={<type.Icon size={34} />} color={type.color} size={64} />
-          <HeroTitle>{meter.name}</HeroTitle>
-          <Meta>
-            {[
-              type.label,
-              meter.counterparty?.name,
-              meter.asset?.name,
-              meter.personal_account && `рахунок ${meter.personal_account}`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </Meta>
-        </Hero>
+        <DetailHero
+          tile={<Tile icon={<type.Icon size={26} />} color={type.color} size={48} />}
+          title={meter.name}
+          meta={[
+            meter.name.trim().toLowerCase() !== type.label.toLowerCase() && type.label,
+            meter.counterparty?.name,
+            meter.asset?.name,
+            meter.personal_account && `рахунок ${meter.personal_account}`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+          amount={totalDebt > 0 ? money(totalDebt) : undefined}
+          note={totalDebt > 0 ? "Борг за показниками" : "Боргу за показниками немає"}
+        />
+
+        <Actions>
+          {canPayAll && (
+            <ActionButton $primary onClick={() => setPaying({ kind: "all" })}>
+              Оплатити борг
+            </ActionButton>
+          )}
+          <ActionButton $primary={!canPayAll} onClick={() => setAdding(true)}>
+            Внести показник
+          </ActionButton>
+        </Actions>
 
         <Group>
-          <Row
-            title="Борг за показниками"
-            trailing={
-              <Tone $tone={totalDebt > 0 ? "debt" : "ok"}>
-                {totalDebt > 0 ? money(totalDebt) : "Немає"}
-              </Tone>
-            }
-          />
           {meterDebt(meter) > 0 && meterDebt(meter) !== totalDebt && (
             <Row
               title="Борг перед постачальником"
@@ -262,27 +211,16 @@ export default function MobileMeter() {
             subtitle={lastReading ? dateLabel(lastReading.date) : "Даних ще немає"}
             trailing={
               lastReading
-                ? `${fmtNumber(lastReading.value)} ${meter.unit}`
+                ? `${fmtNumber(lastReading.value)} ${unit}`
                 : "—"
             }
           />
           <Row
             title="Тариф"
-            subtitle={`за 1 ${meter.unit}`}
+            subtitle={`за 1 ${unit}`}
             trailing={money(meter.tariff * 100)}
           />
         </Group>
-
-        <Actions>
-          <PrimaryButton type="button" onClick={() => setAdding(true)}>
-            Внести показник
-          </PrimaryButton>
-          {totalDebt > 0 && meter.counterparty_id && (
-            <SecondaryButton type="button" onClick={() => setPaying({ kind: "all" })}>
-              Оплатити весь борг · {money(totalDebt)}
-            </SecondaryButton>
-          )}
-        </Actions>
 
         <Section caption={`Історія · ${readings.length}`}>
           {readings.length === 0 ? (
@@ -293,18 +231,25 @@ export default function MobileMeter() {
                 <Row
                   key={r.id}
                   onClick={() => setActive(r)}
-                  title={`${fmtNumber(r.value)} ${meter.unit}`}
-                  subtitle={`${dateLabel(r.date)} · ${r.diff > 0 ? "+" : ""}${fmtNumber(r.diff, 3)} × ${fmtNumber(r.tariff_at_date || meter.tariff, 4)}`}
+                  title={`${fmtNumber(r.value)} ${unit}`}
+                  subtitle={
+                    isBaseline(r)
+                      ? dateLabel(r.date)
+                      : `${dateLabel(r.date)} · ${fmtNumber(r.diff, 3)} × ${fmtNumber(r.tariff_at_date || meter.tariff, 4)}`
+                  }
                   trailing={
-                    <>
-                      <span style={{ fontWeight: 500 }}>{money(r.calculated_cost)}</span>
-                      <Tone $tone={r.is_paid ? "ok" : "debt"}>
-                        {r.is_paid ? "Оплачено" : "Борг"}
-                      </Tone>
-                    </>
+                    isBaseline(r) ? (
+                      <Meta>Точка відліку</Meta>
+                    ) : (
+                      <>
+                        <Amount>{money(r.calculated_cost)}</Amount>
+                        <Tone $tone={r.is_paid ? "ok" : "debt"}>
+                          {r.is_paid ? "Оплачено" : "Борг"}
+                        </Tone>
+                      </>
+                    )
                   }
                   chevron
-                  inset={16}
                 />
               ))}
             </Group>
@@ -315,7 +260,7 @@ export default function MobileMeter() {
       <ConfirmSheet
         open={!!active}
         onOpenChange={(open) => !open && setActive(null)}
-        message={active ? `${fmtNumber(active.value)} ${meter.unit} · ${dateLabel(active.date)}` : ""}
+        message={active ? `${fmtNumber(active.value)} ${unit} · ${dateLabel(active.date)}` : ""}
         actions={active ? readingActions(active) : []}
       />
       <ConfirmSheet
@@ -358,6 +303,7 @@ export default function MobileMeter() {
           onOpenReceiptImport={() => undefined}
           title={meter.name}
           prefill={payPrefill()}
+          preferCurrency={meter.currency}
           onCreated={markPaid}
         />
       )}

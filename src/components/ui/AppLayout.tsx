@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -6,15 +6,11 @@ import toast from "react-hot-toast";
 
 import { useUserRole } from "../../hooks/useUserRole";
 import { useWebSocketAuth } from "../../hooks/useWebSocketAuth";
+import { useBudgetWarnings } from "../../hooks/Budgets/useBudgetWarnings";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
-import DesktopLayout from "../../layouts/DesktopLayout";
+import DesktopShell from "../../desktop/DesktopShell";
 import MobileLayout from "../../layouts/MobileLayout";
-
-interface MemberRemovedMessage {
-  type: "member_removed";
-  user_id?: string;
-}
 
 function AppLayout() {
   const { t } = useTranslation(["common", "accounts", "settings"]);
@@ -22,10 +18,28 @@ function AppLayout() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  useBudgetWarnings();
+
+  // Акаунт змінили в іншій вкладці: ця досі показувала б попередній, хоча
+  // запити вже йдуть від нового. user_id пишеться лише під час входу й виходу.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "user_id" && e.oldValue !== e.newValue) window.location.reload();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 
   // 1. WebSocket logic for global events (like being removed from family)
   const onWebSocketMessage = useCallback(
-    (data: MemberRemovedMessage) => {
+    (data: { type: string; user_id?: unknown }) => {
+      // Сервер сам забрав нові операції з банку: оновлюємо все, де видно гроші.
+      if (data.type === "transactions_imported") {
+        for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "inbox", "counterparties"]) {
+          queryClient.invalidateQueries({ queryKey: [key] });
+        }
+        return;
+      }
       if (data.type === "member_removed") {
         if (data.user_id === user?.id) {
           // This user was removed/kicked
@@ -67,7 +81,7 @@ function AppLayout() {
     return <MobileLayout />;
   }
 
-  return <DesktopLayout />;
+  return <DesktopShell />;
 }
 
 export default AppLayout;

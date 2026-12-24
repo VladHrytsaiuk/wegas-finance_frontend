@@ -3,12 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import toast from "react-hot-toast";
-import {
-  HiOutlineArrowsRightLeft,
-  HiOutlineArrowTrendingDown,
-  HiOutlineArrowTrendingUp,
-  HiOutlineCreditCard,
-} from "react-icons/hi2";
 import styled from "styled-components";
 
 import type { Account as StoreAccount } from "../../../types";
@@ -33,98 +27,17 @@ import { AddSheet } from "../AddSheet/AddSheet";
 import { emptyInitial, type Kind } from "../AddSheet/editState";
 import { ImportSheet } from "../Import/ImportSheet";
 import { AccountSheet } from "./AccountSheet";
+import { ActionButton, Actions, Body, DestructiveButton, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Рахунок: сума, швидкі дії (дохід / витрата / переказ), місяць, ціль чи сховище,
 // останні операції, експорт, видалення.
 
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({ "data-m-screen": "" })`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
+const GoalLine = styled.span`
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
-
-const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 6px;
-  text-align: center;
-`;
-
-const HeroTitle = styled.h1`
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-`;
-
-const Balance = styled.strong`
-  font-size: 34px;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-`;
-
-const Actions = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-`;
-
-const ActionButton = styled.button`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 0;
-  border: none;
-  border-radius: var(--m-radius-group);
-  font: inherit;
-  font-size: 13px;
-  color: var(--m-accent);
-  background: var(--m-surface);
-  cursor: pointer;
-
-  &:disabled {
-    color: var(--m-label-3);
-    cursor: default;
-  }
-`;
-
-const Progress = styled.span`
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin: 6px 0 2px;
-  border-radius: 3px;
-  background: var(--m-fill);
-  overflow: hidden;
-`;
-
-const Fill = styled.span<{ $pct: number; $color: string }>`
-  display: block;
-  height: 100%;
-  width: ${(p) => p.$pct}%;
-  border-radius: 3px;
-  background: ${(p) => p.$color};
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
+  padding-top: 4px;
 `;
 
 const TYPE_LABEL: Record<string, string> = {
@@ -202,42 +115,34 @@ export default function MobileAccount() {
         }
       />
       <Body>
-        <Hero>
-          <AccountTile account={account} size={64} />
-          <HeroTitle>{account.name}</HeroTitle>
-          <Meta>{meta}</Meta>
-          <Balance>{formatMoney(account.balance, account.currency, language)}</Balance>
-          {base !== undefined && <Meta>≈ {formatMoney(base, currency, language, false)}</Meta>}
-          {locked && <Meta>Синхронізується з банком</Meta>}
-        </Hero>
+        <DetailHero
+          tile={<AccountTile account={account} size={48} />}
+          title={account.name}
+          meta={meta}
+          amount={formatMoney(account.balance, account.currency, language)}
+          note={base !== undefined ? `≈ ${formatMoney(base, currency, language, false)}` : undefined}
+        />
 
-        <div>
+        {locked ? (
+          <div>
+            <Actions>
+              <ActionButton $primary disabled={isSyncingNow} onClick={() => void sync()}>
+                {isSyncingNow ? "Синхронізуємо…" : "Синхронізувати зараз"}
+              </ActionButton>
+            </Actions>
+            <Footnote>Операції на цей рахунок додає банк, тому вручну їх створювати не потрібно.</Footnote>
+          </div>
+        ) : (
           <Actions>
-            <ActionButton type="button" disabled={locked} onClick={() => setOperation("income")}>
-              <HiOutlineArrowTrendingUp size={22} /> Дохід
-            </ActionButton>
-            <ActionButton type="button" disabled={locked} onClick={() => setOperation("expense")}>
-              <HiOutlineArrowTrendingDown size={22} /> Витрата
-            </ActionButton>
-            <ActionButton type="button" disabled={locked} onClick={() => setOperation("transfer")}>
-              <HiOutlineArrowsRightLeft size={22} /> Переказ
-            </ActionButton>
+            <ActionButton onClick={() => setOperation("expense")}>Витрата</ActionButton>
+            <ActionButton onClick={() => setOperation("income")}>Дохід</ActionButton>
+            <ActionButton onClick={() => setOperation("transfer")}>Переказ</ActionButton>
           </Actions>
-          {locked && <Footnote>Рахунок синхронізується з банком, тому операції додаються автоматично.</Footnote>}
-        </div>
+        )}
 
-        {(locked || isImportable) && (
+        {isImportable && (
           <Group>
-            {isImportable && <Row onClick={() => setImporting(true)} title="Імпорт виписки" chevron />}
-            {locked && (
-              <Row
-                onClick={isSyncingNow ? undefined : () => void sync()}
-                leading={<HiOutlineCreditCard size={22} color="var(--m-label-2)" />}
-                title="Синхронізувати зараз"
-                trailing={isSyncingNow ? <Meta>Триває…</Meta> : undefined}
-                inset={52}
-              />
-            )}
+            <Row onClick={() => setImporting(true)} title="Імпорт виписки" chevron />
           </Group>
         )}
 
@@ -246,16 +151,16 @@ export default function MobileAccount() {
             <Row
               to={`/transactions?filter=income&account=${accountId}`}
               title="Доходи"
-              trailing={<Amount $tone="income">+{money(monthlyStats.income)}</Amount>}
+              trailing={<Amount $tone={monthlyStats.income ? "income" : undefined}>{monthlyStats.income ? "+" : ""}{money(monthlyStats.income)}</Amount>}
               chevron
             />
             <Row
               to={`/transactions?filter=expense&account=${accountId}`}
               title="Витрати"
-              trailing={<Amount>−{money(monthlyStats.expense)}</Amount>}
+              trailing={<Amount>{monthlyStats.expense ? "−" : ""}{money(monthlyStats.expense)}</Amount>}
               chevron
             />
-            <Row title="Загальний оборот" trailing={<Meta>{money(monthlyStats.totalTurnover)}</Meta>} />
+            <Row title="Загальний оборот" trailing={<Meta>{money(monthlyStats.turnover)}</Meta>} />
           </Group>
         </Section>
 
@@ -266,13 +171,11 @@ export default function MobileAccount() {
                 to={`/goals/${linkedGoal.id}`}
                 title={linkedGoal.name}
                 subtitle={
-                  <>
-                    <Progress>
-                      <Fill $pct={pct} $color={linkedGoal.color || "var(--m-accent)"} />
-                    </Progress>
+                  <GoalLine>
+                    <ProgressBar pct={pct} color={linkedGoal.color || undefined} />
                     {formatMoney(linkedGoal.current_amount, linkedGoal.currency, language, false)} з{" "}
                     {formatMoney(linkedGoal.target_amount, linkedGoal.currency, language, false)} · {Math.round(pct)}%
-                  </>
+                  </GoalLine>
                 }
                 chevron
               />
@@ -307,6 +210,7 @@ export default function MobileAccount() {
                   categories={categories}
                   accounts={accounts as unknown as StoreAccount[]}
                   showTime
+                  hideAccount
                 />
               ))}
               {hasMore && <Row to={`/transactions?account=${accountId}`} title="Усі операції рахунку" chevron />}
@@ -318,16 +222,20 @@ export default function MobileAccount() {
 
         <Group>
           <Row
-            onClick={() => navigate("/settings/export", { state: { export: { initialAccountIds: [account.id] } } })}
+            onClick={() => navigate("/settings/export", {
+                state: {
+                  export: { initialAccountIds: [account.id] },
+                  back: { backLabel: "Рахунок", backTo: `/accounts/${account.id}` },
+                },
+              })}
             title="Експорт операцій рахунку"
             chevron
           />
-          <Row
-            onClick={() => setConfirmDelete(true)}
-            title={<span style={{ color: "#ff3b30" }}>Видалити рахунок</span>}
-            trailing={isDeleting ? <Meta>…</Meta> : undefined}
-          />
         </Group>
+
+        <DestructiveButton disabled={isDeleting} onClick={() => setConfirmDelete(true)}>
+          {isDeleting ? "Видаляємо…" : "Видалити рахунок"}
+        </DestructiveButton>
       </Body>
 
       {editing && <AccountSheet open={editing} onOpenChange={(open) => !open && setEditing(false)} account={account} />}

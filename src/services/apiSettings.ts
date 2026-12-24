@@ -18,7 +18,8 @@ export const settingsService = {
     return response.data;
   },
 
-  saveSettings: async (settings: AppSettings): Promise<AppSettings> => {
+  /** Непередані поля сервер лишає як були. */
+  saveSettings: async (settings: Partial<AppSettings>): Promise<AppSettings> => {
     // Твій api сам додасть Header Authorization
     const response = await api.post<AppSettings>(ENDPOINT, settings);
     return response.data;

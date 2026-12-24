@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { decimalInput } from "../../../mobile/decimal";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { HiCheck } from "react-icons/hi2";
@@ -37,7 +38,7 @@ const CURRENCIES = [
   { value: "USD", label: "$ USD" },
   { value: "EUR", label: "€ EUR" },
 ];
-const PAYMENTS = [{ value: "", label: "—" }, ...PAYMENT_SYSTEMS];
+const PAYMENTS = [{ value: "", label: "Інша" }, ...PAYMENT_SYSTEMS];
 
 const modeOf = (account?: Account): Mode =>
   !account ? "card" : account.type === "piggy_bank" ? "savings" : (account.type as Mode) === "cash" ? "cash" : "card";
@@ -50,9 +51,11 @@ interface AccountSheetProps {
   /** Без рахунку — створюємо новий. */
   account?: Account;
   onCreated?: (account: Account) => void;
+  /** Відкрито поверх іншої панелі. */
+  nested?: boolean;
 }
 
-export function AccountSheet({ open, onOpenChange, account, onCreated }: AccountSheetProps) {
+export function AccountSheet({ open, onOpenChange, account, onCreated, nested }: AccountSheetProps) {
   const queryClient = useQueryClient();
   const { role } = useUserRole();
   const editing = !!account;
@@ -73,7 +76,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated }: Account
   const [extraCards, setExtraCards] = useState<string[]>((account?.card_numbers ?? []).filter((m) => m !== account?.card_number));
   const [newMask, setNewMask] = useState("");
   const [paymentSystem, setPaymentSystem] = useState(account?.payment_system ?? "");
-  const [balance, setBalance] = useState(account ? String(account.initial_balance / 100) : "");
+  const [balance, setBalance] = useState(account ? decimalInput(account.initial_balance / 100) : "");
   const [currency, setCurrency] = useState(account?.currency ?? "UAH");
   const [color, setColor] = useState(account?.color && account.type !== "card" ? account.color : "#10b981");
   const [ownerId, setOwnerId] = useState(account?.user_id ?? "");
@@ -140,6 +143,17 @@ export function AccountSheet({ open, onOpenChange, account, onCreated }: Account
   const storageOk = mode !== "savings" || !!effectiveStorage;
   const valid = name.trim() !== "" && balanceOk && cardOk && storageOk;
 
+  // Кнопка каже, чого бракує, а не просто сіріє.
+  const saveLabel = !name.trim()
+    ? "Введіть назву"
+    : !balanceOk
+      ? "Перевірте баланс"
+      : !cardOk
+        ? "Потрібні 4 цифри картки"
+        : editing
+          ? "Зберегти"
+          : "Додати";
+
   const changeMode = (next: Mode) => {
     if (next === mode) return;
     // Зміна виду рахунка зі скарбнички, прив'язаної до цілі, відв'язує ціль
@@ -171,12 +185,13 @@ export function AccountSheet({ open, onOpenChange, account, onCreated }: Account
 
   return (
     <Sheet
+      nested={nested}
       open={open}
       onOpenChange={onOpenChange}
       title={editing ? "Рахунок" : "Новий рахунок"}
       footer={
         <PrimaryButton type="button" disabled={!valid || save.isPending} onClick={() => save.mutate()}>
-          {editing ? "Зберегти" : "Додати"}
+          {saveLabel}
         </PrimaryButton>
       }
     >
@@ -192,7 +207,6 @@ export function AccountSheet({ open, onOpenChange, account, onCreated }: Account
               title="Банк і вигляд"
               trailing={<Meta>{skin ? `${BANK_GROUPS[skin.bankId as keyof typeof BANK_GROUPS]?.label ?? skin.bankId} · ${skin.label}` : "Не обрано"}</Meta>}
               chevron={!synced}
-              inset={58}
             />
           )}
           <Row
@@ -302,7 +316,6 @@ export function AccountSheet({ open, onOpenChange, account, onCreated }: Account
                   leading={<Tile logo={`${s.miniLogoFile}.svg`} size={30} />}
                   title={s.label}
                   trailing={skinKey === s.id ? <Check /> : undefined}
-                  inset={58}
                 />
               ))}
             </Group>

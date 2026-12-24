@@ -3,7 +3,7 @@
     "title": "Контрагенти",
     "add_category_button": "Категорію",
     "add_counterparty_button": "Додати",
-    "search_placeholder": "Пошук...",
+    "search_placeholder": "Пошук…",
     "filter_type_label": "Тип",
     "filter_shop": "Магазини",
     "filter_person": "Люди",
@@ -11,7 +11,7 @@
     "sort_default": "За замовчуванням",
     "sort_name_asc": "Назва (А-Я)",
     "sort_name_desc": "Назва (Я-А)",
-    "status_loading": "Завантаження...",
+    "status_loading": "Завантаження…",
     "status_not_found": "Нічого не знайдено",
     "resource_category": "Категорію",
     "resource_counterparty": "Контрагента",
@@ -31,11 +31,11 @@
     "button_save": "Зберегти"
   },
   "counterpartySelect": {
-    "placeholder_default": "Оберіть контрагента...",
-    "search_placeholder": "Пошук...",
+    "placeholder_default": "Оберіть контрагента…",
+    "search_placeholder": "Пошук…",
     "status_not_found": "Нічого не знайдено",
     "create_new": "Створити нового",
-    "search_person": "Пошук людей..."
+    "search_person": "Пошук людей…"
   },
   "counterpartyTree": {
     "group_shops": "Магазини та сервіси",
@@ -55,10 +55,10 @@
     "label_category": "Категорія",
     "category_not_found": "* Категорії цього типу відсутні",
     "label_note": "Примітка",
-    "placeholder_note": "Додаткова інформація...",
+    "placeholder_note": "Додаткова інформація…",
     "button_cancel": "Скасувати",
     "button_save": "Зберегти",
-    "button_saving": "Збереження...",
+    "button_saving": "Збереження…",
     "type_shop": "Магазин",
     "type_person": "Людина",
     "type_other": "Інше",

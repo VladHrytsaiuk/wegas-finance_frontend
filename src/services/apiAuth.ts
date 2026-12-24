@@ -19,6 +19,9 @@ export interface AuthResponse {
     name: string;
     email: string;
     role_id: string;
+    base_currency?: string;
+    has_pin?: boolean;
+    has_passkeys?: boolean;
   };
 }
 

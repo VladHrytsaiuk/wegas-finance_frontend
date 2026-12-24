@@ -4,7 +4,7 @@
     "delete": "Delete"
   },
   "filterComponent": {
-    "search_placeholder": "Search...",
+    "search_placeholder": "Search…",
     "status_not_found": "Nothing found",
     "clear_selection": "Clear selection",
     "range_title": "Amount Range",
@@ -20,7 +20,7 @@
     "sort_label_prefix": "Sort by:",
     "sort_default": "Sorting",
     "clear_filters_tooltip": "Reset filters",
-    "search_default_placeholder": "Search..."
+    "search_default_placeholder": "Search…"
   },
   "transactionFiltersHook": {
     "filter_type_label": "Type",
@@ -37,17 +37,17 @@
     "sort_amount_asc": "Amount: low to high"
   },
   "pageNotFound": {
-    "title": "The page you are looking for could not be found 😢",
+    "title": "Page not found",
     "back_button": "Go back"
   },
   "transactionPage": {
     "header_title": "Operation details",
     "header_subtitle": "Operation from {{date}}",
-    "loading": "Loading...",
+    "loading": "Loading…",
     "back_to_list": "Back to list",
     "back_button": "Back",
     "edit_button": "Edit",
-    "not_found_title": "Transaction not found 🤷‍♂️",
+    "not_found_title": "Transaction not found",
     "not_found_message": "Perhaps it was deleted.",
     "delete_success": "Transaction deleted successfully"
   },
@@ -58,11 +58,11 @@
     "accounts_label": "Accounts",
     "all_accounts": "All accounts",
     "accounts_selected": "{{count}} accs.",
-    "search_placeholder": "Search...",
+    "search_placeholder": "Search…",
     "apply": "Apply",
     "reset": "Reset",
     "done": "Done",
-    "custom_range": "Custom period...",
+    "custom_range": "Custom period…",
     "select_period_title": "Select period",
     "chips": {
       "7_days": "7d",

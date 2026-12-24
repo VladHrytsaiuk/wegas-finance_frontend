@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { AxiosError } from "axios";
 import { useNavigate } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 
@@ -23,6 +23,7 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const { unlock } = useAuth();
+  const queryClient = useQueryClient();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,7 +31,11 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
   const { mutate, isPending } = useMutation({
     mutationFn: loginApi,
     onSuccess: async (data) => {
-      // 1. Зберігаємо дані
+      // 1. Завантажене належить попередньому акаунту: без цього після входу
+      // іншим лишались чужий профіль, дані й меню, аж до оновлення сторінки.
+      queryClient.clear();
+
+      // Зберігаємо дані
       localStorage.setItem("token", data.token);
       localStorage.setItem("user_name", data.user.name);
       localStorage.setItem("user_id", data.user.id);
@@ -84,6 +89,7 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
       setEmail,
       setPassword,
       handleSubmit,
+      login: mutate,
     },
     t,
   };

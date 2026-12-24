@@ -3,7 +3,7 @@
     "title": "Counterparties",
     "add_category_button": "Add category",
     "add_counterparty_button": "Add",
-    "search_placeholder": "Search...",
+    "search_placeholder": "Search…",
     "filter_type_label": "Type",
     "filter_shop": "Shops",
     "filter_person": "People",
@@ -11,7 +11,7 @@
     "sort_default": "Default",
     "sort_name_asc": "Name (A-Z)",
     "sort_name_desc": "Name (Z-A)",
-    "status_loading": "Loading...",
+    "status_loading": "Loading…",
     "status_not_found": "Nothing found",
     "resource_category": "Category",
     "resource_counterparty": "Counterparty",
@@ -31,11 +31,11 @@
     "button_save": "Save"
   },
   "counterpartySelect": {
-    "placeholder_default": "Select counterparty...",
-    "search_placeholder": "Search...",
+    "placeholder_default": "Select counterparty…",
+    "search_placeholder": "Search…",
     "status_not_found": "Nothing found",
     "create_new": "Create New",
-    "search_person": "Search people..."
+    "search_person": "Search people…"
   },
   "counterpartyTree": {
     "group_shops": "Shops and Services",
@@ -55,10 +55,10 @@
     "label_category": "Category",
     "category_not_found": "* Categories of this type are missing",
     "label_note": "Note",
-    "placeholder_note": "Additional information...",
+    "placeholder_note": "Additional information…",
     "button_cancel": "Cancel",
     "button_save": "Save",
-    "button_saving": "Saving...",
+    "button_saving": "Saving…",
     "type_shop": "Shop",
     "type_person": "Person",
     "type_other": "Other",

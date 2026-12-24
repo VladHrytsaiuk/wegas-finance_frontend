@@ -57,8 +57,8 @@ export interface Account {
 
 export type AccountPayload = Omit<
   Account,
-  "id" | "created_at" | "updated_at" | "balance"
->;
+  "id" | "created_at" | "updated_at" | "balance" | "user_id" | "family_id"
+> & { /** Власник; без нього — той, хто створює. */ user_id?: string };
 
 export const getAccountsApi = async () => {
   const response = await api.get<Account[]>("/accounts");
@@ -67,6 +67,18 @@ export const getAccountsApi = async () => {
 
 export const getAccountApi = async (id: string) => {
   const response = await api.get<Account>(`/accounts/${id}`);
+  return response.data;
+};
+
+export interface AccountTurnover {
+  income: number;
+  expense: number;
+  /** За весь час. */
+  turnover: number;
+}
+
+export const getAccountTurnoverApi = async (id: string, from: number, to: number) => {
+  const response = await api.get<AccountTurnover>(`/accounts/${id}/turnover`, { params: { from, to } });
   return response.data;
 };
 

@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 
+import { useLogin } from "../../../hooks/Auth/useLogin";
 import { useRegister } from "../../../hooks/Auth/useRegister";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { AuthLink, AuthShell } from "./AuthShell";
@@ -17,12 +19,21 @@ import { looksLikeEmail, MIN_PASSWORD } from "./validation";
 // (403) і зайнятий email показує хук; формат email і довжину пароля перевіряємо
 // одразу, щоб не показувати сире повідомлення валідатора бекенду.
 
+const noop = () => undefined;
+
 export default function MobileRegister() {
-  const { state, actions, t } = useRegister();
+  const navigate = useNavigate();
+  // Email і пароль щойно ввели — після реєстрації входимо самі, а не просимо їх ще раз.
+  const { state: loginState, actions: loginActions } = useLogin({ setToken: noop });
+  const { state, actions, t } = useRegister({
+    onRegistered: (credentials) =>
+      loginActions.login(credentials, { onError: () => navigate("/login") }),
+  });
   usePageTitle(t("auth:auth.register_title", "Реєстрація"));
   const [tried, setTried] = useState(false);
 
-  const { name, email, password, inviteCode, isPending } = state;
+  const { name, email, password, inviteCode } = state;
+  const isPending = state.isPending || loginState.isPending;
   const ready = [name, email, password, inviteCode].every(
     (v) => v.trim().length > 0,
   );

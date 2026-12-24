@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 
 import { useExchangeRates } from "../../../hooks/useExchangeRates";
+import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { useSettings } from "../../../context/SettingsContext";
@@ -19,30 +21,26 @@ import { sortAccountsByPreferredOrder } from "../../../utils/accountSorting";
 import { AccountSheet } from "../Accounts/AccountSheet";
 import { AccountsOrderSheet } from "./AccountsOrderSheet";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
+import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
+import { SearchField } from "../../../mobile/ui/SearchField";
+import { Empty } from "../../../mobile/ui/Empty";
+import { PrimaryButton } from "../../../mobile/ui/Sheet";
+import { ProgressBar } from "../../../mobile/ui/Page";
 import { AccountTile } from "../../../mobile/accountTile";
 import { ACCOUNT_SECTIONS, accountSection } from "../../../mobile/accountSection";
 
-const ProgressTrack = styled.span`
-  display: block;
-  width: 100%;
-  height: 4px;
-  margin-top: 4px;
-  border-radius: 2px;
-  background: var(--m-separator);
-  overflow: hidden;
-`;
-
-const ProgressFill = styled.span<{ $pct: number }>`
-  display: block;
-  height: 100%;
-  width: ${(p) => p.$pct}%;
-  border-radius: 2px;
-  background: var(--m-accent);
+const HeadActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
 `;
 
 const SubtitleStack = styled.span`
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  white-space: normal;
 `;
 
 function MobileAccountsList() {
@@ -54,12 +52,14 @@ function MobileAccountsList() {
   const { currency, language } = useSettings();
   const { convert } = useExchangeRates();
 
-  const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
+  const { owner } = useMoneyScope();
+
+  const { data: accounts = [], isSuccess } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
   const { data: goals = [] } = useQuery({ queryKey: ["goals"], queryFn: getGoalsApi });
   const { data: members = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   const { data: balance } = useQuery({
-    queryKey: ["stats", "balance", [], currency],
-    queryFn: () => statsService.getDashboard({ from: 0, to: 0, accountIds: [], currency }),
+    queryKey: ["stats", "balance", owner ?? "", currency],
+    queryFn: () => statsService.getDashboard({ from: 0, to: 0, accountIds: [], currency, owner }),
   });
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: getMeApi });
@@ -73,13 +73,29 @@ function MobileAccountsList() {
   }, [me?.mobile_accounts_order]);
   const ordered = useMemo(() => sortAccountsByPreferredOrder(accounts, orderIds), [accounts, orderIds]);
 
+  // На ПК один пошук замість шести старих фільтрів: назва, банк, валюта, власник, цифри картки.
+  const isMobile = useIsMobile();
+  const [query, setQuery] = useState("");
+  const total = accounts.filter((a) => !a.is_group && !a.is_archived).length;
+
   const sections = useMemo(() => {
-    const visible = ordered.filter((a) => !a.is_group && !a.is_archived);
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const visible = ordered.filter((a) => {
+      if (a.is_group || a.is_archived || (owner && a.user_id !== owner)) return false;
+      if (words.length === 0) return true;
+      const text = [a.name, a.bank_name, a.currency, a.card_number, members.find((m) => m.id === a.user_id)?.name]
+        .join(" ")
+        .toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
     return ACCOUNT_SECTIONS.map((section) => ({
       ...section,
       accounts: visible.filter((a) => accountSection(a) === section.key),
     })).filter((section) => section.accounts.length > 0);
-  }, [ordered]);
+  }, [ordered, query, members, owner]);
+
+  // Порядок зберігаємо для всіх рахунків, навіть коли на екрані лише свої.
+  const everyAccount = ACCOUNT_SECTIONS.flatMap((s) => ordered.filter((a) => !a.is_group && !a.is_archived && accountSection(a) === s.key));
 
   const subtitleFor = (account: Account) => {
     const parts: string[] = [];
@@ -97,9 +113,10 @@ function MobileAccountsList() {
     const goal = goals.find((g) => g.id === account.goal_id);
     if (!goal || goal.target_amount <= 0) return null;
     const pct = Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
-    const progress = `${formatMoney(goal.current_amount, goal.currency, language, false)} з ${formatMoney(goal.target_amount, goal.currency, language, false)} · ${pct}%`;
+    // Скільки вже є, видно праворуч як баланс — тут лише частка й мета.
+    const progress = `${pct}% з ${formatMoney(goal.target_amount, goal.currency, language, false)}`;
     // Назву цілі показуємо, лише коли вона не збігається з назвою рахунку.
-    return { pct, text: goal.name === account.name ? progress : `${goal.name}: ${progress}` };
+    return { pct, text: goal.name === account.name ? progress : `${goal.name}, ${progress}` };
   };
 
   return (
@@ -107,14 +124,25 @@ function MobileAccountsList() {
       <LargeTitle
         title="Рахунки"
         subtitle={
-          balance ? `Разом ${formatMoney(balance.total_balance, currency, language)}` : undefined
+          balance && total > 0 ? `Разом ${formatMoney(balance.total_balance, currency, language)}` : undefined
         }
         trailing={
-          <NavButton type="button" aria-label="Додати рахунок" onClick={() => setCreating(true)}>
-            <HiPlus size={26} />
-          </NavButton>
+          <HeadActions>
+            {isMobile && <ScopeSwitch />}
+            <NavButton type="button" aria-label="Додати рахунок" onClick={() => setCreating(true)}>
+              <HiPlus size={26} />
+            </NavButton>
+          </HeadActions>
         }
       />
+      {!isMobile && <ScopeSwitch />}
+
+      {!isMobile && total > 6 && (
+        <SearchField value={query} onChange={setQuery} label="Пошук рахунків" placeholder="Назва, банк, валюта, власник…" />
+      )}
+      {total > 0 && sections.length === 0 && (
+        <Empty>{query ? "Нічого не знайдено" : "Своїх рахунків у вас ще немає. Рахунки родини — у «Сімʼя»."}</Empty>
+      )}
 
       {sections.map((section) => (
         <Section key={section.key} caption={section.caption}>
@@ -133,10 +161,8 @@ function MobileAccountsList() {
                   subtitle={
                     goal ? (
                       <SubtitleStack>
-                        {goal.text}
-                        <ProgressTrack>
-                          <ProgressFill $pct={goal.pct} />
-                        </ProgressTrack>
+                        <ProgressBar pct={goal.pct} height={4} />
+                        <span>{goal.text}</span>
                       </SubtitleStack>
                     ) : (
                       subtitle || undefined
@@ -157,7 +183,15 @@ function MobileAccountsList() {
         </Section>
       ))}
 
-      {sections.length > 0 && (
+      {isSuccess && total === 0 && (
+        <>
+          <Empty>Тут будуть ваші картки, готівка й заощадження. Додайте перший рахунок, щоб записувати операції.</Empty>
+          <PrimaryButton type="button" onClick={() => setCreating(true)}>
+            Додати рахунок
+          </PrimaryButton>
+        </>
+      )}
+      {sections.length > 0 && !query && (
         <Group>
           <Row onClick={() => setOrdering(true)} title="Порядок рахунків" chevron />
         </Group>
@@ -166,7 +200,7 @@ function MobileAccountsList() {
         <AccountSheet open={creating} onOpenChange={(open) => !open && setCreating(false)} onCreated={(created) => navigate(`/accounts/${created.id}`)} />
       )}
       {ordering && (
-        <AccountsOrderSheet open={ordering} onOpenChange={(open) => !open && setOrdering(false)} accounts={sections.flatMap((s) => s.accounts)} />
+        <AccountsOrderSheet open={ordering} onOpenChange={(open) => !open && setOrdering(false)} accounts={everyAccount} />
       )}
     </Screen>
   );

@@ -41,10 +41,13 @@ export interface StatsFilter {
   to: number;
   accountIds: string[];
   currency?: string;
+  /** Лише рахунки цієї людини; явно вибрані рахунки мають перевагу. */
+  owner?: string;
 }
 
 // Допоміжний тип для параметрів recent, бо там currency може бути не потрібним
 interface RecentParams {
+  owner?: string;
   from?: number;
   to?: number;
 }
@@ -57,6 +60,7 @@ export const statsService = {
       to: filter.to,
       currency: filter.currency,
       account_ids: filter.accountIds.join(","),
+      owner: filter.owner,
     };
     const response = await api.get<DashboardStats>("/dashboard/stats", {
       params,
@@ -79,6 +83,7 @@ export const statsService = {
       to: filter.to,
       currency: filter.currency,
       account_ids: filter.accountIds.join(","),
+      owner: filter.owner,
     };
     const response = await api.get<TopStat[]>("/dashboard/top", { params });
     return response.data;
@@ -95,6 +100,7 @@ export const statsService = {
       to: filter.to,
       currency: filter.currency,
       account_ids: filter.accountIds.join(","),
+      owner: filter.owner,
       // дні рахуються за часом користувача, а не UTC
       tz_offset: -new Date().getTimezoneOffset(),
     };
@@ -110,6 +116,8 @@ export const statsService = {
     const params: Record<string, string | number> = {
       account_ids: accountIds.join(","),
     };
+
+    if (filter?.owner) params.owner = filter.owner;
 
     // ВАЖЛИВО: Перевіряємо на undefined, щоб пропустити 0 (Весь час)
     if (filter?.from !== undefined) {

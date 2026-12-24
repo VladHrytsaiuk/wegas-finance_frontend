@@ -1,5 +1,11 @@
+import { useRef } from "react";
 import { Drawer } from "vaul";
 import styled from "styled-components";
+
+import { desk } from "../../desktop/pane";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { dialogIn, dialogOut } from "./dialogMotion";
+import { useReturnFocus, useRoving } from "./keyboard";
 
 // Аркуш дій iOS: пояснення і кнопки знизу, «Скасувати» окремо. Лежить вище за
 // повноекранне фото (1100), щоб підтвердження видалення фото було видно.
@@ -22,35 +28,74 @@ const Content = styled(Drawer.Content)`
   gap: 8px;
   font-family: var(--m-font);
   outline: none;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+
+  ${desk} {
+    inset: 0;
+    margin: auto;
+    width: 360px;
+    height: fit-content;
+    gap: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    background: var(--m-bg);
+    box-shadow: 0 24px 64px rgba(12, 20, 16, 0.22);
+
+    &::after {
+      display: none !important;
+    }
+
+    &[data-state="open"] {
+      animation: ${dialogIn} 160ms ease-out !important;
+    }
+
+    &[data-state="closed"] {
+      animation: ${dialogOut} 120ms ease-in forwards !important;
+    }
+  }
 `;
 
 const Card = styled.div`
-  overflow: hidden;
-  border-radius: 14px;
-  background: var(--m-surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--m-radius-group);
+  background: var(--m-bg);
+
+  ${desk} {
+    border-radius: 0;
+
+    & + & {
+      border-top: 1px solid var(--m-separator);
+    }
+  }
 `;
 
 const Message = styled(Drawer.Title)`
   margin: 0;
   padding: 14px 16px;
   text-align: center;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 400;
-  line-height: 1.35;
+  line-height: 1.4;
   color: var(--m-label-2);
+
+  ${desk} {
+    padding: 22px 24px 18px;
+    color: var(--m-label);
+  }
 `;
 
 const Action = styled.button<{ $destructive?: boolean; $bold?: boolean }>`
   display: block;
   width: 100%;
-  min-height: 56px;
+  min-height: 54px;
   border: none;
-  border-top: 0.5px solid var(--m-separator);
+  border-top: 1px solid var(--m-separator);
   background: none;
   font: inherit;
-  font-size: 20px;
+  font-size: 17px;
   font-weight: ${(p) => (p.$bold ? 600 : 400)};
-  color: ${(p) => (p.$destructive ? "#ff3b30" : "var(--m-accent)")};
+  color: ${(p) => (p.$destructive ? "var(--m-danger)" : "var(--m-accent)")};
   cursor: pointer;
 
   &:first-child {
@@ -59,6 +104,15 @@ const Action = styled.button<{ $destructive?: boolean; $bold?: boolean }>`
 
   &:disabled {
     color: var(--m-label-3);
+  }
+
+  ${desk} {
+    min-height: 46px;
+    font-size: 15px;
+
+    &:hover:not(:disabled) {
+      background: var(--m-surface);
+    }
   }
 `;
 
@@ -77,12 +131,22 @@ interface ConfirmSheetProps {
 }
 
 export function ConfirmSheet({ open, onOpenChange, message, actions, disabled }: ConfirmSheetProps) {
+  const isMobile = useIsMobile();
+  const returnFocus = useReturnFocus(open);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const list = useRoving<HTMLDivElement>();
+  // Enter одразу після відкриття не має нічого видаляти: тоді першим стоїть «Скасувати».
+  const focusSafe = () => {
+    if (isMobile) return;
+    const first = actions[0] && !actions[0].destructive && !disabled ? list.ref.current?.querySelector("button") : null;
+    (first ?? cancel.current)?.focus();
+  };
   return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+    <Drawer.Root open={open} onOpenChange={onOpenChange} handleOnly={!isMobile}>
       <Drawer.Portal>
         <Overlay />
-        <Content aria-describedby={undefined}>
-          <Card>
+        <Content aria-describedby={undefined} onOpenAutoFocus={focusSafe} onCloseAutoFocus={returnFocus}>
+          <Card {...list}>
             <Message>{message}</Message>
             {actions.map((action) => (
               <Action
@@ -100,7 +164,7 @@ export function ConfirmSheet({ open, onOpenChange, message, actions, disabled }:
             ))}
           </Card>
           <Card>
-            <Action type="button" $bold onClick={() => onOpenChange(false)}>
+            <Action ref={cancel} type="button" tabIndex={0} $bold onClick={() => onOpenChange(false)}>
               Скасувати
             </Action>
           </Card>

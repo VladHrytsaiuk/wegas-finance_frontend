@@ -15,19 +15,19 @@ const Box = styled.span<{ $size: number; $color: string }>`
   border-radius: ${(p) => Math.round(p.$size * 0.28)}px;
   background: ${(p) => p.$color};
   /* Іконка завжди темна: пастельні кольори однакові в обох темах. */
-  color: #3a3a3c;
-  border: 0.5px solid rgba(60, 60, 67, 0.2);
+  color: ${(p) => (p.$color.startsWith("var") ? "var(--m-tint-gray-fg)" : "#2c332f")};
+  box-shadow: ${(p) => (/^(#fff(fff)?|white)$/i.test(p.$color) ? "inset 0 0 0 1px var(--m-separator)" : "none")};
 `;
 
 export function ListTile({
   color,
-  size = 44,
+  size = 40,
 }: {
   color?: string;
   size?: number;
 }) {
   return (
-    <Box $size={size} $color={color || "#fff7d6"} aria-hidden="true">
+    <Box $size={size} $color={color || "var(--m-tint-gray-bg)"} aria-hidden="true">
       <HiOutlineShoppingCart size={Math.round(size * 0.5)} />
     </Box>
   );

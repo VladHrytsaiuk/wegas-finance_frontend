@@ -1,9 +1,15 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Drawer } from "vaul";
 import styled from "styled-components";
 
-// Нижня панель iOS: тягнеться вниз, щоб закрити; вкладені панелі (вибір
+import { desk } from "../../desktop/pane";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { dialogIn, dialogOut } from "./dialogMotion";
+import { focusFirst, listKeys, markFirstMatch, useReturnFocus } from "./keyboard";
+
+// Нижня панель: тягнеться вниз, щоб закрити; вкладені панелі (вибір
 // категорії, рахунку) відкриваються поверх і зсувають попередню.
+// На ПК та сама панель — діалог по центру: закривається Esc або кліком повз.
 
 // Однаковий z-index у всіх панелей: порядок задає DOM, тож вкладена панель
 // разом зі своїм затемненням лягає поверх батьківської, а не під неї.
@@ -14,7 +20,7 @@ const Overlay = styled(Drawer.Overlay)`
   background: var(--m-overlay);
 `;
 
-const Content = styled(Drawer.Content)`
+const Content = styled(Drawer.Content)<{ $wide?: boolean }>`
   position: fixed;
   left: 0;
   right: 0;
@@ -23,57 +29,99 @@ const Content = styled(Drawer.Content)`
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
-  border-radius: 14px 14px 0 0;
+  border-radius: var(--m-radius-card) var(--m-radius-card) 0 0;
   background: var(--m-bg);
   color: var(--m-label);
   font-family: var(--m-font);
   -webkit-font-smoothing: antialiased;
   outline: none;
+
+  ${desk} {
+    inset: 0;
+    margin: auto;
+    width: min(${(p) => (p.$wide ? 640 : 480)}px, calc(100vw - 48px));
+    height: fit-content;
+    max-height: min(780px, calc(100dvh - 64px));
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(12, 20, 16, 0.22);
+
+    /* vaul домальовує тло під нижньою панеллю; діалогу воно не треба. */
+    &::after {
+      display: none !important;
+    }
+
+    &[data-state="open"] {
+      animation: ${dialogIn} 160ms ease-out !important;
+    }
+
+    &[data-state="closed"] {
+      animation: ${dialogOut} 120ms ease-in forwards !important;
+    }
+  }
 `;
 
 const Grabber = styled.div`
   display: flex;
   justify-content: center;
-  padding-top: 6px;
+  padding-top: 8px;
 
   &::before {
     content: "";
     width: 36px;
     height: 5px;
     border-radius: 3px;
-    background: var(--m-label-3);
+    background: var(--m-surface-2);
+  }
+
+  ${desk} {
+    display: none;
   }
 `;
 
 const Header = styled.div`
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Заголовок по центру; на вузькому екрані зсувається, а не обрізається. */
+  grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr);
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 48px;
+  padding: 0 var(--m-gutter);
+
+  ${desk} {
+    min-height: 56px;
+  }
 `;
 
 const Title = styled(Drawer.Title)`
   margin: 0;
   font-size: 17px;
-  font-weight: 600;
+  font-weight: 650;
+  text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `;
 
-export const SheetTextButton = styled.button<{ $bold?: boolean }>`
+// Явний tabIndex потрібен Safari: без нього Tab там обходить кнопки.
+export const SheetTextButton = styled.button.attrs({ tabIndex: 0 })<{ $bold?: boolean }>`
   justify-self: start;
-  padding: 10px 0;
+  min-height: 44px;
+  padding: 0;
   border: none;
   background: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: ${(p) => (p.$bold ? 600 : 400)};
   color: var(--m-accent);
   cursor: pointer;
 
   &:disabled {
     color: var(--m-label-3);
+  }
+
+  ${desk} {
+    font-size: 15px;
   }
 `;
 
@@ -89,19 +137,25 @@ const Body = styled.div`
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 12px 16px 16px;
+  gap: 20px;
+  padding: 12px var(--m-gutter) 20px;
 
   /* У прокручуваній колонці блоки з overflow: hidden інакше стискаються
      й обрізають свої рядки (у Safari зникали «Дата» й «Нотатка»). */
   & > * {
     flex-shrink: 0;
   }
+
+  /* Висота діалогу йде від вмісту, тож тіло не може починатися з нуля. */
+  ${desk} {
+    flex: 0 1 auto;
+    padding-top: 4px;
+  }
 `;
 
 const Footer = styled.div`
-  padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
-  border-top: 0.5px solid var(--m-separator);
+  padding: 12px var(--m-gutter) calc(env(safe-area-inset-bottom) + 12px);
+  border-top: 1px solid var(--m-separator);
   background: var(--m-bg);
 `;
 
@@ -119,15 +173,58 @@ interface SheetProps {
   onCancel?: () => void;
   /** Без «Скасувати» — коли зміни застосовуються одразу і скасовувати нічого. */
   hideCancel?: boolean;
+  /** На ПК — ширший діалог (форми з таблицею товарів). */
+  wide?: boolean;
+  /** Enter, коли головна кнопка ще неактивна: перейти до того, чого бракує. */
+  onIncomplete?: () => void;
 }
 
-export function Sheet({ open, onOpenChange, title, children, trailing, footer, nested, onCancel, hideCancel }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, children, trailing, footer, nested, onCancel, hideCancel, wide, onIncomplete }: SheetProps) {
+  const isMobile = useIsMobile();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  const trailingRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useReturnFocus(open);
+
+  useEffect(() => {
+    if (!isMobile) markFirstMatch(bodyRef.current);
+  });
+
+  // На ПК Enter у полі зберігає форму, як звикли; Cmd/Ctrl+Enter — звідки завгодно.
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (isMobile || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    // Події вкладеної панелі теж спливають сюди: реагуємо лише на свої поля.
+    const target = e.target as HTMLElement;
+    if (!e.currentTarget.contains(target)) return;
+    const anywhere = e.key === "Enter" && (e.metaKey || e.ctrlKey);
+    if (!anywhere && bodyRef.current && listKeys(e, bodyRef.current)) {
+      e.preventDefault();
+      return;
+    }
+    if (e.key !== "Enter") return;
+    const isField = target instanceof HTMLInputElement && !["search", "checkbox", "file"].includes(target.type);
+    if (!isField && !anywhere) return;
+    // «Готово» в шапці головніше за кнопку внизу: там тоді «Скинути».
+    const done = anywhere ? trailingRef.current?.querySelector<HTMLButtonElement>("button") : null;
+    const button = done ?? footerRef.current?.querySelector<HTMLButtonElement>("button");
+    if (!button) return;
+    e.preventDefault();
+    if (button.disabled) onIncomplete?.();
+    else button.click();
+  };
+
   const Root = nested ? Drawer.NestedRoot : Drawer.Root;
   return (
-    <Root open={open} onOpenChange={onOpenChange}>
+    <Root open={open} onOpenChange={onOpenChange} handleOnly={!isMobile} repositionInputs={isMobile}>
       <Drawer.Portal>
         <Overlay />
-        <Content aria-describedby={undefined}>
+        <Content
+          aria-describedby={undefined}
+          $wide={wide}
+          onKeyDown={onKeyDown}
+          onOpenAutoFocus={() => !isMobile && bodyRef.current && focusFirst(bodyRef.current)}
+          onCloseAutoFocus={returnFocus}
+        >
           <Grabber aria-hidden="true" />
           <Header>
             {hideCancel ? (
@@ -138,19 +235,20 @@ export function Sheet({ open, onOpenChange, title, children, trailing, footer, n
               </SheetTextButton>
             )}
             <Title>{title}</Title>
-            <Trailing>{trailing}</Trailing>
+            <Trailing ref={trailingRef}>{trailing}</Trailing>
           </Header>
-          <Body>{children}</Body>
-          {footer && <Footer>{footer}</Footer>}
+          <Body ref={bodyRef} tabIndex={-1} style={{ outline: "none" }}>{children}</Body>
+          {footer && <Footer ref={footerRef}>{footer}</Footer>}
         </Content>
       </Drawer.Portal>
     </Root>
   );
 }
 
-export const PrimaryButton = styled.button`
+export const PrimaryButton = styled.button.attrs({ tabIndex: 0 })`
   width: 100%;
-  height: 50px;
+  min-height: 52px;
+  padding: 6px 16px;
   border: none;
   border-radius: var(--m-radius-group);
   font: inherit;
@@ -160,8 +258,29 @@ export const PrimaryButton = styled.button`
   background: var(--m-accent);
   cursor: pointer;
 
+  &:active {
+    opacity: 0.85;
+  }
+
   &:disabled {
-    opacity: 0.4;
+    color: var(--m-label-2);
+    background: var(--m-surface-2);
+    opacity: 1;
     cursor: default;
+  }
+
+  ${desk} {
+    min-height: 44px;
+    font-size: 15px;
+    border-radius: 11px;
+
+    /* На широкому екрані кнопка на всю ширину виглядає як смуга. */
+    [data-pane] & {
+      max-width: 340px;
+    }
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
   }
 `;

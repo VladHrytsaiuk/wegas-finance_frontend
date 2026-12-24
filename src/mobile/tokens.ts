@@ -1,75 +1,107 @@
 import { createGlobalStyle } from "styled-components";
 
-// Токени мобільного інтерфейсу в стилі iOS. Префікс --m- не перетинається
-// зі старими --color-*, тож старі сторінки нічого не помічають.
+// Токени мобільного інтерфейсу. Префікс --m- не перетинається зі старими --color-*.
+//
+// Правило: одне спокійне тло екрана (--m-bg) і один відтінок поверх нього
+// (--m-surface) — для полів, перемикачів і головної суми. Списки лежать просто
+// на тлі, без карток. Акцент — лише дії, вибране та доходи.
 export const MobileTokens = createGlobalStyle`
   :root {
     --m-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
 
-    --m-bg: #f2f2f7;
-    --m-surface: #ffffff;
-    --m-surface-2: #efeff4;
-    --m-label: #1c1c1e;
-    --m-label-2: #6c6c70;
-    --m-label-3: #aeaeb2;
-    --m-separator: #e5e5ea;
-    --m-fill: rgba(118, 118, 128, 0.12);
+    --m-bg: #ffffff;
+    /* Тло застосунку на ПК, на якому лежать панелі. */
+    --m-canvas: #f1f4f2;
+    --m-surface: #f3f5f4;
+    --m-surface-2: #e9edeb;
+    --m-label: #17201c;
+    --m-label-2: #5a6660;
+    --m-label-3: #87928c;
+    --m-placeholder: #69746e;
+    --m-switch-off: #c3ccc7;
+    --m-separator: #e3e8e5;
+    --m-fill: #edf0ee;
     --m-segment-active: #ffffff;
-    --m-overlay: rgba(0, 0, 0, 0.32);
+    --m-overlay: rgba(12, 20, 16, 0.4);
 
     --m-accent: #047857;
-    --m-accent-soft: #e7f4ee;
+    --m-accent-soft: #e4f2ec;
     --m-on-accent: #ffffff;
+    --m-danger: #c4281c;
+    --m-warn: #a14708;
 
-    --m-tabbar-bg: rgba(249, 249, 249, 0.94);
-    --m-tabbar-border: rgba(60, 60, 67, 0.2);
-    --m-tabbar-h: 50px;
+    /* Графіки: витрати теплі, доходи зелені, порівняння сіре. */
+    --m-chart-expense: #e2763a;
+    --m-chart-income: #1c9a6c;
+    --m-chart-before: #98a49d;
+
+    --m-tabbar-bg: #ffffff;
+    --m-tabbar-border: #e3e8e5;
+    --m-tabbar-h: 58px;
+    --m-navbar-h: 48px;
+    --m-gutter: 20px;
 
     --m-radius-group: 14px;
-    --m-radius-card: 18px;
+    --m-radius-card: 20px;
     --m-radius-tile: 10px;
 
-    --m-tint-green-bg: #e7f4ee;
+    /* Скільки чорнила додати до кольору категорії, щоб бліді іконки читались. */
+    --m-tile-ink: #17201c;
+    --m-tile-mix: 62%;
+
+    --m-tint-green-bg: #e4f2ec;
     --m-tint-green-fg: #047857;
-    --m-tint-orange-bg: #fdf0e6;
-    --m-tint-orange-fg: #b45309;
+    --m-tint-orange-bg: #fbeee3;
+    --m-tint-orange-fg: #a14708;
     --m-tint-blue-bg: #e8eefb;
     --m-tint-blue-fg: #1d4ed8;
-    --m-tint-yellow-bg: #fef6dc;
-    --m-tint-yellow-fg: #a16207;
-    --m-tint-gray-bg: #efeff4;
-    --m-tint-gray-fg: #3a3a3c;
+    --m-tint-yellow-bg: #fbf3d8;
+    --m-tint-yellow-fg: #855108;
+    --m-tint-gray-bg: #edf0ee;
+    --m-tint-gray-fg: #3b4741;
   }
 
   [data-theme="dark"] {
-    --m-bg: #000000;
-    --m-surface: #1c1c1e;
-    --m-surface-2: #2c2c2e;
-    --m-label: #ffffff;
-    --m-label-2: #aeaeb2;
-    --m-label-3: #636366;
-    --m-separator: #38383a;
-    --m-fill: rgba(118, 118, 128, 0.24);
-    --m-segment-active: #636366;
-    --m-overlay: rgba(0, 0, 0, 0.5);
+    --m-bg: #0f1311;
+    --m-canvas: #070a09;
+    --m-surface: #1a201d;
+    --m-surface-2: #252c28;
+    --m-label: #f1f5f3;
+    --m-label-2: #a5b0aa;
+    --m-label-3: #748079;
+    --m-placeholder: #909c95;
+    --m-switch-off: #46514b;
+    --m-separator: #29312d;
+    --m-fill: #222925;
+    --m-segment-active: #3b4640;
+    --m-overlay: rgba(0, 0, 0, 0.6);
 
-    --m-accent: #3dd68c;
-    --m-accent-soft: rgba(61, 214, 140, 0.16);
-    --m-on-accent: #00140a;
+    --m-accent: #46cf93;
+    --m-accent-soft: #173327;
+    --m-on-accent: #04170e;
+    --m-danger: #ff8278;
+    --m-warn: #f5ad5c;
 
-    --m-tabbar-bg: rgba(22, 22, 24, 0.94);
-    --m-tabbar-border: rgba(84, 84, 88, 0.6);
+    --m-chart-expense: #f0915a;
+    --m-chart-income: #46cf93;
+    --m-chart-before: #748079;
 
-    --m-tint-green-bg: rgba(61, 214, 140, 0.16);
-    --m-tint-green-fg: #3dd68c;
-    --m-tint-orange-bg: rgba(255, 159, 10, 0.16);
-    --m-tint-orange-fg: #ffb340;
-    --m-tint-blue-bg: rgba(64, 156, 255, 0.16);
-    --m-tint-blue-fg: #64a8ff;
-    --m-tint-yellow-bg: rgba(255, 214, 10, 0.16);
-    --m-tint-yellow-fg: #ffd60a;
-    --m-tint-gray-bg: #2c2c2e;
-    --m-tint-gray-fg: #e5e5ea;
+    --m-tabbar-bg: #0f1311;
+    --m-tabbar-border: #29312d;
+
+    --m-tile-ink: #ffffff;
+    --m-tile-mix: 72%;
+
+    --m-tint-green-bg: #173327;
+    --m-tint-green-fg: #46cf93;
+    --m-tint-orange-bg: #38260f;
+    --m-tint-orange-fg: #f5ad5c;
+    --m-tint-blue-bg: #18263f;
+    --m-tint-blue-fg: #86b4ff;
+    --m-tint-yellow-bg: #332b0d;
+    --m-tint-yellow-fg: #ecc94b;
+    --m-tint-gray-bg: #222925;
+    --m-tint-gray-fg: #d5ddd9;
   }
 
   /* Прокручується лише контейнер застосунку, не документ. Глобальний
@@ -83,10 +115,130 @@ export const MobileTokens = createGlobalStyle`
     overflow: hidden;
   }
 
-  /* Старий глобальний стиль малює рамку фокусу на кожному полі; в iOS її немає. */
-  [data-vaul-drawer] input:focus-visible,
-  [data-m-screen] input:focus-visible {
+  body {
+    background: var(--m-bg);
+  }
+
+  button,
+  a,
+  label,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Глобальна смуга прокрутки 12px (для ПК) з'їдала правий край кожного
+     екрана й панелі: на телефоні смуги немає. */
+  @media (max-width: 767px) {
+    *::-webkit-scrollbar {
+      width: 0 !important;
+      height: 0 !important;
+      display: none !important;
+    }
+
+    * {
+      scrollbar-width: none;
+    }
+  }
+
+  /* На ПК смуга тонка й лише там, де є що гортати. */
+  @media (min-width: 768px) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--m-switch-off) transparent;
+    }
+  }
+
+  /* Фокус з клавіатури: одне видиме кільце всюди. Поля в рядках підсвічує
+     сам рядок (див. Group), тому власного кільця не мають. */
+  :is([data-m-screen], [data-vaul-drawer], [data-m-tabbar], [data-popover])
+    :is(button, a, [role="button"], [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--m-accent) !important;
+    outline-offset: 2px;
     box-shadow: none !important;
+  }
+
+  :is([data-m-screen], [data-vaul-drawer]) [data-row]:focus-visible {
+    outline-offset: -2px;
+  }
+
+  :is([data-m-screen], [data-vaul-drawer]) :is(input, textarea):focus-visible {
+    box-shadow: none !important;
+  }
+
+  :is([data-m-screen], [data-vaul-drawer]) :is(input, textarea) {
+    caret-color: var(--m-accent);
+  }
+
+  :is([data-m-screen], [data-vaul-drawer]) textarea:focus-visible {
+    background: color-mix(in srgb, var(--m-accent) 9%, var(--m-surface));
+  }
+
+  /* Дата й час: значення справа, як в інших рядках. Без явної ширини поле
+     в iOS Safari розпирає всю панель. */
+  [data-vaul-drawer] input[type="date"] {
+    position: relative;
+    flex: 0 1 auto;
+    width: 9em;
+    text-align: right;
+  }
+
+  [data-vaul-drawer] input::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: right;
+  }
+
+  [data-vaul-drawer] input::-webkit-datetime-edit {
+    flex: 1;
+    width: 100%;
+    text-align: right;
+  }
+
+  /* Піктограма календаря невидима, але накриває все поле: дотик будь-де
+     відкриває вибір дати. */
+  [data-vaul-drawer] input[type="date"]::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+  }
+
+  /* Поле в рядку не має власного кільця: підсвічується весь рядок. Окреме
+     поле (сума, назва) отримує лінію під текстом. */
+  :is([data-m-screen], [data-vaul-drawer])
+    :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea):focus-visible {
+    outline: none !important;
+  }
+
+  [data-row]:has(input:focus-visible) {
+    background: color-mix(in srgb, var(--m-accent) 9%, var(--m-surface));
+  }
+
+  :is([data-m-screen], [data-vaul-drawer]) input[data-lone]:focus-visible {
+    box-shadow: 0 2px 0 var(--m-accent) !important;
+  }
+
+  @media (min-width: 768px) {
+    [data-vaul-drawer] [data-row] :is(input, textarea) {
+      font-size: 15px;
+    }
+  }
+
+  [data-vaul-drawer] input[type="date"][value=""] {
+    color: var(--m-placeholder);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-vaul-drawer],
+    [data-vaul-overlay] {
+      animation-duration: 1ms !important;
+      transition-duration: 1ms !important;
+    }
   }
 `;
 

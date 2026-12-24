@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { HiOutlineDocumentText, HiOutlinePhoto, HiXMark } from "react-icons/hi2";
-import { format } from "date-fns";
+import { addYears, format } from "date-fns";
 import styled from "styled-components";
 
 import type { Asset } from "../../../types";
@@ -18,10 +18,12 @@ import {
 } from "../../../services/apiAssets";
 import { compressImage } from "../../../utils/compressor";
 import { getUploadedFileUrl } from "../../../utils/helpers";
+import { decimalInput } from "../../../mobile/decimal";
+import { RowInput } from "../../../mobile/ui/Field";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
-import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
+import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import {
   ASSET_TYPES,
   assetPhotos,
@@ -31,29 +33,12 @@ import {
   isThing,
   toDateInput,
 } from "./assets";
+import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 
 // Створення й зміна активу: тип, назва, ціна, дата покупки, гарантія й серійний
 // номер (лише для речей), поля авто чи нерухомості, примітка, фото й документи.
 
 const CURRENCIES = ["UAH", "USD", "EUR"] as const;
-
-const Field = styled.input<{ $align?: "left" | "right" }>`
-  flex: 1;
-  width: ${(p) => (p.$align === "left" ? "100%" : "40vw")};
-  max-width: ${(p) => (p.$align === "left" ? "none" : "200px")};
-  min-width: 0;
-  border: none;
-  background: none;
-  outline: none;
-  font: inherit;
-  font-size: 17px;
-  color: var(--m-label);
-  text-align: ${(p) => p.$align ?? "right"};
-
-  &::placeholder {
-    color: var(--m-label-3);
-  }
-`;
 
 const TextArea = styled.textarea`
   width: 100%;
@@ -70,29 +55,8 @@ const TextArea = styled.textarea`
   box-sizing: border-box;
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 18px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
 `;
 
 const Thumbs = styled.div`
@@ -139,7 +103,7 @@ const RemoveButton = styled.button`
   padding: 4px;
   border: none;
   background: none;
-  color: #ff3b30;
+  color: var(--m-danger);
   cursor: pointer;
 `;
 
@@ -160,7 +124,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
   const [type, setType] = useState(asset?.type || "electronics");
   const [name, setName] = useState(asset?.name ?? "");
   const [serial, setSerial] = useState(asset?.serial_number ?? "");
-  const [price, setPrice] = useState(asset ? String(asset.price / 100) : "");
+  const [price, setPrice] = useState(asset ? decimalInput(asset.price / 100) : "");
   const [currency, setCurrency] = useState(asset?.currency || "UAH");
   const [purchaseDate, setPurchaseDate] = useState(
     asset ? toDateInput(asset.purchase_date) : format(new Date(), "yyyy-MM-dd"),
@@ -172,7 +136,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
   const [insurance, setInsurance] = useState(toDateInput(asset?.insurance_expiry));
   const [service, setService] = useState(toDateInput(asset?.last_service_date));
   const [address, setAddress] = useState(asset?.address ?? "");
-  const [area, setArea] = useState(asset?.area ? String(asset.area) : "");
+  const [area, setArea] = useState(asset?.area ? decimalInput(asset.area) : "");
   const [cadastral, setCadastral] = useState(asset?.cadastral_num ?? "");
 
   const [photos, setPhotos] = useState<File[]>([]);
@@ -286,7 +250,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
       }
     >
       <Section caption="Тип">
-        <ChipRow role="group" aria-label="Тип активу">
+        <WrapRow role="group" aria-label="Тип активу">
           {ASSET_TYPES.map(({ value, label }) => (
             <Chip
               key={value}
@@ -298,13 +262,13 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
               {label}
             </Chip>
           ))}
-        </ChipRow>
+        </WrapRow>
       </Section>
 
       <Group>
         <Row
           title={
-            <Field
+            <RowInput
               $align="left"
               type="text"
               aria-label="Назва активу"
@@ -319,7 +283,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
           <Row
             title="Серійний номер"
             trailing={
-              <Field
+              <RowInput
                 type="text"
                 aria-label="Серійний номер"
                 placeholder="S/N"
@@ -335,7 +299,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         <Row
           title="Ціна покупки"
           trailing={
-            <Field
+            <RowInput
               type="text"
               inputMode="decimal"
               aria-label="Ціна"
@@ -348,7 +312,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         <Row
           title="Дата покупки"
           trailing={
-            <Field
+            <RowInput
               type="date"
               aria-label="Дата покупки"
               value={purchaseDate}
@@ -360,12 +324,23 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
           <Row
             title="Гарантія до"
             trailing={
-              <Field
-                type="date"
-                aria-label="Гарантія до"
-                value={warrantyEnd}
-                onChange={(e) => setWarrantyEnd(e.target.value)}
-              />
+              warrantyEnd ? (
+                <RowInput
+                  type="date"
+                  aria-label="Гарантія до"
+                  value={warrantyEnd}
+                  onChange={(e) => setWarrantyEnd(e.target.value)}
+                />
+              ) : (
+                // Порожнє поле дати показує сьогоднішній день — ніби гарантія вже скінчилась.
+                <SheetTextButton
+                  type="button"
+                  aria-label="Додати гарантію"
+                  onClick={() => setWarrantyEnd(format(addYears(new Date(), 1), "yyyy-MM-dd"))}
+                >
+                  Додати
+                </SheetTextButton>
+              )
             }
           />
         )}
@@ -383,7 +358,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
             <Row
               title="Пробіг, км"
               trailing={
-                <Field
+                <RowInput
                   type="text"
                   inputMode="numeric"
                   aria-label="Пробіг"
@@ -396,7 +371,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
             <Row
               title="VIN-код"
               trailing={
-                <Field
+                <RowInput
                   type="text"
                   aria-label="VIN-код"
                   value={vin}
@@ -407,7 +382,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
             <Row
               title="Страховка до"
               trailing={
-                <Field
+                <RowInput
                   type="date"
                   aria-label="Страховка до"
                   value={insurance}
@@ -418,7 +393,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
             <Row
               title="Останнє ТО"
               trailing={
-                <Field
+                <RowInput
                   type="date"
                   aria-label="Останнє ТО"
                   value={service}
@@ -436,7 +411,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
             <Row
               title="Адреса"
               trailing={
-                <Field
+                <RowInput
                   type="text"
                   aria-label="Адреса"
                   value={address}
@@ -447,7 +422,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
             <Row
               title="Площа, м²"
               trailing={
-                <Field
+                <RowInput
                   type="text"
                   inputMode="decimal"
                   aria-label="Площа"
@@ -459,7 +434,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
             <Row
               title="Кадастровий №"
               trailing={
-                <Field
+                <RowInput
                   type="text"
                   aria-label="Кадастровий номер"
                   value={cadastral}
@@ -511,7 +486,6 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
           onClick={() => photoInput.current?.click()}
           leading={<HiOutlinePhoto size={22} color="var(--m-accent)" />}
           title={compressing ? "Обробка фото…" : "Додати фото"}
-          inset={50}
         />
         {existingDocs.map((doc) => (
           <Row
@@ -527,7 +501,6 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
                 <HiXMark size={18} />
               </RemoveButton>
             }
-            inset={50}
           />
         ))}
         {docs.map((file, index) => (
@@ -544,7 +517,6 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
                 <HiXMark size={18} />
               </RemoveButton>
             }
-            inset={50}
           />
         ))}
         <Row
@@ -552,7 +524,6 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
           leading={<HiOutlineDocumentText size={22} color="var(--m-accent)" />}
           title="Додати документ"
           trailing={<Meta>PDF, DOC</Meta>}
-          inset={50}
         />
       </Group>
       <input
@@ -583,7 +554,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
       {asset && (
         <Group>
           <Row
-            title={<span style={{ color: "#ff3b30" }}>Видалити актив</span>}
+            title={<span style={{ color: "var(--m-danger)" }}>Видалити актив</span>}
             onClick={() => setConfirmDelete(true)}
           />
         </Group>

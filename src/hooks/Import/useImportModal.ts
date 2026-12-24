@@ -255,8 +255,10 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
           count: data?.count || selectedIndices.size,
         }),
       );
-      queryClient.invalidateQueries({ queryKey: ["transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      // Баланс рахунку й підсумки теж змінились — інакше вони лишались старими.
+      for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "counterparties"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
       onClose?.();
     },
     onError: (err: unknown) => {

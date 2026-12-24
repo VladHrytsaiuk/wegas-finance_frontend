@@ -61,7 +61,7 @@ const Secondary = styled.button<{ $danger?: boolean }>`
   font: inherit;
   font-size: 17px;
   font-weight: 600;
-  color: ${(p) => (p.$danger ? "#ff3b30" : "var(--m-accent)")};
+  color: ${(p) => (p.$danger ? "var(--m-danger)" : "var(--m-accent)")};
   background: var(--m-surface);
   cursor: pointer;
 `;

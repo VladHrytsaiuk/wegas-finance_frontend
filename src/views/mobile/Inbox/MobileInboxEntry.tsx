@@ -40,10 +40,22 @@ import { PrimaryButton } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { initialFromReceipt } from "./receiptPrefill";
-import { INBOX_STATUS, receiptTitle } from "./inboxLabels";
+import { INBOX_STATUS, isAutoNote, receiptTitle } from "./inboxLabels";
+import { Page, Body, DestructiveButton, DetailHero, Note, StatusBadge } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Розбір чека: підтвердити рахунок, зв'язати з операцією або створити її з чека.
 // Усе, що вміла стара сторінка InboxEntryPage, — у порядку, в якому це роблять.
+
+const ORIGIN_LABELS: Record<string, string> = {
+  // Сервер ставить telegram_* і чекам, які завантажили в застосунку, тож про
+  // Telegram тут не стверджуємо.
+  telegram_xml: "XML-файл",
+  telegram_url: "Посилання",
+  telegram_pdf: "PDF-файл",
+  telegram_photo: "Фото",
+  manual_photo: "Фото",
+};
 
 const SOURCE_LABEL: Record<string, string> = {
   xml: "XML чек",
@@ -58,72 +70,12 @@ const CONFIDENCE: Record<string, string> = {
   low: "низька впевненість",
 };
 
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
-
-const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-`;
-
-const HeroTitle = styled.h2`
-  margin: 6px 0 0;
-  font-size: 17px;
-  font-weight: 600;
-`;
-
-const HeroAmount = styled.p`
-  margin: 0;
-  font-size: 40px;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-`;
-
-const HeroMeta = styled.p`
-  margin: 0;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
-
-const Badge = styled.span<{ $tone: "accent" | "warning" | "muted" }>`
-  padding: 3px 10px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: ${(p) => (p.$tone === "accent" ? "var(--m-accent)" : p.$tone === "warning" ? "#c2410c" : "var(--m-label-2)")};
-  background: ${(p) =>
-    p.$tone === "accent"
-      ? "var(--m-accent-soft)"
-      : p.$tone === "warning"
-        ? "#fdf0e6"
-        : "var(--m-fill)"};
-`;
-
 const SmallButton = styled.button`
   flex-shrink: 0;
-  height: 32px;
+  min-height: 40px;
   padding: 0 14px;
   border: none;
-  border-radius: 16px;
+  border-radius: 10px;
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -136,9 +88,47 @@ const SmallButton = styled.button`
   }
 `;
 
+const HeroNotes = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+`;
+
+// Фото видно одразу: з нього й читають суму та дату.
+const PhotoButton = styled.button`
+  position: relative;
+  width: 100%;
+  max-height: 280px;
+  padding: 0;
+  border: none;
+  border-radius: var(--m-radius-card);
+  overflow: hidden;
+  background: var(--m-surface);
+  cursor: zoom-in;
+
+  img {
+    display: block;
+    width: 100%;
+  }
+`;
+
+const PhotoCount = styled.span`
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.6);
+`;
+
 const LinkButton = styled.button`
-  align-self: center;
-  padding: 6px 0;
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -20px 0;
+  padding: 0;
   border: none;
   background: none;
   font: inherit;
@@ -147,46 +137,11 @@ const LinkButton = styled.button`
   cursor: pointer;
 `;
 
-const DestructiveButton = styled.button`
-  width: 100%;
-  min-height: 48px;
-  border: none;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  font: inherit;
-  font-size: 17px;
-  color: #ff3b30;
-  cursor: pointer;
-
-  &:disabled {
-    color: var(--m-label-3);
-  }
-`;
-
-const Note = styled.p`
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  font-size: 16px;
-  line-height: 1.4;
-  white-space: pre-wrap;
-`;
-
 const Hint = styled.p`
-  margin: -16px 4px 0;
-  font-size: 13px;
+  margin: -18px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
   color: var(--m-label-2);
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  font-size: 15px;
-  color: var(--m-label-2);
-  text-align: center;
 `;
 
 const errorMessage = (error: unknown, fallback: string) =>
@@ -251,6 +206,8 @@ export default function MobileInboxEntry() {
       ["inbox", "pending-count"],
       ["transactions"],
       ["transactions-infinite"],
+      // Товари чека ділять суму між категоріями.
+      ["stats"],
     ]) {
       queryClient.invalidateQueries({ queryKey: key });
     }
@@ -345,9 +302,11 @@ export default function MobileInboxEntry() {
     (c) => showLowConfidence || c.confidence !== "low",
   );
   const lowCount = txCandidates.filter((c) => c.confidence === "low").length;
+  const maskDigits = (source?.payment_mask ?? "").replace(/\D/g, "").slice(-4);
   const sourceUrl = safeExternalUrl(source?.source_url);
   const showNote =
     !!entry.note?.trim() &&
+    !isAutoNote(entry.note) &&
     entry.note.trim().toLowerCase() !== title.trim().toLowerCase();
   const statusTone = linked
     ? "accent"
@@ -372,51 +331,59 @@ export default function MobileInboxEntry() {
     <Page>
       <NavBar backLabel="Чеки" onBack={back} />
       <Body>
-        <Hero>
-          <Tile
-            tint="green"
-            size={56}
-            icon={
-              entry.source_type === "photo" ? (
-                <HiOutlineCamera size={28} />
-              ) : (
-                <HiOutlineReceiptPercent size={28} />
-              )
-            }
-          />
-          <HeroTitle>{title}</HeroTitle>
-          <HeroAmount>{total != null ? money(total) : "—"}</HeroAmount>
-          <HeroMeta>
-            {[
-              SOURCE_LABEL[entry.source_type] ?? entry.source_type,
-              occurredAt
-                ? format(new Date(occurredAt), "d MMMM yyyy, HH:mm", {
-                    locale: uk,
-                  })
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </HeroMeta>
-          <Badge $tone={statusTone}>
-            {INBOX_STATUS[entry.status] ?? entry.status}
-          </Badge>
-        </Hero>
+        <DetailHero
+          tile={
+            <Tile
+              tint="gray"
+              size={48}
+              icon={
+                entry.source_type === "photo" ? (
+                  <HiOutlineCamera size={24} />
+                ) : (
+                  <HiOutlineReceiptPercent size={24} />
+                )
+              }
+            />
+          }
+          title={title}
+          meta={[
+            SOURCE_LABEL[entry.source_type] ?? entry.source_type,
+            occurredAt
+              ? format(new Date(occurredAt), "d MMMM yyyy, HH:mm", { locale: uk })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          amount={total != null ? money(total) : undefined}
+          note={
+            <HeroNotes>
+              {total == null && <span>Сума ще не вказана</span>}
+              <StatusBadge $tone={statusTone}>
+                {INBOX_STATUS[entry.status] ?? entry.status}
+              </StatusBadge>
+            </HeroNotes>
+          }
+        />
 
-        {photoUrls.length > 0 && (
+        {linked && entry.matched_transaction_id && (
           <Group>
             <Row
-              onClick={() => setViewerOpen(true)}
-              leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
-              title={
-                photoUrls.length > 1
-                  ? `Фото чека · ${photoUrls.length}`
-                  : "Фото чека"
-              }
+              to={`/transactions/${entry.matched_transaction_id}`}
+              title="Відкрити операцію"
               chevron
-              inset={50}
             />
           </Group>
+        )}
+
+        {photoUrls.length > 0 && (
+          <PhotoButton
+            type="button"
+            aria-label={photoUrls.length > 1 ? `Фото чека · ${photoUrls.length}` : "Фото чека"}
+            onClick={() => setViewerOpen(true)}
+          >
+            <img src={photoUrls[0]} alt="" />
+            {photoUrls.length > 1 && <PhotoCount>1 з {photoUrls.length}</PhotoCount>}
+          </PhotoButton>
         )}
 
         {/* 1. Рахунок оплати за маскою картки */}
@@ -477,7 +444,7 @@ export default function MobileInboxEntry() {
                   ? Math.round(Math.abs(c.date - occurredAt) / 60000)
                   : null;
                 const label =
-                  c.counterparty_name || c.note || "Банківська операція";
+                  c.counterparty_name || c.note || (c.is_synced ? "Банківська операція" : "Операція");
                 return (
                   <Row
                     key={c.transaction_id}
@@ -517,7 +484,23 @@ export default function MobileInboxEntry() {
           </LinkButton>
         )}
 
-        {/* 3. Зв'язати вручну */}
+        {/* 3. Або створити операцію з чека */}
+        {!linked && (
+          <>
+            <PrimaryButton type="button" onClick={() => setCreating(true)}>
+              Створити операцію з чека
+            </PrimaryButton>
+            <Hint>
+              {entry.selected_account
+                ? `Рахунок: ${entry.selected_account.name}. Усі дані чека вже заповнені.`
+                : total == null
+                  ? "Введіть суму з фото й оберіть категорію."
+                  : "Дані чека вже заповнені, лишиться перевірити рахунок і категорію."}
+            </Hint>
+          </>
+        )}
+
+        {/* 4. Зв'язати з наявною операцією вручну */}
         {!linked && total != null && (
           <Section caption="Зв'язати вручну">
             {!manualOpen ? (
@@ -544,7 +527,10 @@ export default function MobileInboxEntry() {
                 <Group>
                   {(manualResults?.data ?? []).slice(0, 5).map((tx) => {
                     const label =
-                      tx.counterparty?.name || tx.note || "Операція";
+                      tx.counterparty?.name ||
+                      tx.note ||
+                      categoryLabel(categories, tx.category_id) ||
+                      "Операція";
                     return (
                       <Row
                         key={tx.id}
@@ -569,26 +555,12 @@ export default function MobileInboxEntry() {
                     );
                   })}
                   {!manualResults?.data?.length && (
-                    <Row title="Нічого не знайдено" />
+                    <Row title="Операцій з такою сумою немає" />
                   )}
                 </Group>
               </>
             )}
           </Section>
-        )}
-
-        {/* 4. Або створити операцію з чека */}
-        {!linked && (
-          <>
-            <PrimaryButton type="button" onClick={() => setCreating(true)}>
-              Створити операцію з чека
-            </PrimaryButton>
-            <Hint>
-              {entry.selected_account
-                ? `Рахунок: ${entry.selected_account.name}. Усі дані чека вже заповнені.`
-                : "Дані чека вже заповнені — залишиться обрати рахунок."}
-            </Hint>
-          </>
         )}
 
         <Group>
@@ -614,13 +586,11 @@ export default function MobileInboxEntry() {
               <Meta>{source?.payment_provider?.trim() || "Не визначено"}</Meta>
             }
           />
-          {source?.payment_mask?.trim() && (
+          {maskDigits.length === 4 && (
             <Row
               title="Картка (ЕПЗ)"
               trailing={
-                <Meta>
-                  •••• {source.payment_mask.trim().replace(/\D/g, "").slice(-4)}
-                </Meta>
+                <Meta>•••• {maskDigits}</Meta>
               }
             />
           )}
@@ -631,7 +601,7 @@ export default function MobileInboxEntry() {
             />
           )}
           {source?.origin && (
-            <Row title="Походження" trailing={<Meta>{source.origin}</Meta>} />
+            <Row title="Походження" trailing={<Meta>{ORIGIN_LABELS[source.origin] ?? source.origin}</Meta>} />
           )}
           {sourceUrl && (
             <Row
@@ -644,7 +614,6 @@ export default function MobileInboxEntry() {
               }
               title="Чек на сайті"
               subtitle={source?.source_url}
-              inset={48}
             />
           )}
         </Group>
@@ -723,15 +692,6 @@ export default function MobileInboxEntry() {
             Видалити чек
           </DestructiveButton>
         )}
-        {linked && entry.matched_transaction_id && (
-          <Group>
-            <Row
-              to={`/transactions/${entry.matched_transaction_id}`}
-              title="Відкрити операцію"
-              chevron
-            />
-          </Group>
-        )}
       </Body>
 
       {viewerOpen && (
@@ -754,6 +714,7 @@ export default function MobileInboxEntry() {
           onOpenReceiptImport={() => undefined}
           title="Операція з чека"
           prefill={initialFromReceipt(entry)}
+          receiptPhoto={photoUrls[0]}
           onCreated={async (transactionId) => {
             try {
               // Як на старій сторінці: товари вже в операції, а вибір категорій

@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import styled, { css } from "styled-components";
 import { HiChevronRight } from "react-icons/hi2";
 
-// Згрупований список як у налаштуваннях iOS: біла плашка, рядки з тонкими роздільниками.
+import { desk, usePane } from "../../desktop/pane";
+import { openTransaction, useOpenTransaction } from "../../desktop/openTransaction";
+
+// Список рядків. На екрані лежить просто на тлі, від краю до краю; у нижній
+// панелі (або з $filled) — на відтінку, бо там це поля форми, які треба бачити.
 
 const SectionWrap = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
 `;
 
 const SectionHead = styled.div`
@@ -16,31 +20,28 @@ const SectionHead = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
 `;
 
 const SectionTitle = styled.h2`
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
+  min-width: 0;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 650;
   letter-spacing: -0.01em;
-`;
+  overflow-wrap: anywhere;
 
-const CaptionRow = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 16px;
-  font-variant-numeric: tabular-nums;
-`;
+  ${desk} {
+    font-size: 15px;
+  }
 
-const Caption = styled.span`
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--m-label-2);
+  [data-vaul-drawer] & {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--m-label-2);
+  }
 `;
 
 interface SectionProps {
@@ -51,19 +52,14 @@ interface SectionProps {
 }
 
 export function Section({ title, caption, action, children }: SectionProps) {
+  const heading = title ?? caption;
   return (
     <SectionWrap>
-      {title && (
+      {heading && (
         <SectionHead>
-          <SectionTitle>{title}</SectionTitle>
+          <SectionTitle>{heading}</SectionTitle>
           {action}
         </SectionHead>
-      )}
-      {caption && (
-        <CaptionRow>
-          <Caption>{caption}</Caption>
-          {!title && action}
-        </CaptionRow>
       )}
       {children}
     </SectionWrap>
@@ -71,28 +67,70 @@ export function Section({ title, caption, action, children }: SectionProps) {
 }
 
 export const SectionAction = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -12px 0;
   font-size: 15px;
   color: var(--m-accent);
   text-decoration: none;
-  padding: 8px 0;
 `;
 
-export const Group = styled.div`
+const filled = css`
+  --row-x: 16px;
+  --row-end: transparent;
+  margin: 0;
   background: var(--m-surface);
   border-radius: var(--m-radius-group);
   overflow: hidden;
 `;
 
-const rowBase = css<{ $inset: number; $compact: boolean }>`
+export const Group = styled.div<{ $filled?: boolean }>`
+  --row-x: var(--m-gutter);
+  margin: 0 calc(-1 * var(--m-gutter));
+
+  /* На ПК рядок підсвічується під курсором, тож він має власні краї. */
+  ${desk} {
+    --row-x: 12px;
+    --row-end: var(--m-bg);
+    margin: 0 -12px;
+  }
+
+  ${(p) => p.$filled && filled}
+
+  [data-vaul-drawer] & {
+    ${filled}
+  }
+`;
+
+const RowText = styled.span`
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+
+  &:has(+ [data-trailing] input) {
+    flex: 0 1 auto;
+    max-width: 65%;
+  }
+`;
+
+const rowBase = css<{ $compact: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  /* 44 — стандартна висота рядка iOS. */
-  min-height: ${(p) => (p.$compact ? 44 : 60)}px;
-  padding: 8px 16px;
+  min-height: ${(p) => (p.$compact ? 52 : 62)}px;
+  padding: 9px var(--row-x, 16px);
   box-sizing: border-box;
+  overflow: hidden;
   border: none;
   background: none;
   font: inherit;
@@ -100,80 +138,248 @@ const rowBase = css<{ $inset: number; $compact: boolean }>`
   text-align: left;
   text-decoration: none;
 
-  /* Роздільник між будь-якими рядками групи: посилання, кнопками чи текстом. */
-  [data-row] + &::before {
+  /* Роздільник сам стає під текст, хоч би якою була іконка. */
+  [data-row] + & > ${RowText}::before {
     content: "";
     position: absolute;
-    top: 0;
-    right: 0;
-    left: ${(p) => p.$inset}px;
-    height: 0.5px;
+    top: -9px;
+    left: 0;
+    width: 100vw;
+    height: 1px;
     background: var(--m-separator);
   }
+
+  /* Поле, яке зараз заповнюють. */
+  &:has(input:focus-visible, textarea:focus-visible) {
+    background: color-mix(in srgb, var(--m-accent) 9%, transparent);
+  }
+
+  ${desk} {
+    min-height: ${(p) => (p.$compact ? 46 : 56)}px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+
+    [data-m-screen] &:is(a, button) {
+      border-radius: 10px;
+    }
+
+    [data-row] + & > ${RowText}::before {
+      top: -7px;
+    }
+
+    /* Лінія закінчується там, де й вміст, а не біля краю підсвітки. */
+    [data-row] + &:not(:hover)::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: var(--row-x);
+      height: 1px;
+      background: var(--row-end, transparent);
+    }
+
+    /* Цей рядок візьме Enter із пошуку. */
+    &[data-hit] {
+      background: color-mix(in srgb, var(--m-accent) 9%, transparent);
+    }
+
+    /* Відкрите поруч. Лінії біля нього зайві. */
+    &[aria-current="page"],
+    &[aria-current="page"]:hover {
+      background: var(--m-accent-soft);
+    }
+
+    &[aria-current="page"] > ${RowText}::before,
+    &[aria-current="page"] + & > ${RowText}::before {
+      background: transparent;
+    }
+  }
 `;
 
-const RowDiv = styled.div<{ $inset: number; $compact: boolean }>`
+const press = css`
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, var(--m-label) 4%, transparent);
+    }
+  }
+
+  &:active {
+    background: color-mix(in srgb, var(--m-label) 8%, transparent);
+  }
+`;
+
+const RowDiv = styled.div<{ $compact: boolean }>`
   ${rowBase}
 `;
 
-const RowButton = styled.button<{ $inset: number; $compact: boolean }>`
+const RowButton = styled.button<{ $compact: boolean }>`
   ${rowBase}
+  ${press}
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-
-  &:active {
-    background: var(--m-fill);
-  }
 `;
 
-const RowLink = styled(Link)<{ $inset: number; $compact: boolean }>`
+const RowLink = styled(Link)<{ $compact: boolean }>`
   ${rowBase}
-  -webkit-tap-highlight-color: transparent;
-
-  &:active {
-    background: var(--m-fill);
-  }
-`;
-
-const RowText = styled.span`
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+  ${press}
 `;
 
 const RowTitle = styled.span`
   font-size: 16px;
+  line-height: 1.3;
   font-weight: 500;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+
+  &:has(input, textarea) {
+    display: flex;
+    overflow: visible;
+  }
+
+  ${desk} {
+    font-size: 15px;
+  }
 `;
 
 const RowSubtitle = styled.span<{ $wrap?: boolean }>`
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.35;
   color: var(--m-label-2);
+  font-variant-numeric: tabular-nums;
   white-space: ${(p) => (p.$wrap ? "normal" : "nowrap")};
   overflow: hidden;
   text-overflow: ellipsis;
+
+  ${desk} {
+    font-size: 13px;
+  }
 `;
 
-const RowTrailing = styled.span`
+export const Amount = styled.span<{ $tone?: "income" | "default" | "muted" }>`
+  font-size: 16px;
+  font-weight: 550;
+  white-space: nowrap;
+  color: ${(p) =>
+    p.$tone === "income"
+      ? "var(--m-accent)"
+      : p.$tone === "muted"
+        ? "var(--m-label-2)"
+        : "var(--m-label)"};
+
+  ${desk} {
+    font-size: 15px;
+  }
+`;
+
+export const Meta = styled.span`
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--m-label-2);
+
+  ${desk} {
+    font-size: 13px;
+  }
+`;
+
+const RowTrailing = styled.span.attrs<{ "data-trailing"?: string }>({ "data-trailing": "" })`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 1px;
+  gap: 2px;
   flex-shrink: 0;
+  max-width: 62%;
+  text-align: right;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
+
+  /* Поле вводу займає все місце після назви: і назва не переноситься,
+     і влучити пальцем легше. */
+  &:has(input) {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  /* Єдине значення праворуч — того самого розміру, що й назва рядка. */
+  & > ${Meta}:only-child {
+    font-size: 16px;
+  }
+
+  ${desk} {
+    font-size: 15px;
+
+    & > ${Meta}:only-child {
+      font-size: 14px;
+    }
+  }
 `;
 
 const Chevron = styled(HiChevronRight)`
   flex-shrink: 0;
   width: 16px;
   height: 16px;
+  margin-right: -3px;
   color: var(--m-label-3);
+
+  /* Деталі видно поруч: стрілка в колонці списку нічого не додає. */
+  ${desk} {
+    [data-pane="list"] & {
+      display: none;
+    }
+  }
 `;
+
+const isTransaction = (to: string) => /^\/transactions\/[^/?]+$/.test(to);
+
+// Посилання рядка. На ПК у колонці списку воно позначає відкриті поруч деталі й
+// зберігає фільтри списку, а операція відкривається панеллю поверх екрана.
+export function PaneLink({ to, $compact, children }: { to: string; $compact: boolean; children: ReactNode }) {
+  const pane = usePane();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const opened = useOpenTransaction();
+
+  if (pane.kind === "phone") {
+    return (
+      <RowLink data-row="" to={to} $compact={$compact}>
+        {children}
+      </RowLink>
+    );
+  }
+
+  if (isTransaction(to)) {
+    return (
+      <RowLink
+        data-row=""
+        to={to}
+        aria-current={opened && to === `/transactions/${opened}` ? "page" : undefined}
+        $compact={$compact}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          openTransaction(navigate, location, to);
+        }}
+      >
+        {children}
+      </RowLink>
+    );
+  }
+
+  const inside = !!pane.base && to.startsWith(`${pane.base}/`);
+  const current = inside && (location.pathname === to || location.pathname.startsWith(`${to}/`));
+  return (
+    <RowLink
+      data-row=""
+      to={inside && pane.kind === "list" ? { pathname: to, search: location.search } : to}
+      aria-current={current && pane.kind === "list" ? "page" : undefined}
+      $compact={$compact}
+    >
+      {children}
+    </RowLink>
+  );
+}
 
 interface RowProps {
   leading?: ReactNode;
@@ -183,24 +389,14 @@ interface RowProps {
   chevron?: boolean;
   to?: string;
   onClick?: () => void;
-  /** Відступ роздільника зліва: під текстом, а не під іконкою. */
-  inset?: number;
+  disabled?: boolean;
+  /** Вибраний рядок: його вміст видно поруч. */
+  current?: boolean;
   /** Підпис у кілька рядків, коли в ньому важливі деталі. */
   wrapSubtitle?: boolean;
 }
 
-export function Row({
-  leading,
-  title,
-  subtitle,
-  trailing,
-  chevron,
-  to,
-  onClick,
-  inset,
-  wrapSubtitle,
-}: RowProps) {
-  const separatorInset = inset ?? (leading ? 64 : 16);
+export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, disabled, current, wrapSubtitle }: RowProps) {
   const compact = !subtitle;
   const content = (
     <>
@@ -216,9 +412,9 @@ export function Row({
 
   if (to) {
     return (
-      <RowLink data-row="" to={to} $inset={separatorInset} $compact={compact}>
+      <PaneLink to={to} $compact={compact}>
         {content}
-      </RowLink>
+      </PaneLink>
     );
   }
   if (onClick) {
@@ -226,8 +422,14 @@ export function Row({
       <RowButton
         data-row=""
         type="button"
-        onClick={onClick}
-        $inset={separatorInset}
+        tabIndex={0}
+        onClick={(e) => {
+          // Safari не ставить фокус на кнопку після кліку, і Tab починав би спочатку.
+          if (window.innerWidth >= 768) e.currentTarget.focus({ preventScroll: true });
+          onClick();
+        }}
+        disabled={disabled}
+        aria-current={current ? "page" : undefined}
         $compact={compact}
       >
         {content}
@@ -235,25 +437,8 @@ export function Row({
     );
   }
   return (
-    <RowDiv data-row="" $inset={separatorInset} $compact={compact}>
+    <RowDiv data-row="" $compact={compact}>
       {content}
     </RowDiv>
   );
 }
-
-export const Amount = styled.span<{ $tone?: "income" | "default" | "muted" }>`
-  font-size: 16px;
-  font-weight: 500;
-  white-space: nowrap;
-  color: ${(p) =>
-    p.$tone === "income"
-      ? "var(--m-accent)"
-      : p.$tone === "muted"
-        ? "var(--m-label-2)"
-        : "var(--m-label)"};
-`;
-
-export const Meta = styled.span`
-  font-size: 13px;
-  color: var(--m-label-2);
-`;

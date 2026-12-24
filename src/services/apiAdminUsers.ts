@@ -1,55 +1,57 @@
 import api from "./Axios";
 
-export type AdminUser = {
+export interface AdminUser {
   id: string;
   name: string;
   email: string;
   is_active: boolean;
   is_platform_admin: boolean;
-  session_version: number;
   created_at: number;
   family?: { name: string };
-};
+}
 
-export type AuditLog = {
+/** Хто має доступ до адмін-панелі. */
+export type AdminAccess = Pick<AdminUser, "id" | "name" | "email" | "is_active">;
+
+export interface AdminUsersPage {
+  users: AdminUser[];
+  total: number;
+  admins: AdminAccess[];
+}
+
+export interface AuditLog {
   id: string;
   admin_id: string;
   action: string;
   entity_type: string;
   entity_id: string;
-  changes: unknown;
+  /** Назва об'єкта зараз; порожня, якщо його вже немає. */
+  entity_name: string;
+  /** JSON або порожній рядок. */
+  changes: string;
   ip_address: string;
   created_at: string;
+  /** Хто це зробив; порожнє, коли увійти не вдалося. */
   admin: { name: string; email: string };
+}
+
+export const getAdminUsersApi = async (limit: number, offset: number, search: string) =>
+  (await api.get<AdminUsersPage>("/admin/users", { params: { limit, offset, search } })).data;
+
+export const setUserBlockedApi = async (id: string, blocked: boolean) => {
+  await api.post(`/admin/users/${id}/block`, { blocked });
 };
 
-export async function getAdminUsersApi(limit: number, offset: number, search: string): Promise<{ users: AdminUser[]; total: number }> {
-  const { data } = await api.get("/admin/users", { params: { limit, offset, search } });
-  return data;
-}
-
-export async function toggleAdminUserBlockApi(id: string): Promise<void> {
-  await api.post(`/admin/users/${id}/block`);
-}
-
-export async function forceAdminUserLogoutApi(id: string): Promise<void> {
+export const endUserSessionsApi = async (id: string) => {
   await api.post(`/admin/users/${id}/logout`);
-}
+};
 
-export async function setAdminUserRoleApi(id: string, is_platform_admin: boolean): Promise<void> {
+export const setUserAccessApi = async (id: string, is_platform_admin: boolean) => {
   await api.post(`/admin/users/${id}/role`, { is_platform_admin });
-}
+};
 
-export async function getAdminAuditLogsApi(limit: number, offset: number): Promise<{ logs: AuditLog[]; total: number }> {
-  const { data } = await api.get("/admin/audit", { params: { limit, offset } });
-  return data;
-}
+/** accounts — події людей (входи, реєстрації, сім'ї); admin — дії в панелі; порожньо — усе. */
+export type AuditKind = "" | "accounts" | "admin";
 
-export async function getAdminSettingsApi(): Promise<Record<string, string>> {
-  const { data } = await api.get("/admin/settings");
-  return data;
-}
-
-export async function setAdminMaintenanceModeApi(enabled: boolean): Promise<void> {
-  await api.post("/admin/maintenance", { enabled });
-}
+export const getAuditApi = async (limit: number, offset: number, kind: AuditKind) =>
+  (await api.get<{ logs: AuditLog[]; total: number }>("/admin/audit", { params: { limit, offset, kind } })).data;

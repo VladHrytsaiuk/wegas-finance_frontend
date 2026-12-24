@@ -135,6 +135,7 @@ export function useUtilityReadingActions() {
       queryClient.invalidateQueries({ queryKey: ["utilityReadings"] });
       queryClient.invalidateQueries({ queryKey: ["utilityMeters"] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["stats"] });
       toast.success(t("stats_utility:utility.toast_pay_success"));
     },
     onError: (error: unknown) =>

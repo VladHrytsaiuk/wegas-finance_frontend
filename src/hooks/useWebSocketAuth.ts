@@ -59,7 +59,6 @@ export function useWebSocketAuth(onMessage?: (data: WebSocketMessage) => void) {
     const socket = new WebSocket(wsUrl);
 
     socket.onopen = () => {
-      console.log("WebSocket connected");
       setIsConnected(true);
       if (reconnectTimeoutRef.current) {
         window.clearTimeout(reconnectTimeoutRef.current);
@@ -79,8 +78,7 @@ export function useWebSocketAuth(onMessage?: (data: WebSocketMessage) => void) {
       }
     };
 
-    socket.onclose = (event) => {
-      console.log("WebSocket closed", event.reason);
+    socket.onclose = () => {
       setIsConnected(false);
       socketRef.current = null;
 

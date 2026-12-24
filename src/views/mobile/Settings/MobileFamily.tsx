@@ -18,6 +18,7 @@ import { JoinSheet } from "./JoinSheet";
 import { MemberSheet } from "./MemberSheet";
 import { SettingsScreen } from "./SettingsScreen";
 import { roleOf } from "./family";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Родина: учасники з ролями; адмін додає (вручну чи за кодом), змінює й вилучає.
 
@@ -32,16 +33,6 @@ const Avatar = styled.span<{ $color: string }>`
   font-weight: 600;
   color: ${(p) => p.$color};
   background: ${(p) => p.$color}24;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
 `;
 
 export default function MobileFamily() {
@@ -104,7 +95,6 @@ export default function MobileFamily() {
                   subtitle={member.email}
                   trailing={<Meta>{role.label}</Meta>}
                   chevron={canManageTeam}
-                  inset={68}
                 />
               );
             })}
@@ -117,7 +107,6 @@ export default function MobileFamily() {
           onClick={() => setJoining(true)}
           leading={<Tile icon={<HiOutlineLink size={18} />} tint="gray" size={30} />}
           title="Приєднатися до родини за кодом"
-          inset={58}
           chevron
         />
       </Group>

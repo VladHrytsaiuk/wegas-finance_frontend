@@ -2,116 +2,220 @@ import { createGlobalStyle } from "styled-components";
 
 export const GlobalStyle = createGlobalStyle`
 :root {
---radius-md: 8px;
-/* --- LIGHT THEME --- */
---color-bg-page: #f3f4f6;
---color-bg-surface: #ffffff;
---color-bg-secondary: #f3f4f6;
---color-text-main: #1f2937;
---color-text-secondary: #6b7280;
---color-text-tertiary: #9ca3af;
---color-text-light: #d1d5db;
+  color-scheme: light;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
---color-green-600: #059669;
---color-success: #059669;
---color-success-50: #ecfdf5;
---color-success-100: #d1fae5;
---color-success-200: #a7f3d0;
-/* 🔥 ЧЕРВОНІ КОЛЬОРИ (Оновлено) */
---color-red-50: #fef2f2; /* Додано */
---color-red-100: #fee2e2; /* Додано */
---color-red-200: #fecaca; /* Додано */
---color-red-600: #dc2626;
---color-red-700: #b91c1c;
---color-red-800: #991b1b;
+  /* Та сама палітра, що й у мобільній версії (mobile/tokens.ts): одне спокійне
+     тло, білі поверхні, зелений — лише дії, вибране й доходи. */
+  --color-bg-page: #f5f7f6;
+  --color-bg-surface: #ffffff;
+  --color-bg-surface-secondary: #f5f7f6;
+  --color-bg-secondary: #edf0ee;
+  --color-bg-subtle: #f5f7f6;
+  --color-bg-main: #ffffff;
+  --color-bg-hover: #edf0ee;
+  --color-bg-active: #e3e8e5;
+  --color-bg-inverse: #17201c;
+  --color-text-main: #17201c;
+  --color-text-secondary: #56625c;
+  --color-text-tertiary: #69746e;
+  --color-text-light: #9aa59f;
+  --color-text-inverse: #ffffff;
+  --color-border: #e3e8e5;
+  --color-border-light: #edf0ee;
+  --color-brand-50: #eef6f2;
+  --color-brand-100: #dcefe6;
+  --color-brand-200: #b5dccb;
+  --color-brand-300: #7cc3a5;
+  --color-brand-400: #3aa27a;
+  --color-brand-500: #0f8a62;
+  --color-brand-600: #047857;
+  --color-brand-700: #03694c;
+  --color-brand-800: #07533e;
+  --color-brand-900: #083f30;
+  --color-success: #047857;
+  --color-success-50: #eef6f2;
+  --color-success-100: #dcefe6;
+  --color-success-200: #b5dccb;
+  --color-success-700: #03694c;
+  --color-green-50: #eef6f2;
+  --color-green-100: #dcefe6;
+  --color-green-200: #b5dccb;
+  --color-green-500: #0f8a62;
+  --color-green-600: #047857;
+  --color-green-700: #03694c;
+  --color-green-800: #07533e;
+  --color-red-50: #fdf1ef;
+  --color-red-100: #fbe0dc;
+  --color-red-200: #f4c2bb;
+  --color-red-300: #ea968b;
+  --color-red-400: #dd6557;
+  /* Червона заливка під білим текстом: однакова в обох темах. */
+  --color-danger-fill: #c4281c;
+  --color-danger-fill-hover: #a81f15;
+  --color-red-500: #d23d2f;
+  --color-red-600: #c4281c;
+  --color-red-700: #a81f15;
+  --color-red-800: #861a12;
+  --color-danger-100: #fbe0dc;
+  --color-danger-300: #ea968b;
+  --color-danger-500: #d23d2f;
+  --color-danger-600: #c4281c;
+  --color-danger-700: #a81f15;
+  --color-error: #c4281c;
+  --color-error-50: #fdf1ef;
+  --color-error-200: #f4c2bb;
+  --color-yellow-50: #fbf6e6;
+  --color-yellow-100: #f7ebc6;
+  --color-yellow-200: #eed795;
+  --color-yellow-500: #c08a12;
+  --color-yellow-600: #996a08;
+  --color-yellow-700: #7f5607;
+  --color-yellow-800: #664406;
+  --color-yellow-900: #4c3305;
+  --color-warning: #b4600c;
+  --color-warning-light: #fdf3e7;
+  --color-warning-dark: #8a4408;
+  --color-orange-50: #fdf3e7;
+  --color-orange-300: #eeb07a;
+  --color-orange-500: #c96a12;
+  --color-orange-600: #a14708;
+  --color-orange-700: #863a06;
+  --color-blue-50: #eef3fd;
+  --color-blue-100: #dbe6fb;
+  --color-blue-200: #b9cdf7;
+  --color-blue-500: #3b6fe0;
+  --color-blue-600: #1d4ed8;
+  --color-blue-700: #1e40af;
+  --color-purple-50: #f4f0fd;
+  --color-purple-500: #7c5cd6;
+  --color-purple-600: #6440c4;
+  --color-purple-700: #5132a6;
+  --color-grey-0: #ffffff;
+  --color-grey-50: #f5f7f6;
+  --color-grey-100: #edf0ee;
+  --color-grey-200: #e3e8e5;
+  --color-grey-400: #87928c;
+  --color-grey-500: #69746e;
+  --color-grey-600: #56625c;
+  --color-grey-700: #3b4741;
+  --color-grey-800: #26302b;
+  --color-grey-900: #17201c;
+  --color-transfer-out: #1d4ed8;
+  --color-transfer-in: #1d6fae;
 
-/* Жовті кольори */
---color-yellow-50: #fefce8;
---color-yellow-100: #fef9c3;
---color-yellow-600: #ca8a04;
---color-yellow-700: #a16207;
---color-yellow-800: #7e4a00ff;
-/* Brand Colors */
---color-brand-50: #ecfdf5;
---color-brand-100: #d1fae5;
---color-brand-200: #a7f3d0;
---color-brand-400: #34d399;
---color-brand-500: #10b981;
---color-brand-600: #059669;
---color-brand-700: #047857;
-
---color-transfer-out: #1d4ed8; /* Темно-синій (Royal Blue) */
---color-transfer-in:  #0ea5e9; /* Світло-блакитний (Sky Blue) */
-
---color-border: #e5e7eb;
---shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
---shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
---shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-
---color-error: #ef4444;       /* Основний червоний */
-  --color-error-50: #fef2f2;    /* Дуже світлий фон */
-  --color-error-200: #fecaca;   /* Бордер */
-
-  /* Warning (Жовтий/Оранжевий) */
-  --color-warning: #f59e0b;      /* Основний оранжевий */
-  --color-warning-light: #fffbeb; /* Дуже світлий фон */
-  --color-warning-dark: #92400e;  /* Темний текст для контрасту */
+  /* Тіні лише в того, що справді лежить поверх: меню, вікна. */
+  --shadow-sm: none;
+  --shadow-md: 0 2px 10px rgba(12, 20, 16, 0.07);
+  --shadow-lg: 0 10px 30px rgba(12, 20, 16, 0.12);
+  --shadow-xl: 0 18px 50px rgba(12, 20, 16, 0.18);
 }
 
-/* --- DARK THEME OVERRIDES --- */
 [data-theme="dark"] {
---color-bg-page: #111827;
---color-bg-surface: #1f2937;
---color-bg-secondary: #111827;
---color-text-main: #f9fafb;
---color-text-secondary: #d1d5db;
---color-text-tertiary: #9ca3af;
---color-text-light: #4b5563;
---color-brand-50: rgba(16, 185, 129, 0.12);
---color-brand-100: rgba(16, 185, 129, 0.18);
---color-brand-200: rgba(16, 185, 129, 0.28);
---color-brand-400: #6ee7b7;
---color-brand-700: #34d399;
---color-brand-600: #10b981;
+  color-scheme: dark;
+  --color-bg-page: #0f1311;
+  --color-bg-surface: #181e1b;
+  --color-bg-surface-secondary: #141917;
+  --color-bg-secondary: #222925;
+  --color-bg-subtle: #141917;
+  --color-bg-main: #181e1b;
+  --color-bg-hover: #222925;
+  --color-bg-active: #2b3430;
+  --color-bg-inverse: #f1f5f3;
+  --color-text-main: #f1f5f3;
+  --color-text-secondary: #b3bdb8;
+  --color-text-tertiary: #98a49d;
+  --color-text-light: #6d7972;
+  --color-text-inverse: #17201c;
+  --color-border: #29312d;
+  --color-border-light: #222925;
+  --color-brand-50: #152620;
+  --color-brand-100: #1a3329;
+  --color-brand-200: #24493a;
+  --color-brand-300: #2f6d53;
+  --color-brand-400: #5fd6a2;
+  --color-brand-500: #2fae7b;
+  --color-brand-600: #0f9468;
+  --color-brand-700: #5fd6a2;
+  --color-brand-800: #8fe3bf;
+  --color-brand-900: #c2f1dc;
+  --color-success: #46cf93;
+  --color-success-50: #152620;
+  --color-success-100: #1a3329;
+  --color-success-200: #24493a;
+  --color-success-700: #8fe3bf;
+  --color-green-50: #152620;
+  --color-green-100: #1a3329;
+  --color-green-200: #24493a;
+  --color-green-500: #46cf93;
+  --color-green-600: #46cf93;
+  --color-green-700: #5fd6a2;
+  --color-green-800: #8fe3bf;
+  --color-red-50: #2a1715;
+  --color-red-100: #3a1e1b;
+  --color-red-200: #5a2c27;
+  --color-red-300: #8f473f;
+  --color-red-400: #ff8278;
+  --color-red-500: #ff8278;
+  --color-red-600: #ff8278;
+  --color-red-700: #ff968d;
+  --color-red-800: #ffb3ac;
+  --color-danger-100: #3a1e1b;
+  --color-danger-300: #8f473f;
+  --color-danger-500: #d23d2f;
+  --color-danger-600: #ff8278;
+  --color-danger-700: #ff968d;
+  --color-error: #ff8278;
+  --color-error-50: #2a1715;
+  --color-error-200: #5a2c27;
+  --color-yellow-50: #28220f;
+  --color-yellow-100: #352c10;
+  --color-yellow-200: #574816;
+  --color-yellow-500: #ecc94b;
+  --color-yellow-600: #ecc94b;
+  --color-yellow-700: #f3da7d;
+  --color-yellow-800: #f8e7a9;
+  --color-yellow-900: #fbf1cd;
+  --color-warning: #f5ad5c;
+  --color-warning-light: #2d2010;
+  --color-warning-dark: #f8c68d;
+  --color-orange-50: #2d2010;
+  --color-orange-300: #8a5a24;
+  --color-orange-500: #f5ad5c;
+  --color-orange-600: #f5ad5c;
+  --color-orange-700: #f8c68d;
+  --color-blue-50: #161f30;
+  --color-blue-100: #1b2a45;
+  --color-blue-200: #274070;
+  --color-blue-500: #86b4ff;
+  --color-blue-600: #86b4ff;
+  --color-blue-700: #a9caff;
+  --color-purple-50: #201a30;
+  --color-purple-500: #b49cf5;
+  --color-purple-600: #b49cf5;
+  --color-purple-700: #cbb9f9;
+  --color-grey-0: #181e1b;
+  --color-grey-50: #141917;
+  --color-grey-100: #222925;
+  --color-grey-200: #29312d;
+  --color-grey-400: #748079;
+  --color-grey-500: #98a49d;
+  --color-grey-600: #b3bdb8;
+  --color-grey-700: #d0d8d4;
+  --color-grey-800: #e3e9e6;
+  --color-grey-900: #f1f5f3;
+  --color-transfer-out: #86b4ff;
+  --color-transfer-in: #7cc4f5;
 
---color-green-600: #34d399;
---color-success: #34d399;
---color-success-50: rgba(52, 211, 153, 0.1);
---color-success-100: rgba(52, 211, 153, 0.2);
---color-success-200: rgba(52, 211, 153, 0.3);
-
---color-transfer-out: #3b82f6; /* Стандартний синій */
---color-transfer-in:  #38bdf8; /* Яскраво-блакитний */
-
-
-
-/* 🔥 ЧЕРВОНІ КОЛЬОРИ DARK (Оновлено) */
---color-red-50: rgba(239, 68, 68, 0.1); /* Додано */
---color-red-100: rgba(239, 68, 68, 0.2); /* Додано */
---color-red-200: rgba(239, 68, 68, 0.3); /* Додано */
---color-red-600: #f87171;
---color-red-700: #ef4444;
---color-red-800: #dc2626;
-
-/* Жовті кольори */
---color-yellow-50: rgba(234, 179, 8, 0.1);
---color-yellow-100: rgba(234, 179, 8, 0.2);
---color-yellow-600: #facc15;
---color-yellow-700: #fef08a;
---color-border: #374151;
---shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
---shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -2px rgba(0, 0, 0, 0.3);
-
---color-error: #f87171;                /* Світліший червоний для темного фону */
-  --color-error-50: rgba(239, 68, 68, 0.15); /* Напівпрозорий червоний фон */
-  --color-error-200: rgba(239, 68, 68, 0.4); /* Напівпрозорий бордер */
-
-  /* Warning (Жовтий/Оранжевий) */
-  --color-warning: #fbbf24;               /* Яскравий жовтий */
-  --color-warning-light: rgba(245, 158, 11, 0.15); /* Напівпрозорий жовтий фон */
-  
-  /* Увага: в темній темі "dark" колір тексту має бути світлим, щоб читатися! */
-  --color-warning-dark: #fcd34d;          /* Світло-жовтий текст */
+  --shadow-sm: none;
+  --shadow-md: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-xl: 0 18px 50px rgba(0, 0, 0, 0.55);
 }
 
 /* GLOBAL RESET & BASICS */
@@ -128,11 +232,11 @@ color: var(--color-text-main);
 min-height: 100vh;
 font-size: 16px;
 line-height: 1.5;
-transition: background-color 0.3s ease, color 0.3s ease;
 overflow-x: hidden;
 }
 
-button { font-family: inherit; }
+button, input, textarea, select { font-family: inherit; }
+h1, h2, h3 { text-wrap: balance; }
 ul { list-style: none; }
 a { text-decoration: none; color: inherit; }
 
@@ -147,7 +251,7 @@ background: var(--color-bg-page);
 }
 
 ::-webkit-scrollbar-thumb {
-background-color: var(--color-text-secondary);
+background-color: var(--color-text-light);
 border-radius: 10px;
 border: 3px solid var(--color-bg-page);
 }
@@ -165,35 +269,37 @@ background-color: var(--color-bg-page);
   background-color: var(--color-brand-50) !important;
   box-shadow: inset 0 0 0 1px var(--color-brand-500) !important;
   outline: none !important;
-  transition: all 0.1s ease;
 }
 
-/* Глобальний фокус для інтерактивних елементів (кнопки, лінки, пункти списків, стрілки) */
-button:focus-visible, 
-a:focus-visible, 
+/* Фокус з клавіатури: одне видиме кільце для всього, що можна натиснути. */
+button:focus-visible,
+a:focus-visible,
 [role="button"]:focus-visible,
+[role="option"]:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 [tabindex="0"]:focus-visible {
-  outline: none !important;
-  box-shadow: 0 0 0 1.5px var(--color-brand-200) !important;
+  outline: 2px solid var(--color-brand-600) !important;
+  outline-offset: 2px;
 }
 
-/* Спеціальний стан для пунктів селекту та стрілок розгортання при фокусі */
-[role="button"][tabindex="0"]:focus-visible,
-button[type="button"]:focus-visible {
-  background-color: var(--color-brand-50) !important;
-  box-shadow: inset 0 0 0 1px var(--color-brand-400) !important;
+input:focus-visible,
+textarea:focus-visible {
+  outline-offset: 0;
 }
 
-[data-theme="dark"] [data-autofocus="true"] {
-  background-color: rgba(16, 185, 129, 0.15) !important;
-  box-shadow: inset 0 0 0 1px var(--color-brand-500) !important;
+[data-theme="dark"] :is(button, a, input, textarea, [role="button"], [role="option"], [tabindex="0"]):focus-visible {
+  outline-color: var(--color-brand-400) !important;
 }
 
-[data-theme="dark"] button:focus-visible,
-[data-theme="dark"] a:focus-visible,
-[data-theme="dark"] [role="button"]:focus-visible,
-[data-theme="dark"] input:focus-visible {
-  box-shadow: 0 0 0 1.5px rgba(16, 185, 129, 0.4) !important;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 `;

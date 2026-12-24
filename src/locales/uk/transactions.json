@@ -2,7 +2,7 @@
   "transactionsPage": {
     "title": "Транзакції",
     "subtitle": "Історія ваших фінансових операцій",
-    "search_placeholder": "Пошук транзакції...",
+    "search_placeholder": "Пошук транзакції…",
     "button_add": "Додати",
     "empty_title": "Транзакцій не знайдено",
     "empty_button_clear": "Очистити фільтри",
@@ -64,8 +64,8 @@
     "sort_date_asc": "Спочатку старі",
     "sort_amount_desc": "Сума (за спаданням)",
     "sort_amount_asc": "Сума (за зростанням)",
-    "search_placeholder": "Пошук...",
-    "status_loading": "Оновлення...",
+    "search_placeholder": "Пошук…",
+    "status_loading": "Оновлення…",
     "status_empty": "Транзакцій не знайдено",
     "default_tx_name": "Транзакція"
   },
@@ -78,7 +78,7 @@
     "label_income_account": "На рахунок",
     "label_from_account": "З рахунку",
     "label_to_account": "На рахунок (Отримувач)",
-    "placeholder_select_account": "Оберіть рахунок...",
+    "placeholder_select_account": "Оберіть рахунок…",
     "label_amount": "Сума",
     "label_date": "Дата",
     "label_time": "Час",
@@ -88,13 +88,13 @@
     "label_tags": "Теги",
     "transfer_details_text": "Переказ коштів між рахунками",
     "details_button_show": "Деталізувати (товари)",
-    "placeholder_note_transfer": "Коментар до переказу...",
-    "placeholder_note_default": "Коментар...",
+    "placeholder_note_transfer": "Коментар до переказу…",
+    "placeholder_note_default": "Коментар…",
     "button_cancel": "Скасувати",
     "button_save": "Зберегти",
     "button_update": "Оновити",
-    "button_saving": "Зберігаємо...",
-    "button_updating": "Оновлюємо...",
+    "button_saving": "Зберігаємо…",
+    "button_updating": "Оновлюємо…",
     "alert_create_success": "Транзакцію створено",
     "alert_update_success": "Транзакцію оновлено",
     "alert_error_default": "Помилка створення",
@@ -130,10 +130,10 @@
     "header_price": "Ціна",
     "header_amount": "Сума",
     "header_note": "Примітка",
-    "placeholder_name": "Назва...",
+    "placeholder_name": "Назва…",
     "placeholder_quantity": "1",
     "placeholder_price": "0.00",
-    "placeholder_comment": "...",
+    "placeholder_comment": "…",
     "footer_total": "Разом:",
     "status_empty": "Порожньо",
     "header_category": "Категорія"
@@ -162,7 +162,7 @@
   "transactionsDataHook": {
     "alert_delete_success": "Транзакцію видалено",
     "alert_delete_error": "Не вдалося видалити транзакцію",
-    "status_updating": "Оновлення..."
+    "status_updating": "Оновлення…"
   },
   "receipts": {
     "delete_warning": "Ви збираєтесь видалити файл. Цю дію неможливо скасувати.",

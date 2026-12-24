@@ -71,12 +71,12 @@
   "assetSelector": {
     "label": "Зв'язок з активом (опціонально)",
     "create_title": "Створення нового активу",
-    "placeholder": "Оберіть актив зі списку...",
-    "search_placeholder": "Пошук активу...",
+    "placeholder": "Оберіть актив зі списку…",
+    "search_placeholder": "Пошук активу…",
     "edit_draft": "Редагувати",
     "press_enter_create": "Натисніть Enter, щоб створити",
     "list_empty": "Список порожній",
-    "btn_create_named": "Створити \"{{name}}\"..."
+    "btn_create_named": "Створити \"{{name}}\"…"
   },
   "assetDetails": {
     "back_to_list": "До списку активів",

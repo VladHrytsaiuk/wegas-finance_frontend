@@ -4,6 +4,7 @@ import { HiOutlineMoon, HiOutlineSun } from "react-icons/hi2";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 
+import { desk } from "../../../desktop/pane";
 import { useTheme } from "../../../context/ThemeContext";
 import { MobileTokens } from "../../../mobile/tokens";
 import { AppMark } from "../../../mobile/ui/AppMark";
@@ -26,6 +27,64 @@ const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
   color: var(--m-label);
   font-family: var(--m-font);
   -webkit-font-smoothing: antialiased;
+
+  ${desk} {
+    flex-direction: row;
+    overflow: hidden;
+  }
+`;
+
+// На ПК екран із двох частин: зліва назва й обіцянка, справа форма.
+const Side = styled.aside`
+  display: none;
+
+  ${desk} {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 0 0 46%;
+    padding: 40px 48px 56px;
+    box-sizing: border-box;
+    background: #04523c;
+    color: #ffffff;
+
+    img {
+      align-self: flex-start;
+      height: 34px;
+      /* Логотип темний: на зеленому він має бути білим. */
+      filter: brightness(0) invert(1);
+    }
+
+    strong {
+      display: block;
+      max-width: 9em;
+      font-size: clamp(40px, 4.6vw, 72px);
+      line-height: 1.02;
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      text-wrap: balance;
+    }
+
+    p {
+      margin: 20px 0 0;
+      max-width: 30em;
+      font-size: 17px;
+      line-height: 1.45;
+      color: rgba(255, 255, 255, 0.82);
+    }
+  }
+`;
+
+const FormSide = styled.div`
+  display: contents;
+
+  ${desk} {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+  }
 `;
 
 const TopBar = styled.div`
@@ -90,6 +149,15 @@ const Hero = styled.header`
   gap: 8px;
   text-align: center;
 
+  ${desk} {
+    align-items: flex-start;
+    text-align: left;
+
+    & > div {
+      display: none;
+    }
+  }
+
   h1 {
     margin: 12px 0 0;
     font-size: 28px;
@@ -151,7 +219,7 @@ export function AuthShell({
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const [feedback, setFeedback] = useState(false);
-  const isUk = i18n.language === "uk" || i18n.language === "ua";
+  const isUk = /^u[ka]/i.test(i18n.resolvedLanguage ?? i18n.language);
 
   const changeLanguage = (lang: string) => {
     i18n.changeLanguage(lang);
@@ -161,6 +229,14 @@ export function AuthShell({
   return (
     <Page>
       <MobileTokens />
+      <Side>
+        <img src="/Logo_full.svg" alt="WeGaS" height={34} />
+        <div>
+          <strong>{t("auth:auth.side_title")}</strong>
+          <p>{t("auth:auth.side_text")}</p>
+        </div>
+      </Side>
+      <FormSide>
       <TopBar>
         <Pill role="group" aria-label="Language">
           <LangButton
@@ -173,8 +249,8 @@ export function AuthShell({
           </LangButton>
           <LangButton
             type="button"
-            $active={i18n.language === "en"}
-            aria-pressed={i18n.language === "en"}
+            $active={!isUk}
+            aria-pressed={!isUk}
             onClick={() => changeLanguage("en")}
           >
             EN
@@ -208,6 +284,7 @@ export function AuthShell({
           {t("auth:auth.support_link")}
         </AuthLinkButton>
       </Footer>
+      </FormSide>
 
       <FeedbackSheet open={feedback} onOpenChange={setFeedback} />
     </Page>

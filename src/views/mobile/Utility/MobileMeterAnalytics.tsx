@@ -9,27 +9,12 @@ import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
-import { fmtNumber, monthLabel, serviceType } from "./utility";
+import { fmtNumber, monthLabel, serviceType, unitLabel } from "./utility";
+import { Page, Body } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Аналітика лічильника: споживання (стовпчик відносно піку), вартість за
 // місяць і тариф — його зміни видно по рядках, стрілка показує подорожчання.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
 
 const Tiles = styled.div`
   display: grid;
@@ -74,16 +59,6 @@ const Sub = styled.span`
   flex-direction: column;
 `;
 
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
-
 export default function MobileMeterAnalytics() {
   const navigate = useNavigate();
   const { language } = useSettings();
@@ -118,7 +93,7 @@ export default function MobileMeterAnalytics() {
       <Body>
         <LargeTitle
           title="Аналітика"
-          subtitle={`${meter.name} · ${meter.unit} / ${meter.currency}`}
+          subtitle={`${meter.name} · ${unitLabel(meter.unit)} / ${meter.currency}`}
         />
 
         {!hasData && (
@@ -135,7 +110,7 @@ export default function MobileMeterAnalytics() {
               <Stat>
                 <Meta>Спожито</Meta>
                 <strong>
-                  {fmtNumber(totalConsumption)} {meter.unit}
+                  {fmtNumber(totalConsumption)} {unitLabel(meter.unit)}
                 </strong>
               </Stat>
             </Tiles>
@@ -161,13 +136,12 @@ export default function MobileMeterAnalytics() {
                               $pct={(row.total_consumption / peak) * 100}
                             />
                           </Bar>
-                          {fmtNumber(row.total_consumption)} {meter.unit} · тариф{" "}
+                          {fmtNumber(row.total_consumption)} {unitLabel(meter.unit)} · тариф{" "}
                           {fmtNumber(row.avg_tariff, 4)}
                           {change > 0 ? " ↑" : change < 0 ? " ↓" : ""}
                         </Sub>
                       }
                       trailing={<strong>{money(row.total_cost)}</strong>}
-                      inset={16}
                     />
                   );
                 })}

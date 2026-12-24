@@ -15,6 +15,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // Потрібне лише для експорту: завантажиться, коли людина його натисне.
+        globIgnores: ["**/jspdf*", "**/exceljs*", "**/html2canvas*", "**/roboto*", "**/index.es*", "**/purify*"],
       },
       includeAssets: ["favicon.svg", "Logo.svg", "Logo_full.svg", "apple-icon-180.png", "icon-512.png"],
       manifest: {
@@ -66,13 +68,12 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // PDF, Excel і графіки сюди не додавати: у ручному файлі опиняється
+        // спільний код збірки, і бібліотека вантажиться ще до першого екрана.
         manualChunks: {
           "vendor-react": ["react", "react-dom", "react-router-dom"],
-          "vendor-pdf": ["jspdf", "jspdf-autotable"],
-          "vendor-excel": ["exceljs"],
-          "vendor-html2canvas": ["html2canvas"],
           "vendor-utils": ["date-fns"],
-          "vendor-ui": ["recharts", "styled-components", "react-icons", "react-hot-toast"],
+          "vendor-ui": ["styled-components", "react-icons", "react-hot-toast"],
           "vendor-data": ["@tanstack/react-query", "axios"],
         },
       },

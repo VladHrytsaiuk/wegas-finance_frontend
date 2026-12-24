@@ -89,7 +89,6 @@ export function CategorySheet({ open, onOpenChange, category, categories, defaul
             leading={<Tile iconName={icon} color={color} size={30} />}
             title="Вигляд"
             trailing={<Meta>Колір, іконка</Meta>}
-            inset={58}
             chevron
           />
           <Row
@@ -109,7 +108,7 @@ export function CategorySheet({ open, onOpenChange, category, categories, defaul
           <Group>
             <Row
               onClick={() => (children.length > 0 ? setBlocked(true) : setConfirmDelete(true))}
-              title={<span style={{ color: "#ff3b30" }}>Видалити категорію</span>}
+              title={<span style={{ color: "var(--m-danger)" }}>Видалити категорію</span>}
             />
           </Group>
           <Footnote>
@@ -155,7 +154,6 @@ export function CategorySheet({ open, onOpenChange, category, categories, defaul
                 leading={<Tile iconName={c.icon} color={c.color} size={30} />}
                 title={c.name}
                 trailing={parentId === c.id ? <HiCheck size={20} color="var(--m-accent)" aria-label="Обрано" /> : undefined}
-                inset={58}
               />
             ))}
         </Group>

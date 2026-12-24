@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { decimalInput } from "../../../mobile/decimal";
 import toast from "react-hot-toast";
 import { HiCheck, HiOutlinePhoto, HiOutlineTrash } from "react-icons/hi2";
 import styled from "styled-components";
@@ -6,7 +7,7 @@ import styled from "styled-components";
 import type { WishlistGroup, WishlistItem } from "../../../types";
 import { compressImage } from "../../../utils/compressor";
 import { getUploadedFileUrl } from "../../../utils/helpers";
-import { Group, Meta, Row } from "../../../mobile/ui/Group";
+import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { PRIORITIES } from "./wishlist";
@@ -19,19 +20,18 @@ const CURRENCIES = ["UAH", "USD", "EUR"] as const;
 
 const Field = styled.input<{ $align?: "left" | "right" }>`
   flex: 1;
-  width: ${(p) => (p.$align === "left" ? "100%" : "40vw")};
-  max-width: ${(p) => (p.$align === "left" ? "none" : "200px")};
+  width: 100%;
   min-width: 0;
   border: none;
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
   text-align: ${(p) => p.$align ?? "right"};
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
@@ -57,7 +57,7 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
   const photoInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(item?.name ?? "");
   const [url, setUrl] = useState(item?.url ?? "");
-  const [price, setPrice] = useState(item?.price ? String(item.price / 100) : "");
+  const [price, setPrice] = useState(item?.price ? decimalInput(item.price / 100) : "");
   const [currency, setCurrency] = useState(item?.currency || "UAH");
   const [priority, setPriority] = useState(item?.priority || 1);
   const [groupId, setGroupId] = useState(item?.group_id || defaultGroupId || "");
@@ -187,12 +187,14 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
         options={CURRENCIES.map((c) => ({ value: c, label: c }))}
       />
 
-      <Segmented
-        label="Пріоритет"
-        value={String(priority)}
-        onChange={(v) => setPriority(Number(v))}
-        options={[...PRIORITIES].reverse().map((p) => ({ value: String(p.value), label: p.label }))}
-      />
+      <Section caption="Пріоритет">
+        <Segmented
+          label="Пріоритет"
+          value={String(priority)}
+          onChange={(v) => setPriority(Number(v))}
+          options={[...PRIORITIES].reverse().map((p) => ({ value: String(p.value), label: p.label }))}
+        />
+      </Section>
 
       <Group>
         <Row
@@ -205,7 +207,6 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
           onClick={() => photoInput.current?.click()}
           leading={<HiOutlinePhoto size={22} color="var(--m-accent)" />}
           title={compressing ? "Обробка фото…" : preview ? "Змінити фото" : "Додати фото"}
-          inset={50}
         />
         {preview && (
           <Row
@@ -213,9 +214,8 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
               setPhotoFile(null);
               setPhotoRemoved(true);
             }}
-            leading={<HiOutlineTrash size={22} color="#ff3b30" />}
-            title={<span style={{ color: "#ff3b30" }}>Прибрати фото</span>}
-            inset={50}
+            leading={<HiOutlineTrash size={22} color="var(--m-danger)" />}
+            title={<span style={{ color: "var(--m-danger)" }}>Прибрати фото</span>}
           />
         )}
       </Group>

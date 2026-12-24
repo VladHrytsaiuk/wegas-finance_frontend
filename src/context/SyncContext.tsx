@@ -17,6 +17,8 @@ interface BackendSyncStatus {
   is_running: boolean;
   message: string;
   total_imported: number;
+  /** Чому синхронізація зупинилась; порожньо — усе добре. */
+  error?: string;
 }
 
 interface SyncContextType {
@@ -60,7 +62,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         startupRetriesRef.current += 1;
 
         if (startupRetriesRef.current < 4) {
-          return; // ІГНОРУЄМО цю відповідь, залишаємо "З'єднання..."
+          return; // ІГНОРУЄМО цю відповідь, залишаємо "З'єднання…"
         }
 
         isStartingRef.current = false;
@@ -84,9 +86,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         hasNotifiedRef.current = true;
         isRunningRef.current = false;
 
-        successSound.currentTime = 0;
-        successSound.play().catch((e) => console.warn("Звук заблоковано:", e));
-        toast.success(t("common:sync_widget.toast_sync_success"));
+        if (data.error) {
+          toast.error(data.error);
+        } else {
+          successSound.currentTime = 0;
+          successSound.play().catch((e) => console.warn("Звук заблоковано:", e));
+          toast.success(t("common:sync_widget.toast_sync_success"));
+        }
       }
 
       setStatusData(data);

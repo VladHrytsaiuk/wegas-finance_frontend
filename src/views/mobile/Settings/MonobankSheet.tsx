@@ -5,7 +5,7 @@ import styled from "styled-components";
 
 import { useMonobank } from "../../../hooks/Settings/useMonobank";
 import { getAccountsApi } from "../../../services/apiAccounts";
-import type { MonoAccount } from "../../../services/apiMonobank";
+import { monoCurrency as currencyOf, type MonoAccount } from "../../../services/apiMonobank";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
@@ -32,13 +32,11 @@ const ErrorText = styled.p`
   margin: 8px 16px 0;
   font-size: 13px;
   line-height: 1.4;
-  color: #ff3b30;
+  color: var(--m-danger);
 `;
 
-const CURRENCY: Record<number, string> = { 980: "UAH", 840: "USD", 978: "EUR" };
-const currencyOf = (code: number) => CURRENCY[code] ?? "EUR";
 const last4 = (acc: MonoAccount) => {
-  const pan = acc.maskedPan?.[0] ?? "";
+  const pan = acc.type === "jar" ? "" : (acc.maskedPan?.[0] ?? "");
   return pan.length >= 4 ? pan.slice(-4) : "";
 };
 const money = (minor: number, currency: string) =>
@@ -65,7 +63,7 @@ export function MonobankSheet({ open, onOpenChange }: MonobankSheetProps) {
       </PrimaryButton>
     ) : step === "selection" ? (
       <PrimaryButton type="button" disabled={!anySelected || isPending} onClick={() => void actions.confirmSync()}>
-        Почати імпорт
+        {hasExistingConnection ? "Зберегти" : "Почати імпорт"}
       </PrimaryButton>
     ) : step === "active" || step === "rate_limit" ? (
       <PrimaryButton type="button" onClick={close}>
@@ -121,7 +119,7 @@ export function MonobankSheet({ open, onOpenChange }: MonobankSheetProps) {
 
       {step === "rate_limit" && (
         <Center>
-          <HiOutlineExclamationCircle size={40} color="#f59e0b" />
+          <HiOutlineExclamationCircle size={40} color="var(--m-warn)" />
           <strong style={{ color: "var(--m-label)" }}>Забагато запитів до банку</strong>
           <span>Спробуйте ще раз через 60 секунд.</span>
         </Center>
@@ -135,9 +133,9 @@ export function MonobankSheet({ open, onOpenChange }: MonobankSheetProps) {
             if (!config) return null;
             const currency = currencyOf(acc.currencyCode);
             const isJar = acc.type === "jar";
-            const locked = !!config.internalId && config.isEnabled;
+            const locked = !!config.isSaved && !!config.internalId;
             const linked = ferpAccounts.find((a) => a.id === config.internalId);
-            const label = isJar ? `Банка · ${currency}` : `${last4(acc) ? `•••• ${last4(acc)}` : "Рахунок"} · ${currency}`;
+            const label = isJar ? `${acc.maskedPan?.[0] || "Банка"} · ${currency}` : `${last4(acc) ? `•••• ${last4(acc)}` : "Рахунок"} · ${currency}`;
             return (
               <Section key={acc.id}>
                 <Group>
@@ -206,7 +204,7 @@ export function MonobankSheet({ open, onOpenChange }: MonobankSheetProps) {
           {hasExistingConnection && (
             <Section>
               <Group>
-                <Row onClick={() => setConfirmDisconnect(true)} title={<span style={{ color: "#ff3b30" }}>Відключити Monobank</span>} />
+                <Row onClick={() => setConfirmDisconnect(true)} title={<span style={{ color: "var(--m-danger)" }}>Відключити Monobank</span>} />
               </Group>
             </Section>
           )}

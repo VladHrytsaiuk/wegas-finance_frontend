@@ -2,14 +2,14 @@
   "categoriesPage": {
     "title": "Управління Категоріями",
     "add_category_button": "Додати категорію",
-    "search_placeholder": "Пошук категорій...",
+    "search_placeholder": "Пошук категорій…",
     "filter_type_label": "Тип",
     "filter_expense": "Витрати",
     "filter_income": "Доходи",
     "sort_default": "За замовчуванням",
     "sort_name_asc": "Назва (А-Я)",
     "sort_name_desc": "Назва (Я-А)",
-    "status_loading": "Завантаження...",
+    "status_loading": "Завантаження…",
     "status_not_found": "Нічого не знайдено",
     "modal_create_title": "Нова категорія",
     "modal_edit_title": "Редагувати категорію",
@@ -26,16 +26,16 @@
     "placeholder_name": "Напр. Продукти",
     "label_parent": "Батьківська категорія",
     "placeholder_parent_default": "-- Без батьківської категорії --",
-    "placeholder_search": "Пошук...",
+    "placeholder_search": "Пошук…",
     "search_not_found": "Нічого не знайдено",
     "button_cancel": "Скасувати",
     "button_save_default": "Зберегти",
-    "type_income_short": "IN",
-    "type_expense_short": "OUT"
+    "type_income_short": "Дохід",
+    "type_expense_short": "Витрата"
   },
   "categorySelect": {
-    "placeholder_default": "Оберіть категорію...",
-    "search_placeholder": "Пошук...",
+    "placeholder_default": "Оберіть категорію…",
+    "search_placeholder": "Пошук…",
     "status_not_found": "Нічого не знайдено"
   },
   "categoryDataHook": {

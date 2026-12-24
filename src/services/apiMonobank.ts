@@ -22,9 +22,20 @@ export interface BackendMapping {
   card_number?: string;
 }
 
+export interface MonoConnection {
+  /** Коли банк востаннє відповів. */
+  last_sync: string | null;
+  last_error: string;
+  /** Як часто сервер сам питає банк; 0 — вимкнено. */
+  poll_minutes: number;
+}
+
+const CURRENCIES: Record<number, string> = { 980: "UAH", 840: "USD", 978: "EUR", 985: "PLN", 826: "GBP" };
+export const monoCurrency = (code: number) => CURRENCIES[code] ?? "EUR";
+
 export const monobankApi = {
   connect: async (token: string) => {
-    const { data } = await axios.post<{ accounts: MonoAccount[] }>(
+    const { data } = await axios.post<{ accounts: MonoAccount[]; mappings: BackendMapping[] | null }>(
       "/monobank/connect",
       { token },
     );
@@ -36,6 +47,7 @@ export const monobankApi = {
     const { data } = await axios.get<{
       accounts: MonoAccount[];
       mappings: BackendMapping[];
+      connection: MonoConnection;
     }>("/monobank/settings");
     return data;
   },

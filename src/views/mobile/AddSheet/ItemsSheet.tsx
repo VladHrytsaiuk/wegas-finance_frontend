@@ -33,12 +33,12 @@ const FieldInput = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
   text-align: right;
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
@@ -75,7 +75,7 @@ const StepValue = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--m-label);
@@ -144,7 +144,7 @@ const AddButton = styled.button`
 const RemoveButton = styled(SheetTextButton)`
   justify-self: center;
   margin-top: -12px;
-  color: #ff3b30;
+  color: var(--m-danger);
 `;
 
 const Total = styled(Amount)`
@@ -186,6 +186,7 @@ export function ItemsSheet({
   language,
 }: ItemsSheetProps) {
   const nameInput = useRef<HTMLInputElement>(null);
+  const priceInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [price, setPrice] = useState("");
@@ -336,7 +337,11 @@ export function ItemsSheet({
                 onChange={(e) => changeName(e.target.value)}
                 onFocus={() => setNameFocused(true)}
                 onBlur={() => setTimeout(() => setNameFocused(false), 150)}
-                onKeyDown={(e) => e.key === "Enter" && submit()}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter") return;
+                  if (canAdd) submit();
+                  else priceInput.current?.focus();
+                }}
                 enterKeyHint="next"
               />
             }
@@ -353,6 +358,7 @@ export function ItemsSheet({
               <Stepper>
                 <StepButton
                   type="button"
+                  tabIndex={-1}
                   aria-label="Менше"
                   disabled={quantity <= 1}
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -364,6 +370,13 @@ export function ItemsSheet({
                   inputMode="numeric"
                   aria-label="Кількість"
                   value={quantity}
+                  onFocus={(e) => e.target.select()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") submit();
+                    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                    e.preventDefault();
+                    setQuantity((q) => Math.max(1, q + (e.key === "ArrowUp" ? 1 : -1)));
+                  }}
                   onChange={(e) =>
                     setQuantity(
                       Math.max(
@@ -378,6 +391,7 @@ export function ItemsSheet({
                 />
                 <StepButton
                   type="button"
+                  tabIndex={-1}
                   aria-label="Більше"
                   onClick={() => setQuantity((q) => q + 1)}
                 >
@@ -390,6 +404,7 @@ export function ItemsSheet({
             title={quantity > 1 ? "Ціна за шт." : "Ціна"}
             trailing={
               <FieldInput
+                ref={priceInput}
                 type="text"
                 inputMode="decimal"
                 aria-label="Ціна"
@@ -465,7 +480,6 @@ export function ItemsSheet({
                     .filter(Boolean)
                     .join(" · ")}
                   trailing={<Amount>{money(itemTotal(item))}</Amount>}
-                  inset={58}
                 />
               );
             })}

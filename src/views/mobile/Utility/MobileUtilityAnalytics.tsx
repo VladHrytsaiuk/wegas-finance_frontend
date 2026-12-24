@@ -10,26 +10,11 @@ import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
 import { monthLabel, serviceType } from "./utility";
+import { Page, Body } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Аналітика комуналки: за рік, середній платіж і витрати по місяцях зі
 // стовпчиками за типами послуг (кожен колір — свій тип).
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
 
 const Tiles = styled.div`
   display: grid;
@@ -72,8 +57,7 @@ const Legend = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
-  padding: 0 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--m-label-2);
 
   span {
@@ -92,16 +76,8 @@ const Legend = styled.div`
 const Sub = styled.span`
   display: flex;
   flex-direction: column;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
+  gap: 6px;
+  padding-top: 4px;
 `;
 
 export default function MobileUtilityAnalytics() {
@@ -136,7 +112,7 @@ export default function MobileUtilityAnalytics() {
                 <strong>{money(totalYearCost)}</strong>
               </Stat>
               <Stat>
-                <Meta>Середній платіж / міс</Meta>
+                <Meta>У середньому на місяць</Meta>
                 <strong>{money(avgMonthly)}</strong>
               </Stat>
             </Tiles>
@@ -176,7 +152,6 @@ export default function MobileUtilityAnalytics() {
                         </Sub>
                       }
                       trailing={<strong>{money(total)}</strong>}
-                      inset={16}
                     />
                   );
                 })}

@@ -1,10 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Navigate, Outlet } from "react-router-dom";
+
+import { BoardPage } from "../desktop/ListDetail";
+import { LoadProblem } from "../pages/admin/AdminScreen";
 import { getAdminStatusApi } from "../services/apiAdminCatalog";
 
+// Доступ перевіряє сервер на кожному запиті; тут лише вирішуємо, що показати.
+// Без доступу панелі ніби не існує. Збій зв'язку — не відмова: даємо повторити.
 export default function AdminGuard() {
-  const { isLoading, isError, error } = useQuery({
+  const { isLoading, isError, error, refetch } = useQuery({
     queryKey: ["admin", "status"],
     queryFn: getAdminStatusApi,
     retry: false,
@@ -12,13 +17,7 @@ export default function AdminGuard() {
   });
 
   if (isLoading) return null;
+  if (isError && axios.isAxiosError(error) && error.response?.status === 403) return <Navigate replace to="/not-found" />;
 
-  if (isError && axios.isAxiosError(error) && error.response?.status === 403) {
-    return <Navigate replace to="/not-found" />;
-  }
-
-  // Do not disguise a temporary connection or server failure as an authorization error.
-  if (isError) return <Navigate replace to="/not-found" />;
-
-  return <Outlet />;
+  return <BoardPage>{isError ? <LoadProblem onRetry={refetch} /> : <Outlet />}</BoardPage>;
 }

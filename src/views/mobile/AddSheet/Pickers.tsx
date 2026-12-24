@@ -5,6 +5,7 @@ import styled from "styled-components";
 import type { Category } from "../../../types";
 import type { Account } from "../../../services/apiAccounts";
 import { formatMoney } from "../../../utils/helpers";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 import { AccountTile } from "../../../mobile/accountTile";
 import { Sheet } from "../../../mobile/ui/Sheet";
 import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
@@ -54,6 +55,7 @@ export function CategoryPicker({
 
   const pick = (id: string) => {
     onSelect(id);
+    setQuery("");
     onOpenChange(false);
   };
 
@@ -88,7 +90,6 @@ export function CategoryPicker({
                 trailing={
                   c.id === value ? <Check aria-label="Обрано" /> : undefined
                 }
-                inset={58}
               />
             ))}
           </Group>
@@ -124,6 +125,7 @@ export function AccountPicker({
   language,
 }: AccountPickerProps) {
   const [query, setQuery] = useState("");
+  const isMobile = useIsMobile();
 
   const owners = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -155,7 +157,7 @@ export function AccountPicker({
 
   return (
     <Sheet nested open={open} onOpenChange={onOpenChange} title={title}>
-      {accounts.length > 8 && (
+      {accounts.length > (isMobile ? 8 : 4) && (
         <SearchField value={query} onChange={setQuery} label="Пошук рахунку" />
       )}
       {owners.map((owner) => (
@@ -186,7 +188,6 @@ export function AccountPicker({
                     </Meta>
                   )
                 }
-                inset={58}
               />
             ))}
           </Group>

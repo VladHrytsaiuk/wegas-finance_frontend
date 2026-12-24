@@ -55,7 +55,8 @@ const WidgetContainer = styled.div<{
   z-index: 99999;
   animation: ${(props) => (props.$isClosing ? slideDown : slideUp)} 0.4s ease-in
     forwards;
-  transition: all 0.3s ease;
+  transition: 0.3s ease;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
   overflow: hidden;
 
   ${(props) =>
@@ -148,7 +149,7 @@ const IconButton = styled.button`
 
 // Галочка з анімацією
 const SuccessIcon = styled(HiCheckCircle)`
-  color: var(--color-brand-500);
+  color: var(--color-brand-700);
   animation: ${popIn} 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 `;
 
@@ -203,7 +204,7 @@ export function SyncWidget() {
           {isFinished ? (
             <>
               <SuccessIcon size={isMinimized ? 20 : 24} />
-              <span style={{ color: "var(--color-brand-500)" }}>
+              <span style={{ color: "var(--color-brand-700)" }}>
                 {isMinimized
                   ? t("common:sync_widget.status_done_short")
                   : t("common:sync_widget.status_done_long")}
@@ -213,7 +214,7 @@ export function SyncWidget() {
             <>
               <HiArrowPath
                 className="spin"
-                style={{ color: "var(--color-brand-600)" }}
+                style={{ color: "var(--color-brand-700)" }}
                 size={20}
               />
               {isMinimized

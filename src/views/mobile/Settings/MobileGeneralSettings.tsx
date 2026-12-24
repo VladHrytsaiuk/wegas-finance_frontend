@@ -79,24 +79,26 @@ export default function MobileGeneralSettings() {
           />
         </Group>
         <Footnote>
-          Якщо вимкнути, однозначні чеки з Inbox самі прив&apos;язуватимуться до операцій
+          Якщо вимкнути, однозначні чеки самі прив&apos;язуватимуться до операцій
           Monobank.
         </Footnote>
       </Section>
 
-      <Section caption="Для розробки">
-        <Group>
-          <Row
-            onClick={() => void actions.seedData()}
-            leading={<Tile icon={<HiOutlineSparkles size={18} />} tint="gray" size={30} />}
-            title={state.isSeeding ? "Заповнення…" : "Створити тестові дані"}
-            inset={58}
-          />
-        </Group>
-        <Footnote>
-          Додає рахунки й операції за 3 місяці — для порожньої бази. У робочій базі не потрібно.
-        </Footnote>
-      </Section>
+      {/* Лише під час локальної розробки: у зібраному застосунку кнопки немає. */}
+      {import.meta.env.DEV && (
+        <Section caption="Для розробки">
+          <Group>
+            <Row
+              onClick={() => void actions.seedData()}
+              leading={<Tile icon={<HiOutlineSparkles size={18} />} tint="gray" size={30} />}
+              title={state.isSeeding ? "Заповнення…" : "Створити тестові дані"}
+            />
+          </Group>
+          <Footnote>
+            Додає рахунки й операції за 3 місяці — для порожньої бази. У робочій базі не потрібно.
+          </Footnote>
+        </Section>
+      )}
     </SettingsScreen>
   );
 }

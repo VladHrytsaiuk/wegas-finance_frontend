@@ -24,5 +24,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "src/components/stats/widgets/WidgetMenu.tsx"]
+  "include": ["src"]
 }

@@ -3,11 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>FERP</title>
     
     <!-- PWA & iOS Tags -->
-    <meta name="theme-color" content="#f2f2f7">
+    <meta name="theme-color" content="#ffffff">
     <link rel="apple-touch-icon" href="/apple-icon-180.png?v=2">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -30,7 +30,7 @@
           if (themeColorMeta) {
             themeColorMeta.setAttribute(
               "content",
-              theme === "dark" ? "#000000" : "#f2f2f7",
+              theme === "dark" ? "#0f1311" : "#ffffff",
             );
           }
         } catch (error) {
@@ -42,14 +42,14 @@
       /* Екран запуску в стилі iOS: плитка застосунку, індикатор активності,
          підпис етапу з'являється лише якщо завантаження затягнулось. */
       :root {
-        --boot-bg: #f2f2f7;
+        --boot-bg: #ffffff;
         --boot-label: #6c6c70;
         --boot-tile: #ffffff;
         --boot-tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 28px rgba(0, 0, 0, 0.1);
       }
 
       html[data-theme="dark"] {
-        --boot-bg: #000000;
+        --boot-bg: #0f1311;
         --boot-label: #aeaeb2;
         --boot-tile-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 28px rgba(0, 0, 0, 0.6);
       }

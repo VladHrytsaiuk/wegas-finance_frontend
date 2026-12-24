@@ -111,7 +111,7 @@ export const useGeneralSettings = () => {
         const savePromise = updateSettings(updates);
 
         toast.promise(savePromise, {
-          loading: t("settings:settingsPage.toast_loading", "Збереження..."),
+          loading: t("settings:settingsPage.toast_loading", "Збереження…"),
           success: t(
             "settings:settingsPage.toast_success",
             "Налаштування збережено!",

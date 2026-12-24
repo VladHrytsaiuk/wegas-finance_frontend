@@ -13,7 +13,7 @@ import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import {
   Group,
   Row,
-  Meta,
+  Amount,
   Section,
 } from "../../../mobile/ui/Group";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
@@ -30,99 +30,25 @@ import {
   type GoalStats,
   type GoalStatusFilter,
 } from "./goals";
+import { useUrlState } from "../../../mobile/useUrlState";
+import { plural } from "../../../mobile/plural";
+import { Page, Body, ProgressBar, SortButton } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
+import { Chip, ChipRow } from "../../../mobile/ui/Chips";
 
 // Цілі: прогрес, дедлайн, пошук, фільтри й сортування старої сторінки.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
-
-const Chips = styled.div`
-  display: flex;
-  gap: 8px;
-  margin: 0 -16px;
-  padding: 0 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  flex-shrink: 0;
-  height: 32px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 16px;
-  font: inherit;
-  font-size: 15px;
-  white-space: nowrap;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
-`;
-
-const Progress = styled.span`
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin: 6px 0 4px;
-  border-radius: 3px;
-  background: var(--m-fill);
-  overflow: hidden;
-`;
-
-const ProgressFill = styled.span<{ $pct: number; $color: string }>`
-  display: block;
-  height: 100%;
-  width: ${(p) => p.$pct}%;
-  border-radius: 3px;
-  background: ${(p) => p.$color};
-`;
 
 const Sub = styled.span`
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  white-space: normal;
 `;
 
-const Badge = styled(Meta)<{ $tone: "accent" | "warning" | "muted" }>`
-  font-weight: 600;
-  color: ${(p) => (p.$tone === "accent" ? "var(--m-accent)" : p.$tone === "warning" ? "#c2410c" : "var(--m-label-2)")};
-`;
-
-const SortButton = styled.button.attrs({ type: "button" })`
-  padding: 0;
-  color: var(--m-accent);
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
+const Deadline = styled.span<{ $tone: "accent" | "warning" | "muted" }>`
+  margin-top: -4px;
+  color: ${(p) => (p.$tone === "accent" ? "var(--m-accent)" : p.$tone === "warning" ? "var(--m-warn)" : "inherit")};
 `;
 
 const STATUS_FILTERS: { value: GoalStatusFilter; label: string }[] = [
@@ -132,6 +58,9 @@ const STATUS_FILTERS: { value: GoalStatusFilter; label: string }[] = [
   { value: "paused", label: "На паузі" },
   { value: "failed", label: "Невдалі" },
 ];
+
+const STATUSES = STATUS_FILTERS.map((f) => f.value);
+const SORTS = GOAL_SORTS.map((s) => s.value);
 
 const tone = (goal: GoalWithDoneStatus, stats: GoalStats) =>
   stats.isCompleted
@@ -144,9 +73,9 @@ export default function MobileGoals() {
   const navigate = useNavigate();
   const { language } = useSettings();
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<GoalStatusFilter>("all");
-  const [currency, setCurrency] = useState("");
-  const [sort, setSort] = useState<GoalSort>("deadline-asc");
+  const [status, setStatus] = useUrlState<GoalStatusFilter>("status", "all", STATUSES);
+  const [currency, setCurrency] = useUrlState<string>("currency", "");
+  const [sort, setSort] = useUrlState<GoalSort>("sort", "deadline-asc", SORTS);
   const [sortOpen, setSortOpen] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -188,7 +117,7 @@ export default function MobileGoals() {
               onChange={setQuery}
               label="Пошук цілей"
             />
-            <Chips role="group" aria-label="Статус">
+            <ChipRow role="group" aria-label="Статус">
               {STATUS_FILTERS.map((f) => (
                 <Chip
                   key={f.value}
@@ -210,13 +139,13 @@ export default function MobileGoals() {
                     {cur}
                   </Chip>
                 ))}
-            </Chips>
+            </ChipRow>
           </>
         )}
 
         {visible.length > 0 && (
           <Section
-            caption={`Цілі · ${visible.length}`}
+            caption={`${visible.length} ${plural(visible.length, "ціль", "цілі", "цілей")}`}
             action={
               <SortButton onClick={() => setSortOpen(true)}>
                 {GOAL_SORTS.find((s) => s.value === sort)?.label}
@@ -235,41 +164,24 @@ export default function MobileGoals() {
                         logo={photo}
                         iconName={goal.icon}
                         color={goal.color}
-                        size={44}
+                        size={40}
                       />
                     }
                     title={goal.name}
                     subtitle={
                       <Sub>
-                        <Progress>
-                          <ProgressFill
-                            $pct={stats.percentage}
-                            $color={goal.color || "var(--m-accent)"}
-                          />
-                        </Progress>
-                        {formatMoney(
-                          goal.current_amount,
-                          goal.currency,
-                          language,
-                        )}{" "}
-                        з{" "}
-                        {formatMoney(
-                          goal.target_amount,
-                          goal.currency,
-                          language,
-                        )}
+                        <ProgressBar pct={stats.percentage} color={goal.color || undefined} />
+                        <span>
+                        {formatMoney(goal.current_amount, goal.currency, language, false)} з{" "}
+                        {formatMoney(goal.target_amount, goal.currency, language, false)}
+                        </span>
+                        <Deadline $tone={tone(goal, stats)}>{deadlineLabel(goal, stats)}</Deadline>
                       </Sub>
                     }
                     trailing={
-                      <>
-                        <Badge $tone={tone(goal, stats)}>
-                          {Math.round(stats.percentage)}%
-                        </Badge>
-                        <Meta>{deadlineLabel(goal, stats)}</Meta>
-                      </>
+                      <Amount>{Math.round(stats.percentage)}%</Amount>
                     }
                     chevron
-                    inset={72}
                   />
                 );
               })}
@@ -278,9 +190,8 @@ export default function MobileGoals() {
         )}
 
         {!isLoading && goals.length === 0 && (
-          <Empty>
+          <Empty action={{ label: "Створити ціль", onClick: () => setCreating(true) }}>
             Створіть першу фінансову ціль, щоб відслідковувати прогрес.
-            Натисніть «+».
           </Empty>
         )}
         {!isLoading && goals.length > 0 && visible.length === 0 && (

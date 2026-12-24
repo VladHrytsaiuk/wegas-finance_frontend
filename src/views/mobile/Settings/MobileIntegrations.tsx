@@ -1,16 +1,34 @@
 import { useState } from "react";
+import { format, isToday } from "date-fns";
+import { uk } from "date-fns/locale";
 import { HiOutlinePaperAirplane } from "react-icons/hi2";
 
 import { usePageTitle } from "../../../hooks/usePageTitle";
+import { plural } from "../../../mobile/plural";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Footnote } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Tile } from "../../../mobile/ui/Tile";
 import { MonobankSheet } from "./MonobankSheet";
 import { SettingsScreen } from "./SettingsScreen";
+import type { MonoConnection } from "../../../services/apiMonobank";
 import { useIntegrations } from "./useIntegrations";
 
 // Інтеграції: Monobank (автоімпорт операцій) і Telegram Receipts (чеки через бота).
+
+/** «Оновлено о 14:05, перевіряємо кожні 2 хвилини» або що заважає. */
+function monoNote({ last_sync, last_error, poll_minutes }: MonoConnection) {
+  if (last_error === "token") return "Monobank більше не приймає токен. Відкрийте «Налаштувати рахунки» й вставте новий: рахунки та операції залишаться.";
+  const every =
+    poll_minutes > 0
+      ? `Нові операції перевіряємо ${poll_minutes === 1 ? "щохвилини" : `кожні ${poll_minutes} ${plural(poll_minutes, "хвилину", "хвилини", "хвилин")}`}.`
+      : "";
+  if (last_error === "bank") return "Monobank зараз не відповідає. Спробуємо ще раз самі.";
+  if (last_error) return "Останнє оновлення не вдалося. Спробуємо ще раз самі.";
+  if (!last_sync) return every;
+  const at = new Date(last_sync);
+  return `Оновлено ${isToday(at) ? `о ${format(at, "HH:mm")}` : format(at, "d MMMM, HH:mm", { locale: uk })}. ${every}`;
+}
 
 export default function MobileIntegrations() {
   usePageTitle("Інтеграції");
@@ -19,7 +37,8 @@ export default function MobileIntegrations() {
   const [confirmMono, setConfirmMono] = useState(false);
   const [confirmTg, setConfirmTg] = useState(false);
 
-  const monoStatus = mono.syncing ? "Синхронізація…" : mono.checking ? "" : mono.connected ? "Підключено" : "Не підключено";
+  const needsToken = mono.connection?.last_error === "token";
+  const monoStatus = mono.syncing ? "Синхронізація…" : mono.checking ? "" : needsToken ? "Потрібен новий токен" : mono.connected ? "Підключено" : "Не підключено";
   const tgStatus = telegram.waitingStart ? "Очікуємо Start…" : telegram.loading ? "" : telegram.linked ? "Підключено" : "Не підключено";
   const bot = telegram.status?.bot_username;
 
@@ -35,7 +54,6 @@ export default function MobileIntegrations() {
             wrapSubtitle
             trailing={<Meta>{monoStatus}</Meta>}
             chevron={!mono.syncing}
-            inset={64}
           />
           {mono.connected && (
             <Row
@@ -47,10 +65,13 @@ export default function MobileIntegrations() {
           {mono.connected && (
             <Row
               onClick={mono.syncing ? undefined : () => setConfirmMono(true)}
-              title={<span style={{ color: "#ff3b30" }}>Відключити синхронізацію</span>}
+              title={<span style={{ color: "var(--m-danger)" }}>Відключити синхронізацію</span>}
             />
           )}
         </Group>
+        {mono.connection && !mono.syncing && (
+          <Footnote style={mono.connection.last_error ? { color: "var(--m-warn)" } : undefined}>{monoNote(mono.connection)}</Footnote>
+        )}
       </Section>
 
       <Section caption="Telegram Receipts">
@@ -67,7 +88,6 @@ export default function MobileIntegrations() {
             }
             wrapSubtitle
             trailing={<Meta>{tgStatus}</Meta>}
-            inset={64}
           />
           {telegram.linked ? (
             <Row
@@ -93,7 +113,7 @@ export default function MobileIntegrations() {
           {telegram.linked && (
             <Row
               onClick={telegram.busy ? undefined : () => setConfirmTg(true)}
-              title={<span style={{ color: "#ff3b30" }}>Відв&apos;язати Telegram</span>}
+              title={<span style={{ color: "var(--m-danger)" }}>Відв&apos;язати Telegram</span>}
             />
           )}
         </Group>

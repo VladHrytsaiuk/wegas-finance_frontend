@@ -1,116 +1,112 @@
-import styled from "styled-components";
-import { HiOutlineShieldCheck, HiCog6Tooth } from "react-icons/hi2";
-import { useAdminAuditLogs, useAdminSettings, useAdminSettingsMutations } from "../../hooks/Admin/useAdminUsers";
+import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
-const Page = styled.section`width:100%;max-width:1180px;margin:0 auto;`;
-const PageHeader = styled.header`
-  display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;
-  padding: .5rem 0 1.75rem;
-  h1{margin:0;color:var(--color-text-main);font-size:1.55rem;line-height:1.2}
-  p{margin:.5rem 0 0;color:var(--color-text-secondary);font-size:.92rem}
-`;
-const Eyebrow = styled.div`display:flex;align-items:center;gap:.45rem;margin-bottom:.55rem;color:var(--color-brand-700);font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;svg{width:16px;height:16px}`;
+import { useAudit } from "../../hooks/Admin/useAdminUsers";
+import { usePageTitle } from "../../hooks/usePageTitle";
+import { Empty } from "../../mobile/ui/Empty";
+import { Group, Meta, Row, Section } from "../../mobile/ui/Group";
+import { LargeTitle } from "../../mobile/ui/Screen";
+import { Segmented } from "../../mobile/ui/Segmented";
+import { Sheet, SheetTextButton } from "../../mobile/ui/Sheet";
+import type { AuditLog } from "../../services/apiAdminUsers";
+import { AdminScreen, Loading, LoadProblem, Pager, Panel } from "./AdminScreen";
+import { auditFields, auditMoment, auditTitle, byDay } from "./audit";
+import { AuditRow } from "./AuditRow";
 
-const Panel = styled.section`background:var(--color-bg-surface);border:1px solid var(--color-border);border-radius:16px;box-shadow:var(--shadow-sm);overflow:hidden;margin-bottom:2rem;`;
-const PanelHeader = styled.div`padding:1.2rem 1.5rem;border-bottom:1px solid var(--color-border);display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.1rem;svg{color:var(--color-text-tertiary)}`;
-const PanelBody = styled.div`padding:1.5rem;`;
+// Журнал: хто зареєструвався, увійшов чи не зміг увійти, що змінив адмін.
+// Дані сімей (операції, суми) сюди не потрапляють. Подробиці — по кліку.
 
-const SettingRow = styled.div`display:flex;align-items:center;justify-content:space-between;padding:1rem 0;border-bottom:1px solid var(--color-border);&:last-child{border-bottom:0;padding-bottom:0;}`;
-const SettingInfo = styled.div`
-  h4{margin:0 0 .25rem;font-size:.95rem;color:var(--color-text-main);}
-  p{margin:0;font-size:.8rem;color:var(--color-text-secondary);}
-`;
-
-const Empty = styled.div`min-height:200px;display:flex;align-items:center;justify-content:center;color:var(--color-text-secondary);`;
-
-const Table = styled.table`width:100%;border-collapse:collapse;text-align:left;font-size:.86rem;`;
-const Th = styled.th`padding:.7rem 1rem;border-bottom:1px solid var(--color-border);color:var(--color-text-secondary);font-weight:600;`;
-const Td = styled.td`padding:.8rem 1rem;border-bottom:1px solid var(--color-border);color:var(--color-text-main);vertical-align:top;`;
-const Tr = styled.tr`&:last-child ${Td}{border-bottom:0;}&:hover{background:var(--color-bg-page);}`;
-
-const ToggleBtn = styled.button<{ $active: boolean }>`
-  padding:.5rem 1rem;border-radius:8px;font-weight:600;font-size:.85rem;cursor:pointer;
-  border:1px solid ${p => p.$active ? "var(--color-danger-300)" : "var(--color-border)"};
-  background:${p => p.$active ? "var(--color-danger-100)" : "var(--color-bg-surface)"};
-  color:${p => p.$active ? "var(--color-danger-700)" : "var(--color-text-main)"};
-  &:hover{filter:brightness(.95)}
-`;
+const KINDS: { value: "all" | "accounts" | "admin"; label: string }[] = [
+  { value: "all", label: "Усе" },
+  { value: "accounts", label: "Акаунти" },
+  { value: "admin", label: "Адмін" },
+];
+const EMPTY = {
+  all: "Подій ще не було.",
+  accounts: "Тут зʼявляться реєстрації, входи й зміни складу сімей.",
+  admin: "Тут зʼявиться все, що змінять в адмін-панелі.",
+};
 
 export default function AdminAudit() {
-  const { data: logsData, isLoading: logsLoading, isError: logsError } = useAdminAuditLogs(50, 0);
-  const { data: settingsData, isLoading: settingsLoading, isError: settingsError } = useAdminSettings();
-  const { setMaintenanceMode } = useAdminSettingsMutations();
+  usePageTitle("Журнал");
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(0, (Number.parseInt(params.get("page") ?? "", 10) || 1) - 1);
+  const kind = KINDS.find((k) => k.value === params.get("kind"))?.value ?? "all";
+  const { data, isLoading, isError, refetch } = useAudit(page, kind === "all" ? "" : kind);
+  // Інший фільтр — інший список, тож сторінка починається спочатку.
+  const go = (nextKind: typeof kind, nextPage = 0) =>
+    setParams(
+      { ...(nextKind !== "all" && { kind: nextKind }), ...(nextPage > 0 && { page: String(nextPage + 1) }) },
+      { replace: true },
+    );
+  const [opened, setOpened] = useState<AuditLog | null>(null);
 
-  const isMaintenanceMode = settingsData?.["maintenance_mode"] === "true";
+  if (isError && !data) return <LoadProblem onRetry={refetch} />;
 
   return (
-    <Page>
-      <PageHeader>
-        <div>
-          <Eyebrow><HiOutlineShieldCheck /> Platform admin</Eyebrow>
-          <h1>Аудит та налаштування</h1>
-          <p>Системний лог дій адміністраторів та глобальні перемикачі.</p>
-        </div>
-      </PageHeader>
-      
+    <AdminScreen>
       <Panel>
-        <PanelHeader><HiCog6Tooth /> Глобальні налаштування</PanelHeader>
-        <PanelBody>
-          {settingsLoading ? <p>Завантаження...</p> : settingsError ? <p style={{ color: "var(--color-danger-600)" }}>Помилка завантаження налаштувань.</p> : (
-            <SettingRow>
-              <SettingInfo>
-                <h4>Режим обслуговування (Maintenance Mode)</h4>
-                <p>Якщо увімкнено, всі користувачі крім Platform Admins будуть бачити сторінку технічних робіт.</p>
-              </SettingInfo>
-              <ToggleBtn 
-                $active={isMaintenanceMode} 
-                disabled={setMaintenanceMode.isPending}
-                style={{ opacity: setMaintenanceMode.isPending ? 0.6 : 1 }}
-                onClick={() => {
-                  if (confirm(isMaintenanceMode ? 'Вимкнути maintenance mode?' : 'Увімкнути maintenance mode? Всі звичайні користувачі не зможуть користуватись додатком!')) {
-                    setMaintenanceMode.mutate(!isMaintenanceMode);
-                  }
-                }}
-              >
-                {isMaintenanceMode ? "Вимкнути" : "Увімкнути"}
-              </ToggleBtn>
-            </SettingRow>
-          )}
-        </PanelBody>
+        <LargeTitle title="Журнал" subtitle="Акаунти й дії адміна, найновіше зверху" />
+        <Segmented label="Які події" options={KINDS} value={kind} onChange={(next) => go(next)} />
+        {isLoading || !data ? (
+          <Loading />
+        ) : data.logs.length === 0 ? (
+          <Empty>{data.total > 0 ? "На цій сторінці записів немає." : EMPTY[kind]}</Empty>
+        ) : (
+          byDay(data.logs).map((day) => (
+            <Section key={day.title} title={day.title}>
+              <Group>
+                {day.logs.map((log) => (
+                  <AuditRow key={log.id} log={log} onClick={() => setOpened(log)} />
+                ))}
+              </Group>
+            </Section>
+          ))
+        )}
+        {data && <Pager page={page} total={data.total} onPage={(next) => go(kind, next)} />}
       </Panel>
+      {opened && <AuditSheet log={opened} onClose={() => setOpened(null)} />}
+    </AdminScreen>
+  );
+}
 
-      <Panel>
-        <PanelHeader><HiOutlineShieldCheck /> Журнал аудиту (Audit Log)</PanelHeader>
-        {logsError && <p style={{ padding: '1.5rem', color: 'var(--color-danger-600)', background: 'var(--color-danger-100)', textAlign: 'center', margin: '1rem', borderRadius: '8px' }}>Помилка при завантаженні журналів.</p>}
-        {logsLoading ? <Empty>Завантаження...</Empty> : logsData?.logs?.length ? (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Час</Th>
-                <Th>Адмін</Th>
-                <Th>Дія</Th>
-                <Th>Об'єкт</Th>
-                <Th>Деталі</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {logsData.logs.map(log => (
-                <Tr key={log.id}>
-                  <Td style={{ whiteSpace: 'nowrap' }}>{new Date(log.created_at).toLocaleString()}</Td>
-                  <Td>{log.admin?.email}</Td>
-                  <Td style={{ fontWeight: 600 }}>{log.action}</Td>
-                  <Td>{log.entity_type} <span style={{ color: 'var(--color-text-tertiary)', fontSize: '.75rem' }}>{log.entity_id}</span></Td>
-                  <Td>
-                    <pre style={{ margin: 0, fontSize: '.75rem', color: 'var(--color-text-secondary)', maxWidth: '300px', overflowX: 'auto' }}>
-                      {log.changes}
-                    </pre>
-                  </Td>
-                </Tr>
-              ))}
-            </tbody>
-          </Table>
-        ) : <Empty>Логів поки немає.</Empty>}
-      </Panel>
-    </Page>
+function AuditSheet({ log, onClose }: { log: AuditLog; onClose: () => void }) {
+  const [open, setOpen] = useState(true);
+  const close = () => {
+    setOpen(false);
+    window.setTimeout(onClose, 200);
+  };
+  const facts = [
+    { label: log.entity_type === "user" ? "Людина" : "Обʼєкт", value: log.entity_name },
+    // Коли людина зробила це сама, двічі її не називаємо.
+    { label: "Хто змінив", value: log.entity_id === log.admin_id ? "" : log.admin?.email },
+    { label: "Коли", value: auditMoment(log.created_at) },
+    { label: "IP-адреса", value: log.ip_address },
+  ].filter((fact) => fact.value);
+  const fields = auditFields(log);
+  const rows = (list: { label: string; value: string }[]) =>
+    list.map((fact) => <Row key={fact.label} title={fact.label} trailing={<Meta>{fact.value}</Meta>} />);
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => !next && close()}
+      title="Запис журналу"
+      hideCancel
+      trailing={
+        <SheetTextButton type="button" $bold onClick={close}>
+          Готово
+        </SheetTextButton>
+      }
+    >
+      <Section title={auditTitle(log)}>
+        <Group>{rows(facts)}</Group>
+      </Section>
+      {fields.length > 0 && (
+        <Section title="Подробиці">
+          <Group>{rows(fields)}</Group>
+        </Section>
+      )}
+    </Sheet>
   );
 }

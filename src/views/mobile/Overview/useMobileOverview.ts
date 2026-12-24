@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { startOfMonth, endOfDay, endOfMonth, subMonths, min } from "date-fns";
 
 import { useSettings } from "../../../context/SettingsContext";
+import { useBudgets } from "../../../hooks/Budgets/useBudgets";
+import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { statsService } from "../../../services/apiStats";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
@@ -12,6 +14,7 @@ import { getShoppingListsApi } from "../../../services/apiShopping";
 import { getGoalsApi } from "../../../services/apiGoals";
 import { getUsersApi } from "../../../services/apiUsers";
 import { getMeters } from "../../../services/apiUtility";
+import { plural } from "../../../mobile/plural";
 import { formatMoney, sortTransactions } from "../../../utils/helpers";
 import { collapseTransfers } from "../../../mobile/transfers";
 import type { Account, Category } from "../../../types";
@@ -27,16 +30,9 @@ export interface AttentionItem {
   icon: "inbox" | "owed" | "utility" | "debt";
 }
 
-const plural = (n: number, one: string, few: string, many: string) => {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-  return many;
-};
-
-export function useMobileOverview() {
+export function useMobileOverview(recentLimit = 5) {
   const { currency, language } = useSettings();
+  const { owner, isMine } = useMoneyScope();
   // У підсумках копійки лише заважають.
   const money = (amount: number, cur = currency) => formatMoney(amount, cur, language, false);
 
@@ -53,24 +49,27 @@ export function useMobileOverview() {
   }, []);
 
   const balanceQuery = useQuery({
-    queryKey: ["stats", "balance", [], currency],
-    queryFn: () => statsService.getDashboard({ from: 0, to: 0, accountIds: [], currency }),
+    queryKey: ["stats", "balance", owner ?? "", currency],
+    queryFn: () => statsService.getDashboard({ from: 0, to: 0, accountIds: [], currency, owner }),
   });
   const monthQuery = useQuery({
-    queryKey: ["stats", "month", monthFrom, currency],
+    queryKey: ["stats", "month", monthFrom, owner ?? "", currency],
     queryFn: () =>
-      statsService.getDashboard({ from: monthFrom, to: monthTo, accountIds: [], currency }),
+      statsService.getDashboard({ from: monthFrom, to: monthTo, accountIds: [], currency, owner }),
   });
   const prevMonthQuery = useQuery({
-    queryKey: ["stats", "month", prevFrom, currency],
+    queryKey: ["stats", "month", prevFrom, owner ?? "", currency],
     queryFn: () =>
-      statsService.getDashboard({ from: prevFrom, to: prevTo, accountIds: [], currency }),
+      statsService.getDashboard({ from: prevFrom, to: prevTo, accountIds: [], currency, owner }),
   });
   const recentQuery = useQuery({
-    queryKey: ["stats", "recent", "overview"],
-    queryFn: () => statsService.getRecent([], {}),
+    queryKey: ["stats", "recent", "overview", owner ?? ""],
+    queryFn: () => statsService.getRecent([], { owner }),
   });
-  const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
+  const { data: accounts = [], isSuccess: accountsLoaded } = useQuery({
+    queryKey: ["accounts"],
+    queryFn: getAccountsApi,
+  });
   const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: getCategoriesApi });
   const { data: counterparties = [] } = useQuery({
     queryKey: ["counterparties"],
@@ -81,6 +80,7 @@ export function useMobileOverview() {
     queryFn: getInboxPendingCountApi,
     staleTime: 30 * 1000,
   });
+  const { budgets } = useBudgets();
   const { data: shoppingLists = [] } = useQuery({
     queryKey: ["shopping-lists"],
     queryFn: getShoppingListsApi,
@@ -94,8 +94,8 @@ export function useMobileOverview() {
       collapseTransfers(
         sortTransactions((recentQuery.data ?? []) as TransactionListItem[]),
         accounts as unknown as Account[],
-      ).slice(0, 3),
-    [recentQuery.data, accounts],
+      ).slice(0, recentLimit),
+    [recentQuery.data, accounts, recentLimit],
   );
 
   // «Потребує уваги»: чеки, борги нам, комуналка, наші борги.
@@ -174,6 +174,7 @@ export function useMobileOverview() {
     const first = withLeft[0];
     if (!first) return null;
     return {
+      id: first.list.id,
       title: first.list.title,
       preview: first.left.slice(0, 3).map((i) => i.name).join(" · "),
       left: first.left.length,
@@ -182,8 +183,9 @@ export function useMobileOverview() {
 
   const goal = useMemo(() => {
     const active = goals
-      .filter((g) => g.status === "active" && g.target_amount > 0)
-      .map((g) => ({ g, pct: Math.min(100, Math.round((g.current_amount / g.target_amount) * 100)) }))
+      // Досягнуті не показуємо: на огляді потрібна ціль, на яку ще збираєте.
+      .filter((g) => g.status === "active" && g.target_amount > 0 && g.current_amount < g.target_amount)
+      .map((g) => ({ g, pct: Math.min(99, Math.floor((g.current_amount / g.target_amount) * 100)) }))
       .sort((a, b) => b.pct - a.pct);
     const first = active[0];
     if (!first) return null;
@@ -196,19 +198,26 @@ export function useMobileOverview() {
   }, [goals, language]);
 
   return {
-    isLoading: balanceQuery.isLoading,
-    accountsCount: accounts.length,
-    balance: balanceQuery.data?.total_balance ?? 0,
+    // undefined, доки не завантажилось: «0 ₴» виглядало б як порожні рахунки.
+    balance: balanceQuery.data?.total_balance,
+    monthReady: !!monthQuery.data,
+    prevMonthEnd: prevTo,
     monthExpense: monthQuery.data?.total_expense ?? 0,
     monthIncome: monthQuery.data?.total_income ?? 0,
     prevMonthExpense: prevMonthQuery.data?.total_expense ?? 0,
     recent,
+    /** Ще жодного рахунку: замість нулів показуємо, з чого почати. */
+    isNew: accountsLoaded && !accounts.some((a) => !a.is_group && !a.is_archived),
+    noOperations: recentQuery.isSuccess && recent.length === 0,
     accounts: accounts as unknown as Account[],
     categories: categories as Category[],
     attention,
+    budgets,
     shopping,
     goal,
     members,
+    owner,
+    isMine,
     currency,
     language,
   };

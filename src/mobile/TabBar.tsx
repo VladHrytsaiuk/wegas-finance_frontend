@@ -11,7 +11,7 @@ import {
 } from "react-icons/hi2";
 
 import { AddSheet } from "../views/mobile/AddSheet/AddSheet";
-import { ReceiptImportModal } from "../components/inbox/ReceiptImportModal";
+import { ReceiptImportSheet } from "../views/mobile/Inbox/ReceiptImportSheet";
 import { getInboxPendingCountApi } from "../services/apiInbox";
 
 // Розділи, які відкриваються з «Ще»: на них підсвічуємо вкладку «Ще».
@@ -37,12 +37,10 @@ const Bar = styled.nav`
   display: flex;
   align-items: flex-start;
   height: calc(var(--m-tabbar-h) + env(safe-area-inset-bottom));
-  padding: 4px 8px env(safe-area-inset-bottom);
+  padding: 5px 6px env(safe-area-inset-bottom);
   box-sizing: border-box;
   background: var(--m-tabbar-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border-top: 0.5px solid var(--m-tabbar-border);
+  border-top: 1px solid var(--m-tabbar-border);
   font-family: var(--m-font);
 `;
 
@@ -53,11 +51,11 @@ const Tab = styled(NavLink)<{ $forceActive?: boolean }>`
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-height: 44px;
-  padding-top: 2px;
+  min-height: 48px;
+  padding-top: 3px;
+  border-radius: 10px;
   color: ${(p) => (p.$forceActive ? "var(--m-accent)" : "var(--m-label-2)")};
   text-decoration: none;
-  -webkit-tap-highlight-color: transparent;
 
   &.active {
     color: var(--m-accent);
@@ -70,8 +68,9 @@ const Tab = styled(NavLink)<{ $forceActive?: boolean }>`
 `;
 
 const TabLabel = styled.span`
-  font-size: 10px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
 `;
 
 const Badge = styled.span`
@@ -83,7 +82,7 @@ const Badge = styled.span`
   padding: 0 5px;
   box-sizing: border-box;
   border-radius: 9px;
-  background: #ff3b30;
+  background: #c4281c;
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;
@@ -98,21 +97,19 @@ const PlusSlot = styled.div`
 `;
 
 const PlusButton = styled.button`
-  width: 46px;
+  width: 52px;
   height: 46px;
   border: none;
-  border-radius: 23px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   color: var(--m-on-accent);
   background: var(--m-accent);
-  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.3);
-  -webkit-tap-highlight-color: transparent;
 
   &:active {
-    transform: scale(0.94);
+    opacity: 0.8;
   }
 
   & svg {
@@ -137,7 +134,7 @@ export function TabBar() {
 
   return (
     <>
-      <Bar aria-label="Основне меню">
+      <Bar aria-label="Основне меню" data-m-tabbar="">
         <Tab to="/dashboard">
           <HiOutlineHome aria-hidden="true" />
           <TabLabel>Огляд</TabLabel>
@@ -172,7 +169,7 @@ export function TabBar() {
         onOpenReceiptImport={() => setIsReceiptImportOpen(true)}
       />
       {isReceiptImportOpen && (
-        <ReceiptImportModal onClose={() => setIsReceiptImportOpen(false)} />
+        <ReceiptImportSheet open onOpenChange={setIsReceiptImportOpen} />
       )}
     </>
   );

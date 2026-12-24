@@ -26,65 +26,54 @@ import {
   positiveBalances,
   type DebtGroup,
 } from "./debts";
+import { useUrlState } from "../../../mobile/useUrlState";
+import { Page, Body, SortButton } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
+import { Chip, ChipRow } from "../../../mobile/ui/Chips";
 
 // Борги: хто винен мені, кому винен я, закриті. Усе, що вміла стара сторінка
 // боргів, крім перемикача «сітка/таблиця» — це вигляд для ПК.
 
 type Filter = "all" | DebtGroup;
+const FILTERS: readonly Filter[] = ["all", "debtor", "creditor", "settled"];
 
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
+const Summary = styled.dl`
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
-
-const Chips = styled.div`
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  height: 32px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 16px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
-`;
-
-const SortButton = styled.button`
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  color: var(--m-accent);
-  cursor: pointer;
-`;
-
-const Empty = styled.p`
+  gap: 10px;
   margin: 0;
-  padding: 24px 16px;
+  padding: 16px;
   border-radius: var(--m-radius-group);
   background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
+
+  & > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  dt {
+    font-size: 15px;
+    color: var(--m-label-2);
+  }
+
+  & > div:last-child {
+    padding-top: 10px;
+    border-top: 1px solid var(--m-separator);
+  }
+`;
+
+const SumLines = styled.dd<{ $tone?: "income" }>`
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: ${(p) => (p.$tone === "income" ? "var(--m-accent)" : "inherit")};
 `;
 
 const Lines = styled.span`
@@ -97,8 +86,8 @@ export default function MobileDebts() {
   const navigate = useNavigate();
   const { language } = useSettings();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
-  const [currency, setCurrency] = useState("");
+  const [filter, setFilter] = useUrlState<Filter>("filter", "all", FILTERS);
+  const [currency, setCurrency] = useUrlState<string>("currency", "");
   const [desc, setDesc] = useState(false);
   const [adding, setAdding] = useState(false);
 
@@ -107,7 +96,7 @@ export default function MobileDebts() {
     queryFn: getCounterpartiesApi,
   });
   const { data: cpCategories = [] } = useQuery({
-    queryKey: ["cp-categories-for-select"],
+    queryKey: ["counterparty-categories"],
     queryFn: getCpCategoriesApi,
     staleTime: 5 * 60 * 1000,
   });
@@ -134,12 +123,20 @@ export default function MobileDebts() {
 
   const money = (minor: number, cur: string) =>
     formatMoney(minor, cur, language);
-  const sums = (record: Record<string, number>, sign = "") =>
-    Object.keys(record).length
-      ? Object.entries(record)
-          .map(([cur, value]) => `${sign}${money(Math.abs(value), cur)}`)
-          .join(" · ")
-      : money(0, currency || "UAH");
+  // Копійки в підсумку показуємо, лише коли вони є.
+  const whole = (minor: number, cur: string) =>
+    formatMoney(minor, cur, language, minor % 100 !== 0);
+  // Кожна валюта — окремим рядком: суми різних валют не змішуємо.
+  const sumLines = (record: Record<string, number>, signed = false) => {
+    const entries = Object.entries(record).filter(([, value]) => value !== 0);
+    if (!entries.length) return <span>{whole(0, currency || "UAH")}</span>;
+    return entries.map(([cur, value]) => (
+      <span key={cur}>
+        {signed ? (value > 0 ? "+" : "−") : ""}
+        {whole(Math.abs(value), cur)}
+      </span>
+    ));
+  };
   const categoryOf = (cp: Counterparty) =>
     cpCategories.find((c) => c.id === cp.category_id);
   const onlyCurrency = (list: Counterparty["balances"]) =>
@@ -160,13 +157,6 @@ export default function MobileDebts() {
           <CounterpartyTile cp={cp} category={categoryOf(cp)} size={36} />
         }
         title={cp.name}
-        subtitle={
-          group === "debtor"
-            ? "Мені винні"
-            : group === "creditor"
-              ? "Я винен"
-              : "Розрахувались"
-        }
         trailing={
           balances.length ? (
             <Lines>
@@ -180,7 +170,7 @@ export default function MobileDebts() {
               ))}
             </Lines>
           ) : (
-            <Meta>{money(0, cp.balances?.[0]?.currency || "UAH")}</Meta>
+            <Meta>Розрахувались</Meta>
           )
         }
         chevron
@@ -219,32 +209,20 @@ export default function MobileDebts() {
         <LargeTitle title="Борги" />
 
         {hasAny && (
-          <Group>
-            <Row
-              title="Мені винні"
-              trailing={<Amount $tone="income">{sums(totals.owedToMe)}</Amount>}
-            />
-            <Row
-              title="Я винен"
-              trailing={<Amount>{sums(totals.iOwe)}</Amount>}
-            />
-            <Row
-              title="Баланс"
-              trailing={
-                <Amount>
-                  {Object.keys(totals.net).length
-                    ? Object.entries(totals.net)
-                        .filter(([, v]) => v !== 0)
-                        .map(
-                          ([cur, v]) =>
-                            `${v > 0 ? "+" : "−"}${money(Math.abs(v), cur)}`,
-                        )
-                        .join(" · ") || money(0, currency || "UAH")
-                    : money(0, currency || "UAH")}
-                </Amount>
-              }
-            />
-          </Group>
+          <Summary>
+            <div>
+              <dt>Мені винні</dt>
+              <SumLines $tone="income">{sumLines(totals.owedToMe)}</SumLines>
+            </div>
+            <div>
+              <dt>Я винен</dt>
+              <SumLines>{sumLines(totals.iOwe)}</SumLines>
+            </div>
+            <div>
+              <dt>Баланс</dt>
+              <SumLines>{sumLines(totals.net, true)}</SumLines>
+            </div>
+          </Summary>
         )}
 
         {hasAny && (
@@ -266,7 +244,7 @@ export default function MobileDebts() {
               ]}
             />
             {currencies.length > 1 && (
-              <Chips role="group" aria-label="Валюта">
+              <ChipRow role="group" aria-label="Валюта">
                 <Chip
                   type="button"
                   $active={!currency}
@@ -284,7 +262,7 @@ export default function MobileDebts() {
                     {cur}
                   </Chip>
                 ))}
-              </Chips>
+              </ChipRow>
             )}
           </>
         )}
@@ -296,7 +274,7 @@ export default function MobileDebts() {
             action={
               index === 0 ? (
                 <SortButton type="button" onClick={() => setDesc((d) => !d)}>
-                  {desc ? "Я → А" : "А → Я"}
+                  {desc ? "Я–А" : "А–Я"}
                 </SortButton>
               ) : undefined
             }
@@ -306,9 +284,8 @@ export default function MobileDebts() {
         ))}
 
         {!isLoading && !hasAny && (
-          <Empty>
-            Боргів поки немає. Натисніть «+», щоб записати, кому позичили або в
-            кого взяли.
+          <Empty action={{ label: "Записати борг", onClick: () => setAdding(true) }}>
+            Боргів поки немає. Тут буде видно, кому ви позичили й у кого взяли.
           </Empty>
         )}
         {!isLoading && hasAny && shown.length === 0 && (

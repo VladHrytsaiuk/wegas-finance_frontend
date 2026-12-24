@@ -1,28 +1,11 @@
-import styled from "styled-components";
 import { HiCheck } from "react-icons/hi2";
 
+import { RowInput } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { PERIODS, type CustomRange, type PeriodKey } from "./statistics";
 
 // Вибір періоду: готові варіанти й свій діапазон двома датами.
-
-const DateField = styled.input`
-  /* без явної ширини поле дати в Safari розпирає всю панель */
-  width: 6.6em;
-  min-width: 0;
-  border: none;
-  background: none;
-  outline: none;
-  font: inherit;
-  font-size: 17px;
-  color: var(--m-label);
-  text-align: right;
-
-  &::-webkit-date-and-time-value {
-    text-align: right;
-  }
-`;
 
 const Check = () => <HiCheck size={20} color="var(--m-accent)" aria-label="Обрано" />;
 
@@ -73,7 +56,7 @@ export function PeriodSheet({ open, onOpenChange, period, custom, onPeriod, onCu
             <Row
               title="Від"
               trailing={
-                <DateField
+                <RowInput
                   type="date"
                   aria-label="Початок періоду"
                   value={custom.from}
@@ -85,7 +68,7 @@ export function PeriodSheet({ open, onOpenChange, period, custom, onPeriod, onCu
             <Row
               title="До"
               trailing={
-                <DateField
+                <RowInput
                   type="date"
                   aria-label="Кінець періоду"
                   value={custom.to}

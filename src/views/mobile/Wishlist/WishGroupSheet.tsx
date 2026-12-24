@@ -24,11 +24,11 @@ const Field = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 

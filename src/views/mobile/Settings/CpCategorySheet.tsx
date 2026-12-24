@@ -71,7 +71,6 @@ export function CpCategorySheet({ open, onOpenChange, category, defaultType }: C
             leading={<Tile iconName={icon} color={color} size={30} />}
             title="Вигляд"
             trailing={<Meta>Колір, іконка</Meta>}
-            inset={58}
             chevron
           />
         </Group>
@@ -80,7 +79,7 @@ export function CpCategorySheet({ open, onOpenChange, category, defaultType }: C
       {editing && (
         <Section>
           <Group>
-            <Row onClick={() => setConfirmDelete(true)} title={<span style={{ color: "#ff3b30" }}>Видалити категорію</span>} />
+            <Row onClick={() => setConfirmDelete(true)} title={<span style={{ color: "var(--m-danger)" }}>Видалити категорію</span>} />
           </Group>
           <Footnote>Контрагенти з цієї категорії залишаться, але без категорії.</Footnote>
         </Section>

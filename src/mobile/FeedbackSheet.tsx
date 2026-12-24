@@ -26,13 +26,13 @@ const TextArea = styled.textarea`
   outline: none;
   resize: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   line-height: 1.35;
   color: var(--m-label);
   box-sizing: border-box;
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
@@ -44,11 +44,11 @@ const Field = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
@@ -239,7 +239,7 @@ export function FeedbackSheet({ open, onOpenChange }: FeedbackSheetProps) {
                   <img src={url} alt="" />
                   <button
                     type="button"
-                    aria-label="×"
+                    aria-label={`Прибрати знімок ${index + 1}`}
                     onClick={() =>
                       setImages((prev) => prev.filter((_, i) => i !== index))
                     }
@@ -255,7 +255,6 @@ export function FeedbackSheet({ open, onOpenChange }: FeedbackSheetProps) {
               onClick={() => fileInput.current?.click()}
               leading={<HiOutlinePhoto size={22} color="var(--m-accent)" />}
               title={`${t("common:feedback_modal.add_screenshot")}${images.length ? ` · ${images.length}/${MAX_IMAGES}` : ""}`}
-              inset={50}
             />
             <Row
               title={

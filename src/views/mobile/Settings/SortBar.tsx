@@ -3,14 +3,15 @@ import styled from "styled-components";
 
 import { CATALOG_SORTS, type CatalogSort } from "./catalog";
 
-// Сортування довідників: завжди одним рядком під пошуком, справа.
+// Сортування довідників: справа від заголовка списку.
 
 const Bar = styled.button.attrs({ type: "button" })`
   align-self: flex-end;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin: -12px 4px -8px 0;
+  min-height: 44px;
+  margin: -12px 0;
   padding: 0;
   border: none;
   background: none;

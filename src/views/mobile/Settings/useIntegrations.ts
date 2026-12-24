@@ -21,14 +21,16 @@ export function useIntegrations() {
     queryKey: ["monobank-connected"],
     queryFn: async () => {
       try {
-        await monobankApi.getSettings();
-        return true;
+        const { connection } = await monobankApi.getSettings();
+        return { connected: true, connection };
       } catch (error) {
         // 404 — ще не підключено; інша помилка — вважаємо підключеним (як у старій сторінці)
-        return !(axios.isAxiosError(error) && error.response?.status === 404);
+        return { connected: !(axios.isAxiosError(error) && error.response?.status === 404), connection: undefined };
       }
     },
     retry: false,
+    // Сервер питає банк сам: час останнього оновлення має рухатись і на відкритому екрані.
+    refetchInterval: 60_000,
   });
 
   // Після завершення синхронізації статус міг змінитись
@@ -46,7 +48,7 @@ export function useIntegrations() {
     mutationFn: monobankApi.disconnect,
     onSuccess: () => {
       toast.success("Monobank відключено");
-      queryClient.setQueryData(["monobank-connected"], false);
+      queryClient.setQueryData(["monobank-connected"], { connected: false });
     },
     onError: () => toast.error("Не вдалося відключити"),
   });
@@ -145,7 +147,8 @@ export function useIntegrations() {
 
   return {
     mono: {
-      connected: mono.data ?? false,
+      connected: mono.data?.connected ?? false,
+      connection: mono.data?.connection,
       checking: mono.isLoading,
       syncing,
       forceSyncing,

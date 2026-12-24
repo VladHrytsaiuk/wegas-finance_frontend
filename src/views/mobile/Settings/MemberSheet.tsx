@@ -125,7 +125,7 @@ export function MemberSheet({ open, onOpenChange, member, isSelf }: MemberSheetP
           <Group>
             <Row
               onClick={() => setConfirmRemove(true)}
-              title={<span style={{ color: "#ff3b30" }}>Вилучити з родини</span>}
+              title={<span style={{ color: "var(--m-danger)" }}>Вилучити з родини</span>}
               trailing={remove.isPending ? <Meta>…</Meta> : undefined}
             />
           </Group>

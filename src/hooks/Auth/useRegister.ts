@@ -11,7 +11,12 @@ interface RegisterErrorResponse {
   error?: string;
 }
 
-export const useRegister = () => {
+interface UseRegisterOptions {
+  /** Що робити після реєстрації замість переходу на вхід (мобільний екран входить одразу). */
+  onRegistered?: (credentials: { email: string; password: string }) => void;
+}
+
+export const useRegister = ({ onRegistered }: UseRegisterOptions = {}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -23,6 +28,10 @@ export const useRegister = () => {
   const { mutate, isPending } = useMutation({
     mutationFn: registerApi,
     onSuccess: () => {
+      if (onRegistered) {
+        onRegistered({ email, password });
+        return;
+      }
       toast.success(t("auth:auth.register_alert_success"));
       navigate("/login");
     },

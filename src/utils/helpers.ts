@@ -37,14 +37,17 @@ export const formatMoney = (
     style: "decimal",
     minimumFractionDigits: showDecimals ? 2 : 0,
     maximumFractionDigits: showDecimals ? 2 : 0,
-  }).format(value);
+  })
+    .format(value)
+    .replace("-", "\u2212"); // справжній мінус, а не дефіс
 
   // 2. Беремо красивий символ, або залишаємо код
   const symbol =
     CURRENCY_SYMBOLS[currency.toUpperCase()] || currency.toUpperCase();
 
   // 3. Збираємо докупи: 1 499 ₴ або 1 499,00 ₴
-  return `${formattedNumber} ${symbol}`;
+  // Нерозривний пробіл: символ валюти не відривається від суми на новий рядок.
+  return `${formattedNumber}\u00a0${symbol}`;
 };
 
 // 🔥 ОНОВЛЕНА ФУНКЦІЯ ГРУПУВАННЯ + СОРТУВАННЯ ВСЕРЕДИНІ
@@ -87,7 +90,7 @@ export const groupTransactionsByDate = (
 
       // Дефолтне сортування (date-desc) - хронологічне (новіші зверху)
       // Порівнюємо точний час (date)
-      return b.date - a.date;
+      return new Date(b.date).getTime() - new Date(a.date).getTime();
     });
   });
 

@@ -5,6 +5,7 @@ import styled from "styled-components";
 import { PRESET_COLORS } from "../../hooks/ui/useColorIconPicker";
 import { ICON_MAP, PICKER_ICON_NAMES } from "../../utils/IconConstants";
 import { Section } from "./Group";
+import { useRoving } from "./keyboard";
 import { SearchField } from "./SearchField";
 import { Sheet, SheetTextButton } from "./Sheet";
 
@@ -34,8 +35,9 @@ interface ColorSwatchesProps {
 
 /** Набір кольорів (ті самі, що й у старому ColorIconPicker). */
 export function ColorSwatches({ color, onChange }: ColorSwatchesProps) {
+  const roving = useRoving<HTMLDivElement>();
   return (
-    <Colors role="group" aria-label="Колір">
+    <Colors {...roving} role="group" aria-label="Колір">
       {PRESET_COLORS.map((c) => (
         <Swatch
           key={c}
@@ -98,6 +100,7 @@ export function AppearancePicker({
   const icons = PICKER_ICON_NAMES.filter(
     (name) => !q || iconLabel(name).includes(q),
   );
+  const roving = useRoving<HTMLDivElement>();
   const accent = /^#[\da-f]{6}$/i.test(color) ? color : "#64748b";
 
   return (
@@ -129,7 +132,7 @@ export function AppearancePicker({
           placeholder="Пошук іконки"
           label="Пошук іконки"
         />
-        <Icons role="group" aria-label="Іконка">
+        <Icons {...roving} role="group" aria-label="Іконка">
           {icons.map((name) => {
             const Icon = ICON_MAP[name];
             if (!Icon) return null;
@@ -137,6 +140,7 @@ export function AppearancePicker({
               <IconCell
                 key={name}
                 type="button"
+                data-option=""
                 $active={name === icon}
                 $color={accent}
                 aria-label={iconLabel(name)}

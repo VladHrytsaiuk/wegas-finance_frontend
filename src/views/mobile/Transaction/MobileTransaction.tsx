@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+
+import { closeTransaction } from "../../../desktop/openTransaction";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { uk } from "date-fns/locale";
@@ -11,6 +13,7 @@ import {
   HiExclamationTriangle,
   HiOutlineArrowTopRightOnSquare,
   HiOutlineCamera,
+  HiOutlineUser,
   HiPlus,
 } from "react-icons/hi2";
 
@@ -37,6 +40,7 @@ import { safeExternalUrl } from "../../../utils/safeUrl";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { isDiscountItem } from "../../../components/transactions/form/itemUtils";
 import { AccountTile } from "../../../mobile/accountTile";
+import { plural } from "../../../mobile/plural";
 import { categoryLabel } from "../../../mobile/categoryLabel";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
@@ -48,6 +52,7 @@ import {
 import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
+import { Page, Body, DestructiveButton, DetailHero, Note } from "../../../mobile/ui/Page";
 
 // Операція в стилі iOS: шапка із сумою, фото, деталі, товари, чек.
 // Усе, що вміла стара сторінка (TransactionPage + TransactionDetails), — тут.
@@ -66,54 +71,6 @@ const TYPE_LABEL: Record<string, string> = {
 const INCOMING = new Set(["income", "transfer_in", "loan_repay", "debt_take"]);
 const DEBT = new Set(["loan_give", "loan_repay", "debt_take", "debt_repay"]);
 
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
-
-const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-`;
-
-const HeroTitle = styled.h2`
-  margin: 6px 0 0;
-  font-size: 17px;
-  font-weight: 600;
-`;
-
-const HeroAmount = styled.p<{ $tone: "income" | "default" | "muted" }>`
-  margin: 0;
-  font-size: 40px;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: ${(p) => (p.$tone === "income" ? "var(--m-accent)" : p.$tone === "muted" ? "var(--m-label-2)" : "var(--m-label)")};
-  text-decoration: ${(p) => (p.$tone === "muted" ? "line-through" : "none")};
-`;
-
-const HeroMeta = styled.p`
-  margin: 0;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
-
 const Exchange = styled.div`
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -122,11 +79,14 @@ const Exchange = styled.div`
   padding: 14px 16px;
   border-radius: var(--m-radius-group);
   background: var(--m-surface);
-  text-align: center;
+
+  & > div:last-child {
+    text-align: right;
+  }
 
   small {
     display: block;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--m-label-2);
   }
 
@@ -137,17 +97,16 @@ const Exchange = styled.div`
 `;
 
 const Rate = styled.p`
-  margin: -16px 0 0;
-  text-align: center;
-  font-size: 13px;
+  margin: -20px 0 0;
+  font-size: 14px;
   color: var(--m-label-2);
 `;
 
 const Photos = styled.div`
   display: flex;
   gap: 8px;
-  margin: 0 -16px;
-  padding: 0 16px;
+  margin: 0 calc(-1 * var(--m-gutter));
+  padding: 0 var(--m-gutter);
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -198,18 +157,8 @@ const TagChip = styled.span<{ $color: string }>`
   padding: 2px 8px;
   border-radius: 10px;
   font-size: 13px;
-  color: ${(p) => p.$color};
+  color: color-mix(in oklab, ${(p) => p.$color} var(--m-tile-mix), var(--m-tile-ink));
   background: color-mix(in srgb, ${(p) => p.$color} 14%, transparent);
-`;
-
-const Note = styled.p`
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  font-size: 16px;
-  line-height: 1.4;
-  white-space: pre-wrap;
 `;
 
 const Avatar = styled.img`
@@ -219,25 +168,9 @@ const Avatar = styled.img`
   object-fit: cover;
 `;
 
-const DestructiveButton = styled.button`
-  width: 100%;
-  min-height: 48px;
-  border: none;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  font: inherit;
-  font-size: 17px;
-  color: #ff3b30;
-  cursor: pointer;
-
-  &:disabled {
-    color: var(--m-label-3);
-  }
-`;
-
 const Footnote = styled.p`
-  margin: -16px 4px 0;
-  font-size: 13px;
+  margin: -24px 0 0;
+  font-size: 14px;
   color: var(--m-label-2);
 `;
 
@@ -261,9 +194,12 @@ const errorMessage = (error: unknown) =>
     ? error.response?.data?.error || error.message
     : "Щось пішло не так";
 
-export default function MobileTransaction() {
-  const { transactionId = "" } = useParams();
+/** id — операція, показана поруч зі стрічкою на ПК без власної адреси. */
+export default function MobileTransaction({ id }: { id?: string }) {
+  const { transactionId: routeId = "" } = useParams();
+  const transactionId = id ?? routeId;
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const { language, currency: baseCurrency } = useSettings();
   const photoInput = useRef<HTMLInputElement>(null);
@@ -325,15 +261,18 @@ export default function MobileTransaction() {
       queryClient.invalidateQueries({ queryKey: [key] });
     }
   };
-  const back = () =>
-    window.history.length > 1 ? navigate(-1) : navigate("/transactions");
+  const back = () => closeTransaction(navigate, location);
 
   const remove = useMutation({
     mutationFn: () => deleteTransactionApi(transactionId),
     onSuccess: () => {
       toast.success("Операцію видалено");
       refresh();
-      navigate("/transactions", { replace: true });
+      // Поруч зі стрічкою просто зʼявиться наступна операція.
+      if (id) return;
+      // На ПК операція відкрита поверх іншого екрана: повертаємось на нього.
+      if (location.state?.background) back();
+      else navigate("/transactions", { replace: true });
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -490,24 +429,22 @@ export default function MobileTransaction() {
         }
       />
       <Body>
-        <Hero>
-          <Tile
-            logo={isTransfer || isDebt ? null : view.logoUrl}
-            iconName={view.iconName}
-            icon={isTransfer ? <HiArrowsRightLeft size={28} /> : undefined}
-            color={view.color}
-            tint={isTransfer ? "gray" : "green"}
-            size={56}
-          />
-          <HeroTitle>{view.title}</HeroTitle>
-          <HeroAmount $tone={tone}>
-            {sign}
-            {money(Math.abs(tx.amount))}
-          </HeroAmount>
-          <HeroMeta>
-            {typeLabel} · {format(date, "d MMMM yyyy, HH:mm", { locale: uk })}
-          </HeroMeta>
-        </Hero>
+        <DetailHero
+          tile={
+            <Tile
+              logo={isTransfer || isDebt ? null : view.logoUrl}
+              iconName={view.iconName}
+              icon={isTransfer ? <HiArrowsRightLeft size={24} /> : undefined}
+              color={isDebt ? undefined : view.color}
+              tint="gray"
+              size={48}
+            />
+          }
+          title={view.title}
+          meta={`${typeLabel}, ${format(date, "d MMMM yyyy, HH:mm", { locale: uk })}`}
+          amount={`${sign}${money(Math.abs(tx.amount))}`}
+          tone={tone}
+        />
 
         {multiCurrency && fromAcc && toAcc && (
           <>
@@ -543,7 +480,6 @@ export default function MobileTransaction() {
               onClick={() => photoInput.current?.click()}
               leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
               title={addPhotos.isPending ? "Завантаження…" : "Додати фото чека"}
-              inset={50}
             />
           </Group>
         ) : (
@@ -556,7 +492,7 @@ export default function MobileTransaction() {
                   aria-label={`Фото ${index + 1}`}
                   onClick={() => setViewerIndex(index)}
                 >
-                  <img src={url} alt="" />
+                  <img src={url} alt="" width={88} height={88} loading="lazy" />
                 </PhotoThumb>
               ))}
               <AddPhoto
@@ -599,7 +535,6 @@ export default function MobileTransaction() {
                   {categoryLabel(categories, tx.category_id) ?? "Без категорії"}
                 </Meta>
               }
-              inset={58}
             />
           )}
           {counterparty && (
@@ -613,7 +548,6 @@ export default function MobileTransaction() {
               }
               title={isDebt ? "Хто" : type === "income" ? "Від кого" : "Де"}
               trailing={<Meta>{counterparty.name}</Meta>}
-              inset={58}
             />
           )}
           {bankDescription && (
@@ -629,7 +563,6 @@ export default function MobileTransaction() {
                 }
                 title="Звідки"
                 trailing={<Meta>{fromAcc?.name ?? "Видалений рахунок"}</Meta>}
-                inset={58}
               />
               <Row
                 leading={
@@ -637,7 +570,6 @@ export default function MobileTransaction() {
                 }
                 title="Куди"
                 trailing={<Meta>{toAcc?.name ?? "Видалений рахунок"}</Meta>}
-                inset={58}
               />
             </>
           ) : (
@@ -649,7 +581,6 @@ export default function MobileTransaction() {
               }
               title="Рахунок"
               trailing={<Meta>{account?.name ?? "Видалений рахунок"}</Meta>}
-              inset={58}
             />
           )}
           {!!tx.tags?.length && (
@@ -683,12 +614,13 @@ export default function MobileTransaction() {
             <Row
               leading={
                 tx.user.avatar_url ? (
-                  <Avatar src={getUploadedFileUrl(tx.user.avatar_url)} alt="" />
-                ) : undefined
+                  <Avatar src={getUploadedFileUrl(tx.user.avatar_url)} alt="" width={30} height={30} />
+                ) : (
+                  <Tile icon={<HiOutlineUser size={18} />} size={30} />
+                )
               }
               title="Додав"
               trailing={<Meta>{tx.user.name}</Meta>}
-              inset={tx.user.avatar_url ? 58 : 16}
             />
           )}
         </Group>
@@ -751,7 +683,6 @@ export default function MobileTransaction() {
                   }
                   title="Електронний чек"
                   subtitle={receiptUrl}
-                  inset={48}
                 />
               )}
               {receiptDiscount && !discountItemized && (
@@ -771,9 +702,8 @@ export default function MobileTransaction() {
               )}
               {uncategorized > 0 && (
                 <Row
-                  leading={<HiExclamationTriangle size={20} color="#ff9500" />}
-                  title={`${uncategorized} ${uncategorized === 1 ? "позиція" : "позицій"} з чека без категорії`}
-                  inset={48}
+                  leading={<HiExclamationTriangle size={20} color="var(--m-warn)" />}
+                  title={`${uncategorized} ${plural(uncategorized, "позиція", "позиції", "позицій")} з чека без категорії`}
                 />
               )}
               {receiptSources.length > 0 && (
@@ -820,7 +750,7 @@ export default function MobileTransaction() {
           Видалити операцію
         </DestructiveButton>
         {isBank && (
-          <Footnote>Це банківська операція — видалення заборонено.</Footnote>
+          <Footnote>Операцію завантажив банк, тому видалити її не можна.</Footnote>
         )}
       </Body>
 

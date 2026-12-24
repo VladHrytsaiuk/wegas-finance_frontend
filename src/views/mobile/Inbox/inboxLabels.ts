@@ -9,6 +9,10 @@ export const INBOX_STATUS: Record<string, string> = {
   unlinked: "Відкріплено",
 };
 
+/** Технічна нотатка, яку сервер складає сам: «receipt #231 | VISA | 4149XXXX9043». */
+export const isAutoNote = (note?: string | null) =>
+  !!note && (/(^|\| )receipt #/.test(note) || /[X*]{4,}\d*$/.test(note.trim()));
+
 /**
  * Назва чека: магазин, інакше «Чек №…», інакше нотатка. Нотатка з XML-чека
  * («receipt #231 | VISA | 4149…») як назва нечитабельна.
@@ -21,7 +25,7 @@ export function receiptTitle(entry: {
   const merchant = entry.merchant || entry.receipt_source?.merchant;
   if (merchant) return merchant;
   if (entry.receipt_source?.receipt_number) return `Чек №${entry.receipt_source.receipt_number}`;
-  return entry.note || "Чек";
+  return entry.note && !isAutoNote(entry.note) ? entry.note : "Чек";
 }
 
 export const INBOX_ACTION: Record<string, string> = {

@@ -113,7 +113,7 @@ const Title = styled.span`
 
 const Sub = styled.span<{ $warn?: boolean }>`
   font-size: 13px;
-  color: ${(p) => (p.$warn ? "#c2410c" : "var(--m-label-2)")};
+  color: ${(p) => (p.$warn ? "var(--m-warn)" : "var(--m-label-2)")};
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -206,7 +206,7 @@ export function ImportSheet({ open, onOpenChange, account }: Props) {
     step === "preview" ? (
       <>
         {state.hasInvalidTransactions && (
-          <Footnote style={{ margin: "0 0 8px", color: "#c2410c" }}>
+          <Footnote style={{ margin: "0 0 8px", color: "var(--m-warn)" }}>
             Оберіть категорію для {invalidTransactionsCount} {invalidTransactionsCount === 1 ? "операції" : "операцій"} або заповніть порожні як «Інше».
           </Footnote>
         )}
@@ -331,7 +331,7 @@ export function ImportSheet({ open, onOpenChange, account }: Props) {
                         </Sub>
                         {(tx.is_duplicate || tx.is_potential_duplicate) && (
                           <Tags>
-                            {tx.is_duplicate ? <Tag $color="#dc2626">Вже в базі</Tag> : <Tag $color={on ? "#16a34a" : "#d97706"}>{on ? "Створити нову" : "Схожа"}</Tag>}
+                            {tx.is_duplicate ? <Tag $color="var(--m-danger)">Вже в базі</Tag> : <Tag $color={on ? "var(--m-accent)" : "var(--m-warn)"}>{on ? "Створити нову" : "Схожа"}</Tag>}
                           </Tags>
                         )}
                       </Text>
@@ -345,7 +345,7 @@ export function ImportSheet({ open, onOpenChange, account }: Props) {
               })
             )}
           </Group>
-          <Footnote style={{ margin: 0 }}>Категорії й контрагенти визначені автоматично: торкніться рядка, щоб перевірити або змінити.</Footnote>
+          <Footnote style={{ margin: 0 }}>Категорії й контрагенти визначені автоматично: натисніть на рядок, щоб перевірити або змінити.</Footnote>
         </>
       )}
 

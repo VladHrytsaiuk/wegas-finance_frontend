@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   HiCheck,
-  HiEllipsisHorizontalCircle,
+  HiOutlineEllipsisHorizontalCircle,
   HiOutlineEyeSlash,
   HiOutlineLockClosed,
   HiOutlinePlusCircle,
@@ -26,32 +26,16 @@ import { ListTile } from "./ListTile";
 import { ShoppingListSheet } from "./ShoppingListSheet";
 import { parseHiddenFrom } from "./shopping";
 import { useShoppingActions } from "./useShoppingActions";
+import { Page, Body, SortButton } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Один список: пункти з відміткою «куплено», додавання підряд, перейменування,
 // видалення, «Куплено» окремо з очищенням, налаштування й видалення списку.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
 
 const Head = styled.div`
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 4px;
 `;
 
 const HeadText = styled.div`
@@ -60,6 +44,16 @@ const HeadText = styled.div`
   display: flex;
   flex-direction: column;
   gap: 2px;
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 `;
 
 const TitleInput = styled.input`
@@ -70,10 +64,10 @@ const TitleInput = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 28px;
-  line-height: 34px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
   color: var(--m-label);
 `;
 
@@ -81,7 +75,7 @@ const Sub = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--m-label-2);
 `;
 
@@ -94,16 +88,17 @@ const ItemInput = styled.input<{ $done?: boolean }>`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
-  color: ${(p) => (p.$done ? "var(--m-label-3)" : "var(--m-label)")};
+  font-size: 16px;
+  color: ${(p) => (p.$done ? "var(--m-label-2)" : "var(--m-label)")};
   text-decoration: ${(p) => (p.$done ? "line-through" : "none")};
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
 const Circle = styled.button<{ $on: boolean }>`
+  position: relative;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -115,36 +110,26 @@ const Circle = styled.button<{ $on: boolean }>`
   color: var(--m-on-accent);
   border: 1.5px solid ${(p) => (p.$on ? "var(--m-accent)" : "var(--m-label-3)")};
   background: ${(p) => (p.$on ? "var(--m-accent)" : "transparent")};
+
+  /* Кружок малий, а зона дотику — 46px. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
 `;
 
 const IconButton = styled.button`
   display: grid;
   place-items: center;
-  padding: 4px;
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: #ff3b30;
-`;
-
-const SectionButton = styled.button.attrs({ type: "button" })`
+  width: 44px;
+  height: 44px;
+  margin: -8px -11px -8px 0;
   padding: 0;
-  color: var(--m-accent);
   border: none;
   background: none;
-  font: inherit;
-  font-size: 13px;
   cursor: pointer;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
+  color: var(--m-danger);
 `;
 
 const Bar = styled.div`
@@ -172,7 +157,6 @@ function ItemRow({ item, editing, onToggle, onRename, onDelete }: ItemRowProps) 
 
   return (
     <Row
-      inset={54}
       leading={
         <Circle
           type="button"
@@ -315,7 +299,7 @@ export default function MobileShoppingList() {
               aria-label="Дії зі списком"
               onClick={() => setMenuOpen(true)}
             >
-              <HiEllipsisHorizontalCircle size={26} />
+              <HiOutlineEllipsisHorizontalCircle size={26} />
             </NavButton>
           </Bar>
         }
@@ -324,7 +308,9 @@ export default function MobileShoppingList() {
         <Head>
           <ListTile color={list.color} size={48} />
           <HeadText>
+            <h1 className="sr-only">{list.title}</h1>
             <TitleInput
+            data-lone=""
               type="text"
               aria-label="Назва списку"
               value={titleDraft ?? list.title}
@@ -356,7 +342,6 @@ export default function MobileShoppingList() {
         <form onSubmit={addItem}>
           <Group>
             <Row
-              inset={54}
               leading={
                 <HiOutlinePlusCircle
                   size={26}
@@ -399,16 +384,16 @@ export default function MobileShoppingList() {
           <Empty>У списку ще нічого немає. Додайте перший товар.</Empty>
         )}
         {list.items.length > 0 && active.length === 0 && (
-          <Empty>Усе куплено 🎉</Empty>
+          <Empty>Усе куплено</Empty>
         )}
 
         {bought.length > 0 && (
           <Section
             caption={`Куплено · ${bought.length}`}
             action={
-              <SectionButton onClick={() => setClearOpen(true)}>
+              <SortButton onClick={() => setClearOpen(true)}>
                 Очистити
-              </SectionButton>
+              </SortButton>
             }
           >
             <Group>

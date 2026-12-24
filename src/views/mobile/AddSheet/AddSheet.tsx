@@ -4,6 +4,8 @@ import { format, subDays } from "date-fns";
 import toast from "react-hot-toast";
 import axios from "axios";
 import styled from "styled-components";
+
+import { useIsMobile } from "../../../hooks/useIsMobile";import { useNavigate } from "react-router-dom";
 import { HiOutlineCamera, HiOutlineReceiptPercent } from "react-icons/hi2";
 
 import { useSettings } from "../../../context/SettingsContext";
@@ -38,6 +40,7 @@ import { Segmented } from "../../../mobile/ui/Segmented";
 import { categoryLabel } from "../../../mobile/categoryLabel";
 import { CategoryPicker, AccountPicker } from "./Pickers";
 import { CounterpartyPicker, type NewCounterparty } from "./CounterpartyPicker";
+import { AccountSheet } from "../Accounts/AccountSheet";
 import { ItemsSheet } from "./ItemsSheet";
 import { TagPicker } from "./TagPicker";
 import { AssetPicker, type NewAssetDraft } from "./AssetPicker";
@@ -58,6 +61,7 @@ import {
   toApiItems,
   type DraftItem,
 } from "./items";
+import { Chip, ChipRow } from "../../../mobile/ui/Chips";
 
 type Picker =
   | null
@@ -86,7 +90,7 @@ const QuickActions = styled.div`
   gap: 10px;
 `;
 
-const QuickAction = styled.button`
+const QuickAction = styled.button.attrs({ tabIndex: 0 })`
   display: flex;
   align-items: center;
   justify-content: center;
@@ -110,12 +114,19 @@ const AmountField = styled.label`
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
+  cursor: text;
 `;
 
-const AmountInput = styled.input<{ $size: number }>`
-  width: 100%;
-  max-width: 260px;
+const AmountInput = styled.input<{
+  $size: number;
+  $chars: number;
+}>`
+  /* Ширина — рівно під цифри, щоб сума з валютою стояла по центру. */
+  width: calc(${(p) => p.$chars} * 1ch);
+  min-width: 1ch;
+  max-width: calc(100% - 48px);
+  padding: 0;
   border: none;
   background: none;
   outline: none;
@@ -124,51 +135,21 @@ const AmountInput = styled.input<{ $size: number }>`
   font-size: ${(p) => p.$size}px;
   line-height: 1.15;
   font-weight: 600;
-  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--m-label);
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
 const CurrencyMark = styled.span`
-  min-width: 80px;
   font-size: 30px;
   font-weight: 600;
   color: var(--m-label-2);
 `;
 
 // Чипи одним рядком з горизонтальною прокруткою — не з'їдають висоту.
-const ChipRow = styled.div`
-  display: flex;
-  gap: 8px;
-  margin: 0 -16px;
-  padding: 0 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  flex-shrink: 0;
-  height: 36px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 18px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
-`;
-
 const FieldInput = styled.input`
   flex: 1;
   width: 100%;
@@ -177,12 +158,12 @@ const FieldInput = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
   text-align: right;
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
@@ -209,10 +190,26 @@ const SummaryMeta = styled(Meta)`
   white-space: nowrap;
 `;
 
+const ReceiptPhoto = styled.button<{ $open: boolean }>`
+  flex-shrink: 0;
+  max-height: ${(p) => (p.$open ? "none" : "150px")};
+  padding: 0;
+  border: none;
+  border-radius: var(--m-radius-group);
+  overflow: hidden;
+  background: var(--m-surface);
+  cursor: ${(p) => (p.$open ? "zoom-out" : "zoom-in")};
+
+  img {
+    display: block;
+    width: 100%;
+  }
+`;
+
 const MismatchHint = styled.p`
   margin: -12px 0 0;
   text-align: center;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--m-label-2);
 
   button {
@@ -226,8 +223,8 @@ const MismatchHint = styled.p`
 `;
 
 const Hint = styled.p`
-  margin: -8px 4px 0;
-  font-size: 13px;
+  margin: -8px 0 0;
+  font-size: 14px;
   color: var(--m-label-2);
 `;
 
@@ -256,6 +253,10 @@ interface AddSheetProps {
   /** Після створення — напр. прив'язати чек до нової операції. */
   onCreated?: (transactionId: string) => Promise<void> | void;
   title?: string;
+  /** Валюта боргу чи рахунку за послугу: підставляється рахунок саме в ній. */
+  preferCurrency?: string;
+  /** Фото чека, з якого створюють операцію: щоб бачити суму, поки її вводять. */
+  receiptPhoto?: string;
 }
 
 export function AddSheet({
@@ -266,14 +267,20 @@ export function AddSheet({
   prefill,
   onCreated,
   title,
+  preferCurrency,
+  receiptPhoto,
 }: AddSheetProps) {
   const isEdit = !!transaction;
+  const isMobile = useIsMobile();
   const [init] = useState(() =>
     transaction
       ? initialFromTransaction(transaction)
       : (prefill ?? emptyInitial()),
   );
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [addingAccount, setAddingAccount] = useState(false);
+  const [photoExpanded, setPhotoExpanded] = useState(false);
   const { language } = useSettings();
   const photoInput = useRef<HTMLInputElement>(null);
   const morePhotosInput = useRef<HTMLInputElement>(null);
@@ -306,7 +313,7 @@ export function AddSheet({
   // Новий ключ скидає внутрішній стан редактора товарів після збереження.
   const [formKey, setFormKey] = useState(0);
 
-  const { data: allAccounts = [] } = useQuery({
+  const { data: allAccounts = [], isSuccess: accountsLoaded } = useQuery({
     queryKey: ["accounts"],
     queryFn: getAccountsApi,
     enabled: open,
@@ -365,7 +372,7 @@ export function AddSheet({
   const { data: recentOfType = [] } = useQuery({
     queryKey: ["transactions", "chips", chipsType],
     queryFn: async () => {
-      const res = await getTransactionsApi({ type: chipsType, limit: 200 });
+      const res = await getTransactionsApi({ type: chipsType, limit: 200, include: "items" });
       // Фільтр «expense» бекенду включає перекази й борги — лишаємо лише сам тип.
       return (
         (Array.isArray(res) ? res : res.data || []) as Transaction[]
@@ -374,21 +381,32 @@ export function AddSheet({
     enabled: open && (kind === "expense" || kind === "income"),
     staleTime: 5 * 60 * 1000,
   });
-  const chips = useMemo(() => {
+  const { frequent, usual } = useMemo(() => {
     const counts = new Map<string, number>();
     for (const tx of recentOfType) {
       if (tx.category_id)
         counts.set(tx.category_id, (counts.get(tx.category_id) || 0) + 1);
     }
-    const frequent = [...counts.entries()]
+    const list = [...counts.entries()]
       .sort((a, b) => b[1] - a[1])
       .map(([id]) => categories.find((c) => c.id === id))
       .filter((c): c is Category => !!c);
-    const fallback = categories.filter(
-      (c) => c.parent_id && !frequent.includes(c),
-    );
-    return [...frequent, ...fallback].slice(0, 8);
+    // «Звична» — лише коли це справді звичка, а не одна-дві випадкові операції.
+    const top = list[0];
+    return {
+      frequent: list,
+      usual: top && (counts.get(top.id) || 0) >= 3 ? top.id : "",
+    };
   }, [recentOfType, categories]);
+  // Поки власної історії мало — загальні категорії, а не випадкові підкатегорії.
+  const chips = useMemo(
+    () =>
+      [
+        ...frequent,
+        ...categories.filter((c) => !c.parent_id && !frequent.includes(c)),
+      ].slice(0, 8),
+    [frequent, categories],
+  );
 
   // «Часті» у виборі контрагента: для витрати/доходу — з останніх операцій,
   // для боргу — люди з відкритим боргом.
@@ -440,10 +458,18 @@ export function AddSheet({
       return null;
     }
   }, []);
+  const usable = manualAccounts.filter(
+    (a) => kind !== "transfer" || a.id !== targetAccountId,
+  );
+  const inCurrency = usable.filter((a) => a.currency === preferCurrency);
+  const suitable = inCurrency.length ? inCurrency : usable;
+  // Спершу власні рахунки: інакше витрата нового члена сім'ї йшла б на чужу картку.
+  const own = suitable.filter((a) => a.user_id === me?.id);
+  const defaults = own.length ? own : suitable;
   const accountId = accounts.some((a) => a.id === pickedAccountId)
     ? pickedAccountId
-    : (manualAccounts.find((a) => a.id === lastAccountId)?.id ??
-      manualAccounts[0]?.id ??
+    : (suitable.find((a) => a.id === lastAccountId)?.id ??
+      defaults[0]?.id ??
       accounts[0]?.id ??
       "");
   // Категорія операції: обрана вручну, інакше та, на яку припадає більше товарів,
@@ -454,8 +480,8 @@ export function AddSheet({
       dominantCategory(items),
       merchantCategory.get(merchantId) ?? "",
     ].find((id) => categories.some((c) => c.id === id)) ??
-    chips[0]?.id ??
-    "";
+    // Без історії не вгадуємо: інакше перша ж покупка мовчки йшла б у чужу категорію.
+    usual;
 
   const account = accounts.find((a) => a.id === accountId);
   const target = accounts.find((a) => a.id === targetAccountId);
@@ -608,15 +634,17 @@ export function AddSheet({
       data.append("file", await compressImage(photo));
       return createInboxPhotoApi(data);
     },
-    onSuccess: () => {
+    onSuccess: (entry) => {
       invalidate(["inbox"]);
-      toast.success("Фото додано в Операції → Чеки");
+      toast.success("Фото додано в «Чеки»");
       close();
+      if (entry?.id) navigate(`/inbox/${entry.id}`);
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
 
   const minor = toMinor(amount);
+  const noAccounts = accountsLoaded && accounts.length === 0;
   const ready = (() => {
     if (minor <= 0 || !accountId) return false;
     if (kind === "transfer")
@@ -789,9 +817,11 @@ export function AddSheet({
     if (mutation.isPending) return "Збереження…";
     if (isEdit && ready) return "Зберегти зміни";
     if (toInbox && ready) return "Зберегти в «Чеки»";
-    if (!accountId) return "Немає рахунку";
+    if (!accountId) return "Оберіть рахунок";
     if (minor <= 0) return "Введіть суму";
     if (kind === "transfer" && !targetAccountId) return "Оберіть, куди";
+    if (kind === "transfer" && targetAccountId === accountId)
+      return "Оберіть різні рахунки";
     if (needsTargetAmount && toMinor(targetAmount) <= 0)
       return "Введіть отриману суму";
     if (kind === "debt" && !counterpartyId) return "Оберіть людину";
@@ -799,6 +829,15 @@ export function AddSheet({
       return "Оберіть категорію";
     return "Зберегти";
   })();
+
+  // Enter, поки чогось бракує, веде саме туди: «250 ⏎ прод ⏎ ⏎» — і готово.
+  const fillNext = () => {
+    if (mutation.isPending || minor <= 0) return;
+    if (!accountId) setPicker("account");
+    else if (kind === "transfer" && !needsTargetAmount) setPicker("target");
+    else if (kind === "debt" && !counterpartyId) setPicker("person");
+    else if ((kind === "expense" || kind === "income") && !categoryId) setPicker("category");
+  };
 
   const itemsSum = itemsTotal(items, discount);
   const itemsMismatch = withItems && itemsSum > 0 && minor !== itemsSum;
@@ -811,7 +850,10 @@ export function AddSheet({
         ? "Сьогодні"
         : date === yesterday
           ? "Вчора"
-          : format(new Date(`${date}T12:00:00`), "dd.MM");
+          : format(
+              new Date(`${date}T12:00:00`),
+              date.slice(0, 4) === today.slice(0, 4) ? "dd.MM" : "dd.MM.yyyy",
+            );
     const parts = [`${day}, ${time}`];
     if (tagIds.length) parts.push(`теги: ${tagIds.length}`);
     if (sendNewAsset) parts.push(sendNewAsset.name);
@@ -831,15 +873,22 @@ export function AddSheet({
         open={open}
         onOpenChange={onOpenChange}
         onCancel={cancel}
+        onIncomplete={fillNext}
         title={title ?? (isEdit ? "Редагування" : "Нова операція")}
         footer={
-          <PrimaryButton
-            type="button"
-            disabled={!ready || mutation.isPending}
-            onClick={save}
-          >
-            {saveLabel}
-          </PrimaryButton>
+          noAccounts ? (
+            <PrimaryButton type="button" onClick={() => setAddingAccount(true)}>
+              Додати рахунок
+            </PrimaryButton>
+          ) : (
+            <PrimaryButton
+              type="button"
+              disabled={!ready || mutation.isPending}
+              onClick={save}
+            >
+              {saveLabel}
+            </PrimaryButton>
+          )
         }
       >
         <input
@@ -884,6 +933,24 @@ export function AddSheet({
           </QuickActions>
         )}
 
+        {noAccounts && (
+          <Hint style={{ margin: 0 }}>
+            Спершу додайте рахунок: картку, готівку чи заощадження. На нього
+            запишеться операція.
+          </Hint>
+        )}
+        {receiptPhoto && (
+          <ReceiptPhoto
+            type="button"
+            $open={photoExpanded}
+            aria-expanded={photoExpanded}
+            aria-label={photoExpanded ? "Згорнути фото чека" : "Збільшити фото чека"}
+            onClick={() => setPhotoExpanded((v) => !v)}
+          >
+            <img src={receiptPhoto} alt="" />
+          </ReceiptPhoto>
+        )}
+
         {/* Переказ не можна перетворити на іншу операцію і навпаки (бекенд). */}
         {!locked && !transferEdit && (
           <Segmented
@@ -903,7 +970,10 @@ export function AddSheet({
 
         <AmountField>
           <AmountInput
+            autoFocus={!isMobile && !isEdit}
+            data-lone=""
             $size={amount.length > 9 ? 38 : 48}
+            $chars={Math.max(1, amount.length)}
             type="text"
             inputMode="decimal"
             aria-label="Сума"
@@ -1088,9 +1158,6 @@ export function AddSheet({
             банківську операцію і прив'яжеться до неї.
           </Hint>
         )}
-        {accounts.length === 0 && (
-          <Hint>Немає рахунків. Додайте рахунок у розділі «Рахунки».</Hint>
-        )}
       </Sheet>
 
       <Sheet
@@ -1226,6 +1293,14 @@ export function AddSheet({
         />
       </Sheet>
 
+      {addingAccount && (
+        <AccountSheet
+          nested
+          open
+          onOpenChange={(next) => !next && setAddingAccount(false)}
+          onCreated={(created) => setAccountId(created.id)}
+        />
+      )}
       <CategoryPicker
         open={picker === "category"}
         onOpenChange={(next) => !next && setPicker(null)}

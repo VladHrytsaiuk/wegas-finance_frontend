@@ -24,7 +24,7 @@ export const useUtilityAnalytics = () => {
     if (!data || !Array.isArray(data) || data.length === 0) return [];
 
     return data.map((item) => {
-      const monthData = { month: item.month || "—" };
+      const monthData: { month: string } & Record<string, number | string> = { month: item.month || "—" };
       allKeys.forEach((key) => {
         monthData[key] =
           typeof item.data?.[key] === "number" ? item.data[key] : 0;
@@ -36,7 +36,7 @@ export const useUtilityAnalytics = () => {
   // 3. Обчислення загальних сум
   const totalYearCost = useMemo(() => {
     return chartData.reduce((acc, item) => {
-      return acc + allKeys.reduce((sum, key) => sum + (item[key] || 0), 0);
+      return acc + allKeys.reduce((sum, key) => sum + Number(item[key] || 0), 0);
     }, 0);
   }, [chartData, allKeys]);
 

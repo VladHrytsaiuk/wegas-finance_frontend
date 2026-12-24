@@ -2,13 +2,13 @@
   "accountsPage": {
     "title": "Мої Рахунки",
     "subtitle": "Усі ваші грошові активи та зобов'язання",
-    "search_placeholder": "Пошук рахунку...",
+    "search_placeholder": "Пошук рахунку…",
     "button_add": "Додати",
     "status_empty": "Рахунків не знайдено",
     "status_empty_desc": "Створіть свій перший рахунок, щоб почати відстежувати фінанси",
     "modal_create_title": "Новий гаманець",
     "modal_edit_title": "Редагувати рахунок",
-    "status_loading": "Завантаження...",
+    "status_loading": "Завантаження…",
     "status_error": "Помилка завантаження"
   },
   "accountDetailsPage": {
@@ -26,7 +26,7 @@
     "action_transfer_button": "Переказ між рахунками",
     "action_import_button": "Імпорт виписки",
     "action_sync_button": "Оновити баланс",
-    "action_syncing": "Оновлення...",
+    "action_syncing": "Оновлення…",
     "sync_locked_hint": "Автоматичний рахунок. Ручне додавання заборонено.",
     "sync_error": "Помилка синхронізації",
     "back_to_list": "Назад до списку",
@@ -66,11 +66,11 @@
     "label_payment_system": "Система",
     "label_storage_type": "Тип скарбнички",
     "label_goal_optional": "Ціль (необов'язково)",
-    "goal_placeholder": "Оберіть ціль...",
+    "goal_placeholder": "Оберіть ціль…",
     "goal_none": "Не прив'язувати",
     "placeholder_card_number": "1234",
     "error_card_digits": "Має бути 4 цифри",
-    "button_saving": "Зберігаємо...",
+    "button_saving": "Зберігаємо…",
     "error_select_type": "Будь ласка, оберіть тип рахунку",
     "select_type_placeholder": "Тип рахунку",
     "unlink_warning_title": "Відв'язати рахунок"

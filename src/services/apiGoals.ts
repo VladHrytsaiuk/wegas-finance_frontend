@@ -36,13 +36,19 @@ export const getGoalApi = async (id: string) => {
   return response.data;
 };
 
-export const createGoalApi = async (data: GoalPayload) => {
+/** Стан, зібрану суму й фото веде сервер: у формі їх немає. */
+export type GoalFormPayload = Omit<GoalPayload, "current_amount" | "photo_url" | "status" | "currency"> & {
+  currency: string;
+  remove_photo?: boolean;
+};
+
+export const createGoalApi = async (data: GoalFormPayload) => {
   const response = await api.post<GoalWithDoneStatus>("/goals", data);
   return response.data;
 };
 
 export const updateGoalApi = async (
-  data: Partial<GoalPayload> & { id: string },
+  data: Partial<Omit<GoalPayload, "currency"> & GoalFormPayload> & { id: string },
 ) => {
   const { id, ...rest } = data;
   if (!id) throw new Error("ID цілі обов'язковий для оновлення");

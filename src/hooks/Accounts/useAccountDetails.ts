@@ -3,11 +3,12 @@ import { AxiosError } from "axios";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { isSameMonth } from "date-fns";
+import { endOfMonth, startOfMonth } from "date-fns";
 import { useTranslation } from "react-i18next";
 
 import {
   getAccountApi,
+  getAccountTurnoverApi,
   updateAccountApi,
   deleteAccountApi,
 } from "../../services/apiAccounts";
@@ -17,9 +18,10 @@ import { getCategoriesApi } from "../../services/apiCategories";
 // 🔥 Додали імпорт сервісу цілей
 import { getGoalApi } from "../../services/apiGoals";
 import type { UserProfile } from "../../services/apiUsers";
-import type { Transaction } from "../../types";
 
 import { BANK_SKINS } from "../../components/accounts/bankSkins";
+
+const NO_TURNOVER = { income: 0, expense: 0, turnover: 0 };
 
 interface ErrorResponse {
   error?: string;
@@ -47,7 +49,7 @@ export function useAccountDetails() {
   // 🔥 1.2 Отримуємо прив'язану ціль (якщо є goal_id)
   const { data: linkedGoal } = useQuery({
     queryKey: ["goal", account?.goal_id],
-    queryFn: () => getGoalApi(account.goal_id),
+    queryFn: () => getGoalApi(account!.goal_id!),
     enabled: !!account?.goal_id, // Запит йде тільки якщо є ID цілі
   });
 
@@ -67,9 +69,13 @@ export function useAccountDetails() {
     enabled: !!accountId,
   });
 
-  const { data: statsRes } = useQuery({
-    queryKey: ["transactions", accountId, "stats"],
-    queryFn: () => getTransactionsApi({ account_id: accountId, limit: 1000 }),
+  const [monthFrom, monthTo] = useMemo(() => {
+    const now = new Date();
+    return [startOfMonth(now).getTime(), endOfMonth(now).getTime()];
+  }, []);
+  const { data: monthlyStats = NO_TURNOVER } = useQuery({
+    queryKey: ["transactions", accountId, "turnover", monthFrom],
+    queryFn: () => getAccountTurnoverApi(accountId!, monthFrom, monthTo),
     enabled: !!accountId,
   });
 
@@ -84,7 +90,7 @@ export function useAccountDetails() {
     return {
       ...account,
       calculated_balance: account.calculated_balance ?? account.balance ?? 0,
-      user_name: account.user?.name || owner?.name || t("common:common.owner"),
+      user_name: owner?.name || t("common:common.owner"),
       owner_name: owner?.name,
     };
   }, [account, users, t]);
@@ -121,7 +127,7 @@ export function useAccountDetails() {
     let iconType = "cash";
     let label = t("accounts:accountsTable.type_cash");
 
-    if (account.type === "piggy_bank" || account.type === "savings") {
+    if (account.type === "piggy_bank") {
       iconType = account.storage_type?.slug || "archive"; // envelope, safe, jar...
       label = account.storage_type?.name || t("accounts:accountsTable.type_savings");
     }
@@ -138,46 +144,14 @@ export function useAccountDetails() {
     };
   }, [account, t]);
 
-  // --- 4. STATS CALCULATION ---
-  const monthlyStats = useMemo(() => {
-    const allTxForStats = Array.isArray(statsRes)
-      ? statsRes
-      : statsRes?.data || [];
-    const now = new Date();
-    let income = 0;
-    let expense = 0;
-    let totalTurnover = 0;
-
-    allTxForStats.forEach((tx: Transaction) => {
-      const txDate = new Date(tx.date);
-      const amount = Number(tx.amount);
-
-      if (isSameMonth(txDate, now)) {
-        if (
-          ["income", "transfer_in", "loan_repay", "debt_take"].includes(tx.type)
-        ) {
-          income += amount;
-        } else if (
-          ["expense", "transfer_out", "loan_give", "debt_repay"].includes(
-            tx.type,
-          )
-        ) {
-          expense += amount;
-        }
-      }
-      totalTurnover += amount;
-    });
-
-    return { income, expense, totalTurnover };
-  }, [statsRes]);
-
-  // --- 5. MUTATIONS ---
+  // --- 4. MUTATIONS ---
   const { mutate: deleteAccount, isPending: isDeleting } = useMutation({
     mutationFn: (id: string) => deleteAccountApi(id),
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(t("common:common.success_delete"));
-      queryClient.invalidateQueries({ queryKey: ["accounts"] });
-      navigate("/");
+      // Спершу оновлюємо список: на ПК він одразу відкриває перший рахунок.
+      await queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      navigate("/accounts", { replace: true });
     },
     onError: (err: AxiosError<ErrorResponse>) => {
       toast.error(err.message || t("common:common.error_delete"));

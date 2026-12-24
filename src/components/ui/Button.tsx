@@ -8,7 +8,7 @@ const variations = {
     color: white;
 
     &:hover:not(:disabled) {
-      background: var(--color-brand-700);
+      background: color-mix(in srgb, var(--color-brand-600) 88%, #000);
     }
   `,
   secondary: css`
@@ -25,7 +25,7 @@ const variations = {
   `,
   soft: css`
     background-color: var(--color-brand-50);
-    color: var(--color-brand-600);
+    color: var(--color-brand-700);
     border: none;
 
     &:hover:not(:disabled) {
@@ -34,11 +34,11 @@ const variations = {
     }
   `,
   danger: css`
-    background-color: var(--color-red-700);
+    background-color: #c4281c;
     color: white;
 
     &:hover:not(:disabled) {
-      background-color: #991b1b;
+      background-color: #a81f15;
     }
   `,
 };
@@ -46,9 +46,9 @@ const variations = {
 // 2. Описуємо варіанти розмірів
 const sizes = {
   small: css`
-    font-size: 0.7rem;
-    padding: 0 0.8rem;
-    height: 30px;
+    font-size: 0.8125rem;
+    padding: 0 0.75rem;
+    height: 32px;
     font-weight: 600;
 
     & svg {
@@ -58,15 +58,10 @@ const sizes = {
   `,
 
   medium: css`
-    font-size: 0.95rem;
-    padding: 0 1rem;
-    height: 38px;
+    font-size: 0.875rem;
+    padding: 0 0.875rem;
+    height: 36px;
     font-weight: 600;
-
-    padding: 0 0.75rem;
-    font-size: 0.7rem;
-    height: 30px;
-  
   `,
   large: css`
     font-size: 1.1rem;
@@ -87,19 +82,17 @@ const StyledButton = styled.button<StyleProps>`
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  gap: 0.6rem; /* Відступ між іконкою і текстом */
-
-  gap: 0.2rem;
+  gap: 0.375rem;
   /* Не залишаємо браузерний border кнопки (він виглядав як темна обводка
      у primary/danger кнопок, де свій border не заданий). */
   border: 0;
   appearance: none;
   border-radius: 8px; /* Трохи округліше */
   cursor: pointer;
-  letter-spacing: 0.01em;
 
   box-shadow: none;
-  transition: all 0.2s ease-in-out;
+  transition: background-color 0.15s, border-color 0.15s;
+  white-space: nowrap;
 
   /* Вставляємо стилі залежно від пропсів */
   ${(props) => sizes[props.$size || "medium"]}
@@ -108,11 +101,6 @@ const StyledButton = styled.button<StyleProps>`
   /* Ефекти натискання та ховеру */
   &:hover:not(:disabled) {
     box-shadow: none;
-    transform: translateY(-1px);
-  }
-
-  &:active:not(:disabled) {
-    transform: translateY(0);
   }
 
   &:disabled {

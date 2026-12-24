@@ -16,23 +16,15 @@ import { Tile } from "../../../mobile/ui/Tile";
 import { CategorySheet } from "./CategorySheet";
 import { CATALOG_SORTS, copyOnWriteMessage, matches, sortByName, type CatalogSort } from "./catalog";
 import { SettingsScreen } from "./SettingsScreen";
+import { plural } from "../../../mobile/plural";
 import { SortBar } from "./SortBar";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Категорії: витрати й доходи, верхній рівень і підкатегорії; пошук і сортування.
 
 const Indent = styled.span`
   display: flex;
   padding-left: 22px;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
 `;
 
 const KINDS = [
@@ -94,14 +86,16 @@ export default function MobileCategories() {
     >
       <Segmented label="Тип категорій" options={KINDS} value={kind} onChange={setKind} />
       {categories.length > 6 && <SearchField value={query} onChange={setQuery} label="Пошук категорій" />}
-      {roots.length > 1 && <SortBar sort={sort} onOpen={() => setSortOpen(true)} />}
 
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : roots.length === 0 ? (
         <Empty>{query ? "Нічого не знайдено" : `Ще немає категорій ${kind === "expense" ? "витрат" : "доходів"}`}</Empty>
       ) : (
-        <Section caption={`Категорії · ${roots.length}`}>
+        <Section
+          caption={`${roots.length} ${plural(roots.length, "категорія", "категорії", "категорій")}`}
+          action={roots.length > 1 && <SortBar sort={sort} onOpen={() => setSortOpen(true)} />}
+        >
           <Group>
             {roots.flatMap(({ root, children }) => [
               <Row
@@ -111,7 +105,6 @@ export default function MobileCategories() {
                 title={root.name}
                 trailing={children.length > 0 ? <Meta>{children.length}</Meta> : undefined}
                 chevron={canManageStructure}
-                inset={62}
               />,
               ...children.map((child) => (
                 <Row
@@ -124,7 +117,6 @@ export default function MobileCategories() {
                   }
                   title={child.name}
                   chevron={canManageStructure}
-                  inset={84}
                 />
               )),
             ])}

@@ -8,7 +8,7 @@ import { getAssets } from "../../../services/apiAssets";
 import { useSettings } from "../../../context/SettingsContext";
 import { formatMoney } from "../../../utils/helpers";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
-import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { Amount, Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
@@ -24,63 +24,30 @@ import {
   isThing,
   type AssetSort,
 } from "./assets";
+import { useUrlState } from "../../../mobile/useUrlState";
+import { plural } from "../../../mobile/plural";
+import { Page, Body, SortButton } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Активи: речі, транспорт, нерухомість — ціна, дата покупки, гарантія.
 
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
+const Tone = styled.span<{ $tone: "ok" | "bad" }>`
+  color: ${(p) => (p.$tone === "bad" ? "var(--m-warn)" : "inherit")};
 `;
 
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
+const Clip = styled.span`
+  display: inline-block;
+  margin-left: 6px;
+  vertical-align: -2px;
 `;
 
-const SortButton = styled.button.attrs({ type: "button" })`
-  padding: 0;
-  color: var(--m-accent);
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
-
-const Tone = styled(Meta)<{ $tone: "ok" | "bad" | "muted" }>`
-  font-weight: 600;
-  color: ${(p) =>
-    p.$tone === "ok" ? "var(--m-accent)" : p.$tone === "bad" ? "#c2410c" : "var(--m-label-2)"};
-`;
-
-const Sub = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-`;
+const SORTS = ASSET_SORTS.map((s) => s.value);
 
 export default function MobileAssets() {
   const navigate = useNavigate();
   const { language } = useSettings();
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<AssetSort>("purchase_date-desc");
+  const [sort, setSort] = useUrlState<AssetSort>("sort", "purchase_date-desc", SORTS);
   const [sortOpen, setSortOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [now] = useState(() => Date.now());
@@ -113,7 +80,7 @@ export default function MobileAssets() {
 
         {visible.length > 0 && (
           <Section
-            caption={`Активи · ${visible.length}`}
+            caption={`${visible.length} ${plural(visible.length, "актив", "активи", "активів")}`}
             action={
               <SortButton onClick={() => setSortOpen(true)}>
                 {ASSET_SORTS.find((s) => s.value === sort)?.label}
@@ -130,34 +97,32 @@ export default function MobileAssets() {
                   <Row
                     key={asset.id}
                     to={`/assets/${asset.id}`}
-                    leading={<Tile icon={<type.Icon size={22} />} tint="gray" size={44} />}
+                    leading={<Tile icon={<type.Icon size={22} />} tint="gray" size={40} />}
                     title={asset.name}
                     subtitle={
-                      <Sub>
-                        {type.label}
-                        {photos.length > 0 && (
-                          <HiOutlinePaperClip size={12} aria-label="Є фото" />
-                        )}
-                      </Sub>
-                    }
-                    trailing={
                       <>
-                        <span style={{ fontWeight: 500 }}>
-                          {formatMoney(asset.price, asset.currency, language, false)}
-                        </span>
-                        {asset.is_sold ? (
-                          <Tone $tone="muted">Продано</Tone>
-                        ) : hasWarranty ? (
+                        {type.label}
+                        {!asset.is_sold && !hasWarranty && `, куплено\u00a0${dateLabel(asset.purchase_date)}`}
+                        {!asset.is_sold && hasWarranty && (
                           <Tone $tone={expired ? "bad" : "ok"}>
-                            {expired ? "Гарантія минула" : `до ${dateLabel(asset.warranty_end)}`}
+                            {expired ? ", гарантія\u00a0минула" : `, гарантія\u00a0до\u00a0${dateLabel(asset.warranty_end)}`}
                           </Tone>
-                        ) : (
-                          <Meta>{dateLabel(asset.purchase_date)}</Meta>
+                        )}
+                        {photos.length > 0 && (
+                          <Clip>
+                            <HiOutlinePaperClip size={13} aria-label="Є фото" />
+                          </Clip>
                         )}
                       </>
                     }
+                    wrapSubtitle
+                    trailing={
+                      <>
+                        <Amount>{formatMoney(asset.price, asset.currency, language, false)}</Amount>
+                        {asset.is_sold && <Meta>Продано</Meta>}
+                      </>
+                    }
                     chevron
-                    inset={72}
                   />
                 );
               })}
@@ -166,9 +131,9 @@ export default function MobileAssets() {
         )}
 
         {!isLoading && assets.length === 0 && (
-          <Empty>
+          <Empty action={{ label: "Додати актив", onClick: () => setCreating(true) }}>
             Додайте першу річ, авто чи нерухомість, щоб бачити гарантію й витрати на
-            володіння. Натисніть «+».
+            володіння.
           </Empty>
         )}
         {!isLoading && assets.length > 0 && visible.length === 0 && (

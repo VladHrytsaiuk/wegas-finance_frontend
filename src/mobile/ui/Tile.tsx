@@ -24,7 +24,7 @@ const Box = styled.span<{
   border-radius: ${(p) => Math.round(p.$size * 0.28)}px;
   background: ${(p) => p.$bg};
   color: ${(p) => p.$fg};
-  border: ${(p) => (p.$logo ? "0.5px solid rgba(0, 0, 0, 0.08)" : "none")};
+  border: ${(p) => (p.$logo ? "1px solid rgba(0, 0, 0, 0.08)" : "none")};
 `;
 
 const LogoImg = styled.img`
@@ -84,15 +84,19 @@ export function Tile({
         <LogoImg
           src={logoSrc(logo)}
           alt=""
+          width={size}
+          height={size}
+          loading="lazy"
           onError={() => setFailedLogo(logo)}
         />
       </Box>
     );
   }
 
-  // Колір категорії даємо прозорим фоном (14%) і насиченою іконкою.
-  const bg = isHex(color) ? `${color}24` : `var(--m-tint-${tint}-bg)`;
-  const fg = isHex(color) ? color! : `var(--m-tint-${tint}-fg)`;
+  // Колір категорії: світлий фон і та сама барва, доведена до читабельності —
+  // інакше пастельні категорії («Спорт», «Напої») були майже невидимі.
+  const bg = isHex(color) ? `color-mix(in srgb, ${color} 14%, var(--m-bg))` : `var(--m-tint-${tint}-bg)`;
+  const fg = isHex(color) ? `color-mix(in oklab, ${color} var(--m-tile-mix), var(--m-tile-ink))` : `var(--m-tint-${tint}-fg)`;
 
   return (
     <Box $size={size} $bg={bg} $fg={fg} $logo={false} aria-hidden="true">

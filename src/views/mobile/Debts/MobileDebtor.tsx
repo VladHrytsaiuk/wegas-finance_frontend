@@ -33,108 +33,54 @@ import { AddSheet } from "../AddSheet/AddSheet";
 import { AccountPicker } from "../AddSheet/Pickers";
 import { emptyInitial, type DebtType } from "../AddSheet/editState";
 import { minorToInput } from "../AddSheet/items";
+import { Empty } from "../../../mobile/ui/Empty";
+import { ActionButton, Actions, Body, DetailHero, MoneyText, Note, Page } from "../../../mobile/ui/Page";
+import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 
 // Людина в боргах: баланси по валютах з діями, списання, історія, редагування.
 // Усе, що вміла стара сторінка DebtorDetails.
 
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
+const BalanceCard = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
-
-const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-
-  h2 {
-    margin: 6px 0 0;
-    font-size: 22px;
-    font-weight: 700;
-  }
-
-  p {
-    margin: 0;
-    font-size: 15px;
-    color: var(--m-label-2);
-  }
-`;
-
-const BalanceCard = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+  gap: 14px;
+  padding: 16px 16px 10px;
   border-radius: var(--m-radius-group);
   background: var(--m-surface);
 `;
 
 const BalanceLabel = styled.span`
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
+  font-size: 15px;
   color: var(--m-label-2);
 `;
 
-const BalanceAmount = styled.strong<{ $positive: boolean }>`
-  font-size: 32px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+const BalanceAmount = styled.p<{ $positive: boolean }>`
+  margin: 2px 0 0;
+  font-size: 36px;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   color: ${(p) => (p.$positive ? "var(--m-accent)" : "var(--m-label)")};
-`;
 
-const Actions = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-`;
-
-const ActionButton = styled.button<{ $primary?: boolean }>`
-  min-height: 44px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  cursor: pointer;
-  color: ${(p) => (p.$primary ? "var(--m-on-accent)" : "var(--m-accent)")};
-  background: ${(p) => (p.$primary ? "var(--m-accent)" : "var(--m-accent-soft)")};
+  small {
+    font-size: 0.6em;
+    letter-spacing: -0.02em;
+  }
 `;
 
 const TextAction = styled.button`
-  align-self: center;
-  padding: 2px 0;
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -8px 0 0;
+  padding: 0;
   border: none;
   background: none;
   font: inherit;
   font-size: 15px;
   color: var(--m-label-2);
   cursor: pointer;
-`;
-
-const Note = styled.p`
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--m-label-2);
-  text-align: center;
 `;
 
 const NameInput = styled.input`
@@ -145,26 +91,8 @@ const NameInput = styled.input`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 17px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
 `;
 
 const EPS = 1;
@@ -173,6 +101,8 @@ type CpType = "person" | "shop" | "other";
 const errorMessage = (error: unknown) =>
   (axios.isAxiosError(error) && error.response?.data?.error) ||
   "Не вдалося виконати дію";
+
+const now = () => Date.now();
 
 export default function MobileDebtor() {
   const { id = "" } = useParams();
@@ -228,10 +158,19 @@ export default function MobileDebtor() {
     queryFn: getUsersApi,
   });
   const { data: cpCategories = [] } = useQuery({
-    queryKey: ["cp-categories-for-select"],
+    queryKey: ["counterparty-categories"],
     queryFn: getCpCategoriesApi,
     staleTime: 5 * 60 * 1000,
   });
+
+  // Борг рахується у валюті рахунку, тож і повертати, і списувати його треба
+  // з рахунку в тій самій валюті.
+  const openAccounts = accounts.filter((a) => !a.is_group && !a.is_archived);
+  const accountIn = (currency: string) =>
+    openAccounts.find((a) => a.currency === currency && !a.is_synced) ??
+    openAccounts.find((a) => a.currency === currency);
+  const forgiveAccountId =
+    forgiveAccount || (forgive ? (accountIn(forgive.currency) ?? openAccounts[0])?.id ?? "" : "");
 
   const refresh = () => {
     for (const key of [
@@ -249,11 +188,11 @@ export default function MobileDebtor() {
   const forgiveMutation = useMutation({
     mutationFn: (balance: CounterpartyBalance) =>
       createTransactionApi({
-        account_id: forgiveAccount,
+        account_id: forgiveAccountId,
         counterparty_id: id,
         amount: Math.abs(balance.balance),
         type: balance.balance > 0 ? "loan_repay" : "debt_repay",
-        date: Date.now(),
+        date: now(),
         note: "Списання боргу (Forgiveness)",
         // Прощення не рухає гроші на рахунку — лише обнуляє борг.
         is_forgiveness: true,
@@ -306,14 +245,8 @@ export default function MobileDebtor() {
   const money = (minor: number, cur: string) =>
     formatMoney(minor, cur, language);
   const active = (cp.balances ?? []).filter((b) => Math.abs(b.balance) > EPS);
-  const hasPositive = active.some((b) => b.balance > 0);
-  const hasNegative = active.some((b) => b.balance < 0);
-  const status =
-    [hasPositive ? "Мені винні" : "", hasNegative ? "Я винен" : ""]
-      .filter(Boolean)
-      .join(" • ") || "Боргів немає";
   const category = cpCategories.find((c) => c.id === cp.category_id);
-  const forgiveAccountObj = accounts.find((a) => a.id === forgiveAccount);
+  const forgiveAccountObj = accounts.find((a) => a.id === forgiveAccountId);
   const sortedHistory = sortTransactions(
     history as TransactionListItem[],
   ) as TransactionListItem[];
@@ -348,20 +281,22 @@ export default function MobileDebtor() {
         }
       />
       <Body>
-        <Hero>
-          <CounterpartyTile cp={cp} category={category} size={64} />
-          <h2>{cp.name}</h2>
-          <p>{status}</p>
-        </Hero>
+        <DetailHero
+          tile={<CounterpartyTile cp={cp} category={category} size={48} />}
+          title={cp.name}
+          meta={active.length === 0 ? "Боргів немає" : category?.name}
+        />
 
         {active.map((b) => {
           const positive = b.balance > 0;
           return (
             <BalanceCard key={b.currency}>
-              <BalanceLabel>{positive ? "Мені винні" : "Я винен"}</BalanceLabel>
-              <BalanceAmount $positive={positive}>
-                {money(Math.abs(b.balance), b.currency)}
-              </BalanceAmount>
+              <div>
+                <BalanceLabel>{positive ? "Мені винні" : "Я винен"}</BalanceLabel>
+                <BalanceAmount $positive={positive}>
+                  <MoneyText value={money(Math.abs(b.balance), b.currency)} />
+                </BalanceAmount>
+              </div>
               <Actions>
                 <ActionButton
                   type="button"
@@ -428,7 +363,7 @@ export default function MobileDebtor() {
               ))}
             </Group>
           ) : (
-            <Note>Операцій з цією людиною ще немає.</Note>
+            <Empty>Операцій з цією людиною ще немає.</Empty>
           )}
         </Section>
       </Body>
@@ -444,6 +379,7 @@ export default function MobileDebtor() {
           }}
           onOpenReceiptImport={() => undefined}
           title={cp.name}
+          preferCurrency={operation.currency}
           prefill={{
             ...emptyInitial(),
             kind: "debt",
@@ -453,7 +389,7 @@ export default function MobileDebtor() {
             // Як на старій сторінці: повернення всього боргу підписується.
             note:
               operation.amount && operation.currency
-                ? `Погашення балансу: ${money(operation.amount, operation.currency)}`
+                ? "Погашення боргу"
                 : "",
           }}
         />
@@ -466,7 +402,7 @@ export default function MobileDebtor() {
         footer={
           <PrimaryButton
             type="button"
-            disabled={!forgiveAccount || forgiveMutation.isPending}
+            disabled={!forgiveAccountId || forgiveMutation.isPending}
             onClick={() => forgive && forgiveMutation.mutate(forgive)}
           >
             {forgiveMutation.isPending ? "Списуємо…" : "Списати назавжди"}
@@ -477,11 +413,11 @@ export default function MobileDebtor() {
           <>
             <Note>
               {forgive.balance > 0
-                ? `${cp.name} більше не винен вам ${money(Math.abs(forgive.balance), forgive.currency)}.`
-                : `Ви більше не винні ${cp.name} ${money(Math.abs(forgive.balance), forgive.currency)}.`}{" "}
-              Баланс боргу стане 0, а баланс ваших рахунків не зміниться.
+                ? `Борг ${money(Math.abs(forgive.balance), forgive.currency)}, який вам винні (${cp.name}), буде списано.`
+                : `Ваш борг ${money(Math.abs(forgive.balance), forgive.currency)} перед «${cp.name}» буде списано.`}{" "}
+              Гроші на рахунках не зміняться.
             </Note>
-            <Section caption="Технічний рахунок (формальність)">
+            <Section caption="На якому рахунку лишити запис">
               <Group>
                 <Row
                   onClick={() => setAccountPicker(true)}
@@ -497,10 +433,10 @@ export default function MobileDebtor() {
           open={accountPicker}
           onOpenChange={setAccountPicker}
           title="Рахунок"
-          accounts={accounts.filter((a) => !a.is_group && !a.is_archived)}
+          accounts={openAccounts.filter((a) => !forgive || !accountIn(forgive.currency) || a.currency === forgive.currency)}
           users={users}
           currentUserId={me?.id}
-          value={forgiveAccount}
+          value={forgiveAccountId}
           onSelect={setForgiveAccount}
           language={language}
         />
@@ -553,7 +489,7 @@ export default function MobileDebtor() {
             />
             {cpCategories.some((c) => c.type === editing.type) && (
               <Section caption="Категорія">
-                <ChipRow role="group" aria-label="Категорія контрагента">
+                <WrapRow role="group" aria-label="Категорія контрагента">
                   {cpCategories
                     .filter((c) => c.type === editing.type)
                     .sort((a, b) => a.name.localeCompare(b.name))
@@ -573,12 +509,12 @@ export default function MobileDebtor() {
                         {c.name}
                       </Chip>
                     ))}
-                </ChipRow>
+                </WrapRow>
               </Section>
             )}
             <Group>
               <Row
-                onClick={() => navigate("/counterparties")}
+                onClick={() => navigate("/settings/counterparties")}
                 title="Іконка, колір і логотип"
                 subtitle="У розділі «Контрагенти»"
                 chevron

@@ -71,12 +71,12 @@
   "assetSelector": {
     "label": "Asset Link (optional)",
     "create_title": "Creating new asset",
-    "placeholder": "Select asset from list...",
-    "search_placeholder": "Search asset...",
+    "placeholder": "Select asset from list…",
+    "search_placeholder": "Search asset…",
     "edit_draft": "Edit draft",
     "press_enter_create": "Press Enter to create",
     "list_empty": "List is empty",
-    "btn_create_named": "Create \"{{name}}\"..."
+    "btn_create_named": "Create \"{{name}}\"…"
   },
   "assetDetails": {
     "back_to_list": "Back to asset list",

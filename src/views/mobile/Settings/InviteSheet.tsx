@@ -41,7 +41,7 @@ const Timer = styled.p<{ $urgent: boolean }>`
   margin: 0;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
-  color: ${(p) => (p.$urgent ? "#ff3b30" : "var(--m-label-2)")};
+  color: ${(p) => (p.$urgent ? "var(--m-danger)" : "var(--m-label-2)")};
 `;
 
 const clock = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
@@ -115,7 +115,7 @@ export function InviteSheet({ open, onOpenChange, familyId }: InviteSheetProps) 
             {expired ? "Час вийшов" : clock(left)}
           </Timer>
           <Footnote style={{ textAlign: "center" }}>
-            Торкніться коду, щоб скопіювати. Людина вводить його в «Приєднатися до родини».
+            Натисніть на код, щоб скопіювати. Людина вводить його в «Приєднатися до родини».
           </Footnote>
         </Section>
       )}

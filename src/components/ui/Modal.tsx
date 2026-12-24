@@ -1,3 +1,4 @@
+import { a11y } from "../../utils/a11y";
 import {
   cloneElement,
   createContext,
@@ -171,6 +172,7 @@ export const StyledModal = styled.div<{ $padding?: string }>`
 
   max-height: 90%;
   overflow-y: auto;
+  overscroll-behavior: contain;
   width: auto;
 
   @media (max-width: 480px) {
@@ -200,7 +202,8 @@ export const BottomSheetPanel = styled.div<{ $padding?: string; $bgColor?: strin
   position: relative;
   width: 100%;
   max-height: calc(100% - 24px);
-  overflow-y: auto; /* Prevent flex collapse, container handles scrolling */
+  overflow-y: auto;
+  overscroll-behavior: contain; /* Prevent flex collapse, container handles scrolling */
   animation: ${slideUp} 0.3s cubic-bezier(0.32, 0.72, 0, 1);
   display: flex;
   flex-direction: column;
@@ -258,7 +261,8 @@ export const ModalCloseButton = styled.button`
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.2s ease-in-out;
+  transition: 0.2s ease-in-out;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
   color: var(--color-text-secondary);
 
   @media (max-width: 480px) {
@@ -317,7 +321,7 @@ function Open({
   children,
   opens: opensWindowName,
 }: {
-  children: ReactElement;
+  children: ReactElement<{ onClick?: (e: React.MouseEvent) => void }>;
   opens: string;
 }) {
   const context = useContext(ModalContext);
@@ -417,7 +421,7 @@ function Window({
           <DragHandle />
 
           {!showConfirm && (
-            <ModalCloseButton onClick={handleCloseAttempt}>
+            <ModalCloseButton aria-label={a11y("close")} onClick={handleCloseAttempt}>
               <HiXMark />
             </ModalCloseButton>
           )}
@@ -464,7 +468,7 @@ function Window({
         }
       >
         {!showConfirm && (
-          <ModalCloseButton onClick={handleCloseAttempt}>
+          <ModalCloseButton aria-label={a11y("close")} onClick={handleCloseAttempt}>
             <HiXMark />
           </ModalCloseButton>
         )}

@@ -1,0 +1,101 @@
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { uk, enUS } from "date-fns/locale";
+import { HiOutlineCamera, HiOutlineReceiptPercent } from "react-icons/hi2";
+
+import { useSettings } from "../../../context/SettingsContext";
+import { useIsMobile } from "../../../hooks/useIsMobile";
+import { plural } from "../../../mobile/plural";
+import { Empty } from "../../../mobile/ui/Empty";
+import { Amount, Group, Row, Section } from "../../../mobile/ui/Group";
+import { Tile } from "../../../mobile/ui/Tile";
+import { getInboxApi, PENDING_INBOX_STATUSES, type InboxEntry } from "../../../services/apiInbox";
+import { formatMoney } from "../../../utils/helpers";
+import { INBOX_ACTION, receiptTitle } from "./inboxLabels";
+
+// Черга чеків, які чекають на дію: вкладка «Чеки» на телефоні, колонка списку на ПК.
+
+// Підсумок над чеками, як на старій сторінці: що саме чекає на дію.
+function inboxSummary(entries: InboxEntry[]) {
+  const noAccount = entries.filter((e) => e.status === "needs_account").length;
+  const review = entries.filter((e) => e.status === "needs_review").length;
+  const parts = [
+    noAccount ? `${noAccount} без рахунку` : "",
+    review ? `${review} на перевірці` : "",
+  ].filter(Boolean);
+  return parts.length
+    ? parts.join(" · ")
+    : `${entries.length} ${plural(entries.length, "готовий", "готові", "готових")} до звʼязування`;
+}
+
+function ReceiptRow({ entry }: { entry: InboxEntry }) {
+  const { currency, language } = useSettings();
+  const locale = language === "uk" ? uk : enUS;
+  const title = receiptTitle(entry);
+  const when = entry.occurred_at ?? entry.created_at;
+  // Як у старому списку: статус, дата, рахунок і кількість позицій.
+  const itemCount = entry.receipt_source?.items?.length ?? 0;
+  const subtitle = [
+    INBOX_ACTION[entry.status] ?? entry.status,
+    when ? format(new Date(when), new Date(when).getFullYear() === new Date().getFullYear() ? "d MMM, HH:mm" : "d MMM yyyy", { locale }) : null,
+    entry.selected_account?.name,
+    itemCount ? `${itemCount} ${plural(itemCount, "товар", "товари", "товарів")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <Row
+      to={`/inbox/${entry.id}`}
+      leading={
+        <Tile
+          tint="gray"
+          icon={
+            entry.source_type === "photo" ? (
+              <HiOutlineCamera size={20} />
+            ) : (
+              <HiOutlineReceiptPercent size={20} />
+            )
+          }
+        />
+      }
+      title={title}
+      subtitle={subtitle}
+      wrapSubtitle
+      trailing={
+        entry.total !== null ? (
+          <Amount>
+            {formatMoney(entry.total, entry.currency || currency, language)}
+          </Amount>
+        ) : undefined
+      }
+      chevron
+    />
+  );
+  }
+
+export function ReceiptList() {
+  const isMobile = useIsMobile();
+  const inbox = useQuery({
+    queryKey: ["inbox", "mobile-pending"],
+    queryFn: () => getInboxApi({ status: [...PENDING_INBOX_STATUSES], limit: 100 }),
+  });
+  const entries = inbox.data?.data ?? [];
+
+  if (entries.length === 0)
+    return inbox.isLoading ? null : (
+      <Empty>
+        {isMobile
+          ? "Усі чеки розібрано. Новий можна додати кнопкою «+»: сфотографувати або завантажити е-чек."
+          : "Усі чеки розібрано. Новий можна завантажити кнопкою вгорі або надіслати боту в Telegram."}
+      </Empty>
+    );
+  return (
+    <Section caption={inboxSummary(entries)}>
+      <Group>
+        {entries.map((entry) => (
+          <ReceiptRow key={entry.id} entry={entry} />
+        ))}
+      </Group>
+    </Section>
+  );
+}

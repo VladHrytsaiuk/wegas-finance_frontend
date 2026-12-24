@@ -10,6 +10,8 @@ import {
   getCounterpartiesApi,
 } from "../../../services/apiCounterparties";
 import { useUtilityMeters } from "../../../hooks/Utility/useUtility";
+import { decimalInput } from "../../../mobile/decimal";
+import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
@@ -18,55 +20,12 @@ import {
   CounterpartyPicker,
   type NewCounterparty,
 } from "../AddSheet/CounterpartyPicker";
-import { SERVICE_TYPES, serviceType } from "./utility";
+import { SERVICE_TYPES, serviceType, unitLabel } from "./utility";
+import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 
 // Створення й зміна лічильника: усі поля старої CreateMeterModal — назва, тип
 // (одиниця підставляється), одиниця, тариф, номер рахунку, нерухомість (або
 // нова) і обов'язковий постачальник.
-
-// Праве поле займає частину рядка, щоб назва зліва не обрізалась.
-const Field = styled.input<{ $align?: "left" | "right" }>`
-  flex: 1;
-  width: ${(p) => (p.$align === "left" ? "100%" : "38vw")};
-  max-width: ${(p) => (p.$align === "left" ? "none" : "180px")};
-  min-width: 0;
-  border: none;
-  background: none;
-  outline: none;
-  font: inherit;
-  font-size: 17px;
-  color: var(--m-label);
-  text-align: ${(p) => p.$align ?? "right"};
-
-  &::placeholder {
-    color: var(--m-label-3);
-  }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const Chip = styled.button<{ $active: boolean; $color: string }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 18px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
-
-  svg {
-    color: ${(p) => (p.$active ? "var(--m-on-accent)" : p.$color)};
-  }
-`;
 
 const Value = styled.span`
   display: block;
@@ -75,13 +34,6 @@ const Value = styled.span`
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 17px;
-  color: var(--m-label-2);
-`;
-
-const Hint = styled.p`
-  margin: 0;
-  padding: 0 16px;
-  font-size: 13px;
   color: var(--m-label-2);
 `;
 
@@ -104,8 +56,8 @@ export function MeterFormSheet({
   const { create, update, remove } = useUtilityMeters();
   const [name, setName] = useState(meter?.name ?? "");
   const [type, setType] = useState(meter?.type ?? "electricity");
-  const [unit, setUnit] = useState(meter?.unit ?? "kW");
-  const [tariff, setTariff] = useState(meter ? String(meter.tariff) : "");
+  const [unit, setUnit] = useState(meter ? unitLabel(meter.unit) : "кВт·год");
+  const [tariff, setTariff] = useState(meter ? decimalInput(meter.tariff) : "");
   const [account, setAccount] = useState(meter?.personal_account ?? "");
   const [assetId, setAssetId] = useState(meter?.asset_id ?? "");
   const [newAsset, setNewAsset] = useState<NewAssetDraft | null>(null);
@@ -125,6 +77,16 @@ export function MeterFormSheet({
   });
 
   const tariffNumber = Number(tariff.replace(",", "."));
+  // Кнопка каже, чого бракує, а не просто сіріє.
+  const saveLabel = !name.trim()
+    ? "Введіть назву"
+    : tariff.trim() === ""
+      ? "Введіть тариф"
+      : !providerId
+        ? "Оберіть постачальника"
+        : meter
+          ? "Зберегти"
+          : "Додати";
   const valid =
     name.trim() &&
     unit.trim() &&
@@ -198,14 +160,14 @@ export function MeterFormSheet({
       title={meter ? "Лічильник" : "Нова послуга"}
       footer={
         <PrimaryButton type="button" disabled={!valid || saving} onClick={save}>
-          {meter ? "Зберегти" : "Додати"}
+          {saveLabel}
         </PrimaryButton>
       }
     >
       <Group>
         <Row
           title={
-            <Field
+            <RowInput
               $align="left"
               type="text"
               aria-label="Назва послуги"
@@ -219,13 +181,13 @@ export function MeterFormSheet({
       </Group>
 
       <Section caption="Тип послуги">
-        <ChipRow role="group" aria-label="Тип послуги">
-          {SERVICE_TYPES.map(({ value, label, color, Icon }) => (
+        <WrapRow role="group" aria-label="Тип послуги">
+          {SERVICE_TYPES.map(({ value, label, Icon }) => (
             <Chip
               key={value}
               type="button"
               $active={type === value}
-              $color={color}
+              
               aria-pressed={type === value}
               onClick={() => chooseType(value)}
             >
@@ -233,14 +195,14 @@ export function MeterFormSheet({
               {label}
             </Chip>
           ))}
-        </ChipRow>
+        </WrapRow>
       </Section>
 
       <Group>
         <Row
           title="Одиниця"
           trailing={
-            <Field
+            <RowInput
               type="text"
               aria-label="Одиниця виміру"
               placeholder="kW, m3"
@@ -252,7 +214,7 @@ export function MeterFormSheet({
         <Row
           title="Тариф, ₴ за од."
           trailing={
-            <Field
+            <RowInput
               type="text"
               inputMode="decimal"
               aria-label="Тариф"
@@ -265,7 +227,7 @@ export function MeterFormSheet({
         <Row
           title="Номер рахунку"
           trailing={
-            <Field
+            <RowInput
               type="text"
               aria-label="Номер рахунку"
               placeholder="З квитанції"
@@ -290,13 +252,13 @@ export function MeterFormSheet({
           onClick={() => setPicker("provider")}
         />
       </Group>
-      {!providerId && <Hint>Постачальник обов'язковий: на нього рахується борг.</Hint>}
+      {!providerId && <Footnote style={{ marginTop: -12 }}>Постачальник обов'язковий: на нього рахується борг.</Footnote>}
 
       {meter && (
         <Group>
           <Row
             title={
-              <span style={{ color: readingsCount ? "var(--m-label-3)" : "#ff3b30" }}>
+              <span style={{ color: readingsCount ? "var(--m-label-3)" : "var(--m-danger)" }}>
                 Видалити лічильник
               </span>
             }
@@ -330,6 +292,7 @@ export function MeterFormSheet({
         counterparties={counterparties.filter((c) => !c.is_archived)}
         usage={new Map()}
         typeOrder={["other", "shop", "person"]}
+        firstCategory="комунал"
         value={providerId}
         onSelect={setProviderId}
         onCreate={createProvider}

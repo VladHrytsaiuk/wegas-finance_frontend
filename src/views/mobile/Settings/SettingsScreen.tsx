@@ -1,28 +1,11 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import styled from "styled-components";
 
 import { NavBar } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
+import { Page, Body } from "../../../mobile/ui/Page";
 
 // Каркас вкладеного екрана налаштувань: «‹ Налаштування», великий заголовок, блоки.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
 
 interface SettingsScreenProps {
   title: string;

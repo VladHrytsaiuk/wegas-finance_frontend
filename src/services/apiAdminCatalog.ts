@@ -1,80 +1,41 @@
 import api from "./Axios";
-import type { Category, CounterpartyCategory } from "../types";
 
-export const getAdminStatusApi = async () => {
-  const response = await api.get<{ status: string }>("/admin/status");
-  return response.data;
-};
+export const getAdminStatusApi = async () => (await api.get<{ status: string }>("/admin/status")).data;
 
-export const getAdminCategoriesApi = async () => {
-  const response = await api.get<Category[]>("/admin/catalog/categories");
-  return response.data;
-};
+/** Розділи загального довідника. Назва збігається з адресою на сервері. */
+export type CatalogKind = "categories" | "counterparty-categories" | "counterparties";
 
-export type AdminCategoryInput = {
-  name: string;
-  type: string;
-  icon: string;
-  color: string;
-  parent_id?: string | null;
-  system_key: string;
-};
-
-export const updateAdminCategoryApi = async (id: string, input: AdminCategoryInput) =>
-  (await api.put(`/admin/catalog/categories/${id}`, input)).data;
-export const createAdminCategoryApi = async (input: AdminCategoryInput) =>
-  (await api.post("/admin/catalog/categories", input)).data;
-export const archiveAdminCategoryApi = async (id: string) => api.delete(`/admin/catalog/categories/${id}`);
-
-export const getAdminCounterpartyCategoriesApi = async () => {
-  const response = await api.get<CounterpartyCategory[]>("/admin/catalog/counterparty-categories");
-  return response.data;
-};
-
-export type AdminCounterpartyCategoryInput = {
-  name: string;
-  type: string;
-  icon: string;
-  color: string;
-  system_key: string;
-};
-
-export const updateAdminCounterpartyCategoryApi = async (
-  id: string,
-  input: AdminCounterpartyCategoryInput,
-) => (await api.put(`/admin/catalog/counterparty-categories/${id}`, input)).data;
-export const createAdminCounterpartyCategoryApi = async (input: AdminCounterpartyCategoryInput) =>
-  (await api.post("/admin/catalog/counterparty-categories", input)).data;
-export const archiveAdminCounterpartyCategoryApi = async (id: string) => api.delete(`/admin/catalog/counterparty-categories/${id}`);
-
-export type AdminCounterparty = {
+export interface CatalogRecord {
   id: string;
   name: string;
   type: string;
   icon?: string;
+  color?: string;
   logo?: string;
   system_key?: string;
+  /** Батьківська категорія (лише категорії). */
+  parent_id?: string | null;
+  /** Група (лише контрагенти). */
+  category_id?: string | null;
   usage_count?: number;
-  category_id?: string | null;
-  category?: { id?: string; name: string } | null;
+  is_archived?: boolean;
+}
+
+export type CatalogInput = Pick<CatalogRecord, "name" | "type" | "icon" | "color" | "logo" | "parent_id" | "category_id">;
+
+export const getCatalogApi = async (kind: CatalogKind) =>
+  (await api.get<CatalogRecord[]>(`/admin/catalog/${kind}`)).data;
+
+export const saveCatalogApi = async (kind: CatalogKind, input: CatalogInput, id?: string) =>
+  (id
+    ? await api.put<CatalogRecord>(`/admin/catalog/${kind}/${id}`, input)
+    : await api.post<CatalogRecord>(`/admin/catalog/${kind}`, input)
+  ).data;
+
+export const archiveCatalogApi = async (kind: CatalogKind, id: string) => {
+  await api.delete(`/admin/catalog/${kind}/${id}`);
 };
 
-export const getAdminCounterpartiesApi = async () => {
-  const response = await api.get<AdminCounterparty[]>("/admin/catalog/counterparties");
-  return response.data;
+export const restoreCatalogApi = async (kind: CatalogKind, id: string) => {
+  await api.post(`/admin/catalog/${kind}/${id}/restore`);
 };
-
-export type AdminCounterpartyInput = {
-  name: string;
-  type: string;
-  icon: string;
-  logo: string;
-  category_id?: string | null;
-  system_key: string;
-};
-
-export const updateAdminCounterpartyApi = async (id: string, input: AdminCounterpartyInput) =>
-  (await api.put(`/admin/catalog/counterparties/${id}`, input)).data;
-export const createAdminCounterpartyApi = async (input: AdminCounterpartyInput) =>
-  (await api.post("/admin/catalog/counterparties", input)).data;
-export const archiveAdminCounterpartyApi = async (id: string) => api.delete(`/admin/catalog/counterparties/${id}`);

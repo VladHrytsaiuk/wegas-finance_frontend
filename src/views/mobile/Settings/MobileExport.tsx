@@ -11,16 +11,16 @@ import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { getCounterpartiesApi } from "../../../services/apiCounterparties";
 import { getUsersApi } from "../../../services/apiUsers";
-import { CounterpartyTile } from "../../../mobile/counterpartyTile";
 import { Footnote, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton } from "../../../mobile/ui/Sheet";
-import { Tile } from "../../../mobile/ui/Tile";
 import { AccountsFilterSheet } from "../Statistics/AccountsFilterSheet";
 import { PeriodSheet } from "../Statistics/PeriodSheet";
 import { periodLabel, periodRange, type CustomRange, type PeriodKey } from "../Statistics/statistics";
+import type { Category, Counterparty } from "../../../types";
 import { MultiPickSheet, type PickOption } from "./MultiPickSheet";
+import { categoryPickOptions, counterpartyPickOptions } from "./pickOptions";
 import { SettingsScreen } from "./SettingsScreen";
 
 // Експорт: операції (Excel/CSV/PDF з фільтрами), звіт зі статистики, резервна копія (JSON).
@@ -61,6 +61,8 @@ export default function MobileExport() {
   usePageTitle("Експорт");
   const location = useLocation();
   const initial = (location.state as { export?: InitialExport } | null)?.export;
+  // «‹» веде туди, звідки прийшли: до рахунку чи статистики, а не завжди в налаштування.
+  const cameFrom = (location.state as { back?: { backLabel: string; backTo: string } } | null)?.back ?? {};
   const { isStartupper } = useUserRole();
   const { state, actions } = useExportPage(initial);
   const { activeTab, loading, transFilters, transFormat, statsAccountIds, statsOptions } = state;
@@ -93,18 +95,9 @@ export default function MobileExport() {
   const setAccountIds = (ids: string[]) =>
     activeTab === "transactions" ? actions.handleTransFilterChange("accountIds", ids) : actions.setStatsAccountIds(ids);
 
-  const categoryOptions = useMemo<PickOption[]>(() => {
-    const roots = categories.filter((c) => !c.parent_id);
-    return roots.flatMap((root) => {
-      const kids = categories.filter((c) => c.parent_id === root.id);
-      return [
-        { id: root.id, label: `${root.name} · ${root.type === "income" ? "дохід" : "витрата"}`, leading: <Tile iconName={root.icon} color={root.color} size={30} />, children: kids.map((k) => k.id) },
-        ...kids.map((k) => ({ id: k.id, label: k.name, leading: <Tile iconName={k.icon} color={k.color} size={26} />, nested: true })),
-      ];
-    });
-  }, [categories]);
-  const counterpartyOptions = useMemo<PickOption[]>(
-    () => counterparties.map((cp) => ({ id: cp.id, label: cp.name, leading: <CounterpartyTile cp={cp} size={30} /> })),
+  const categoryOptions = useMemo(() => categoryPickOptions(categories as Category[]), [categories]);
+  const counterpartyOptions = useMemo(
+    () => counterpartyPickOptions(counterparties as unknown as Counterparty[]),
     [counterparties],
   );
   const userOptions = useMemo<PickOption[]>(() => users.map((u) => ({ id: u.id, label: u.name })), [users]);
@@ -125,7 +118,7 @@ export default function MobileExport() {
   ];
 
   return (
-    <SettingsScreen title="Експорт">
+    <SettingsScreen title="Експорт" {...cameFrom}>
       <Segmented label="Що експортувати" options={tabs} value={activeTab} onChange={actions.setActiveTab} />
 
       {activeTab !== "backup" && (

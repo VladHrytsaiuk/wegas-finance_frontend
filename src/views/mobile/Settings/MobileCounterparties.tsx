@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { HiPlus } from "react-icons/hi2";
-import styled from "styled-components";
 
 import type { Counterparty, CounterpartyCategory } from "../../../types";
 import { useCounterpartyData } from "../../../hooks/Counterparties/useCounterpartyData";
@@ -19,18 +18,9 @@ import { CpCategorySheet } from "./CpCategorySheet";
 import { CounterpartySheet } from "./CounterpartySheet";
 import { SettingsScreen } from "./SettingsScreen";
 import { SortBar } from "./SortBar";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Контрагенти: магазини, люди, інші; групи за категоріями; пошук і сортування.
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
 
 type Filter = "all" | CpKind;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -147,7 +137,6 @@ export default function MobileCounterparties() {
                     leading={<CounterpartyTile cp={cp} category={categoryOf(cp)} size={34} />}
                     title={cp.name}
                     chevron={canManageStructure}
-                    inset={62}
                   />
                 ))
               )}

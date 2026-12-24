@@ -35,46 +35,11 @@ import {
   type ItemFilters,
   type ItemSort,
 } from "./wishlist";
+import { Page, Body, SortButton } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Бажання однієї групи: пошук, фільтри, сортування; своє — купити/змінити/видалити,
 // чуже — зарезервувати як подарунок. Власник групи змінює або видаляє її тут.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
-
-const SortButton = styled.button.attrs({ type: "button" })`
-  padding: 0;
-  color: var(--m-accent);
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
 
 const Title = styled.span<{ $done: boolean }>`
   text-decoration: ${(p) => (p.$done ? "line-through" : "none")};
@@ -213,7 +178,7 @@ export default function MobileWishlistItems() {
                     }
                     title={<Title $done={bought}>{item.name}</Title>}
                     subtitle={[
-                      priorityLabel(item.priority),
+                      `${priorityLabel(item.priority)} пріоритет`,
                       !mine && authorOf(item.user_id),
                     ]
                       .filter(Boolean)
@@ -233,7 +198,6 @@ export default function MobileWishlistItems() {
                       </>
                     }
                     chevron
-                    inset={72}
                   />
                 );
               })}

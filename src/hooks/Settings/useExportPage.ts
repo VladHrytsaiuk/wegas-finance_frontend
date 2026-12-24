@@ -1,21 +1,12 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import axios from "axios";
-import { useQuery } from "@tanstack/react-query";
 import { subDays, endOfDay, format } from "date-fns";
 import { uk, enGB } from "date-fns/locale";
 import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 
-import { useAuth } from "../../context/AuthContext";
 import { useStatsExport } from "../Stats/useStatsExport";
 import { getExportData, getExportBackup } from "../../services/apiExport";
-import { getAccountsApi, type Account } from "../../services/apiAccounts";
-import { getCategoriesApi } from "../../services/apiCategories";
-import {
-  getCounterpartiesApi,
-  getCpCategoriesApi,
-} from "../../services/apiCounterparties";
-import { getFamilyMembers, type UserProfile } from "../../services/apiUsers";
 import {
   generateXLSX,
   generateCSV,
@@ -31,8 +22,6 @@ interface UseExportPageProps {
 
 export const useExportPage = (props?: UseExportPageProps) => {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
-  const isChild = user?.role_id === "child";
 
   const {
     initialFrom = subDays(new Date(), 30).getTime(),
@@ -77,99 +66,6 @@ export const useExportPage = (props?: UseExportPageProps) => {
 
   // --- Hooks ---
   const { generateReport, loading: statsLoading } = useStatsExport();
-
-  // --- Data Fetching ---
-  const { data: accounts } = useQuery({
-    queryKey: ["accounts"],
-    queryFn: getAccountsApi,
-  });
-  const { data: categories } = useQuery({
-    queryKey: ["categories"],
-    queryFn: getCategoriesApi,
-  });
-  const { data: counterparties } = useQuery({
-    queryKey: ["counterparties"],
-    queryFn: getCounterpartiesApi,
-  });
-  const { data: cpCategories } = useQuery({
-    queryKey: ["cp-categories"],
-    queryFn: getCpCategoriesApi,
-  });
-  const { data: users } = useQuery({
-    queryKey: ["family-members"],
-    queryFn: getFamilyMembers,
-  });
-
-  // --- Configs ---
-  const filterConfigs = useMemo(
-    () => [
-      {
-        key: "type",
-        label: t("categories:categoriesPage.filter_type_label"),
-        type: "multi-select",
-        options: [
-          {
-            label: t("categories:categoriesPage.filter_expense"),
-            value: "expense",
-            icon: "HiArrowTrendingDown",
-            color: "#ef4444",
-          },
-          {
-            label: t("categories:categoriesPage.filter_income"),
-            value: "income",
-            icon: "HiArrowTrendingUp",
-            color: "#22c55e",
-          },
-          {
-            label: t("legacy:transactionFiltersHook.filter_type_transfer"),
-            value: "transfer",
-            icon: "HiArrowsRightLeft",
-            color: "#3b82f6",
-          },
-        ],
-      },
-      {
-        key: "accountIds",
-        label: t("navigation:general.accounts", "Рахунки"),
-        type: "multi-select",
-        options: (accounts || []).map((account: Account) => ({
-          label: account.name,
-          value: account.id,
-          icon: account.type === "cash" ? "HiBanknotes" : "HiCreditCard",
-          color: account.color || "#6b7280",
-        })),
-      },
-      {
-        key: "categoryIds",
-        label: t("categories:categoriesPage.title"),
-        type: "multi-select",
-        treeType: "categories",
-        rawData: categories || [],
-        options: [],
-      },
-      {
-        key: "counterpartyIds",
-        label: t("counterparties:counterpartiesPage.title"),
-        type: "multi-select",
-        treeType: "counterparties",
-        rawData: counterparties || [],
-        relatedData: cpCategories || [],
-        options: [],
-      },
-      {
-        key: "userIds",
-        label: t("accounts:accountsFilter.owner_label", "Власник"),
-        type: "multi-select",
-        options: (users || []).map((user: UserProfile) => ({
-          label: user.name,
-          value: user.id,
-          icon: "HiUser",
-          logo: user.avatar_url,
-        })),
-      },
-    ],
-    [accounts, categories, counterparties, cpCategories, users, t]
-  );
 
   // --- Handlers ---
   const handleTransFilterChange = (key: string, val: string[]) => {
@@ -268,8 +164,6 @@ export const useExportPage = (props?: UseExportPageProps) => {
       transFormat,
       statsAccountIds,
       statsOptions,
-      filterConfigs,
-      isChild,
     },
     actions: {
       setActiveTab,

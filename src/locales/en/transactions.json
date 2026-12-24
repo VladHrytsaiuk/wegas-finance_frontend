@@ -2,7 +2,7 @@
   "transactionsPage": {
     "title": "Transactions",
     "subtitle": "Your financial operation history",
-    "search_placeholder": "Search transaction...",
+    "search_placeholder": "Search transaction…",
     "button_add": "Add",
     "empty_title": "No transactions found",
     "empty_button_clear": "Clear filters",
@@ -64,8 +64,8 @@
     "sort_date_asc": "Oldest first",
     "sort_amount_desc": "Amount (High to Low)",
     "sort_amount_asc": "Amount (Low to High)",
-    "search_placeholder": "Search...",
-    "status_loading": "Updating...",
+    "search_placeholder": "Search…",
+    "status_loading": "Updating…",
     "status_empty": "No transactions found",
     "default_tx_name": "Transaction"
   },
@@ -99,7 +99,7 @@
     "label_income_account": "To Account",
     "label_from_account": "From Account",
     "label_to_account": "To Account (Recipient)",
-    "placeholder_select_account": "Select account...",
+    "placeholder_select_account": "Select account…",
     "label_amount": "Amount",
     "label_date": "Date",
     "label_time": "Time",
@@ -109,13 +109,13 @@
     "label_tags": "Tags",
     "transfer_details_text": "Transfer funds between accounts",
     "details_button_show": "Detailize (items)",
-    "placeholder_note_transfer": "Comment on transfer...",
-    "placeholder_note_default": "Comment...",
+    "placeholder_note_transfer": "Comment on transfer…",
+    "placeholder_note_default": "Comment…",
     "button_cancel": "Cancel",
     "button_save": "Save",
     "button_update": "Update",
-    "button_saving": "Saving...",
-    "button_updating": "Updating...",
+    "button_saving": "Saving…",
+    "button_updating": "Updating…",
     "alert_create_success": "Transaction created",
     "alert_update_success": "Transaction updated",
     "alert_error_default": "Creation error",
@@ -151,10 +151,10 @@
     "header_price": "Price",
     "header_amount": "Amount",
     "header_note": "Note",
-    "placeholder_name": "Name...",
+    "placeholder_name": "Name…",
     "placeholder_quantity": "1",
     "placeholder_price": "0.00",
-    "placeholder_comment": "...",
+    "placeholder_comment": "…",
     "footer_total": "Total:",
     "status_empty": "Empty",
     "header_category": "Category"
@@ -162,7 +162,7 @@
   "transactionsDataHook": {
     "alert_delete_success": "Transaction deleted",
     "alert_delete_error": "Failed to delete transaction",
-    "status_updating": "Updating..."
+    "status_updating": "Updating…"
   },
   "receipts": {
     "delete_warning": "You are about to delete a file. This action cannot be undone.",

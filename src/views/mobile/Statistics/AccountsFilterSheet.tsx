@@ -12,12 +12,14 @@ import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet"
 // Які рахунки враховувати: усі або вибрані, згруповані за власником.
 
 const TextAction = styled.button.attrs({ type: "button" })`
+  min-height: 44px;
+  margin: -12px 0;
   padding: 0;
   color: var(--m-accent);
   border: none;
   background: none;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   cursor: pointer;
 `;
 
@@ -107,7 +109,6 @@ export function AccountsFilterSheet({ open, onOpenChange, accounts, users, meId,
                   subtitle={<Meta>{a.currency}</Meta>}
                   trailing={value.includes(a.id) ? check : undefined}
                   onClick={() => toggle(a.id)}
-                  inset={64}
                 />
               ))}
             </Group>

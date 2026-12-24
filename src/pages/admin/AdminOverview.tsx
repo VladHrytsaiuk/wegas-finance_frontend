@@ -1,318 +1,235 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import {
-  HiOutlineChartBarSquare,
+  HiOutlineBuildingStorefront,
+  HiOutlineBuildingLibrary,
+  HiOutlineClipboardDocumentCheck,
+  HiOutlineFolder,
+  HiOutlineReceiptPercent,
   HiOutlineUsers,
-  HiOutlineUserGroup,
-  HiOutlineBanknotes,
-  HiOutlineInbox,
-  HiOutlineExclamationTriangle,
-  HiOutlineBoltSlash,
 } from "react-icons/hi2";
-import { useAdminOverview, useAdminOverviewMutations } from "../../hooks/Admin/useAdminOverview";
 
-// --- STYLES ---
-const Page = styled.section`
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-`;
+import { Column, Columns } from "../../desktop/Board";
+import { useAdminOverview, useSetMaintenance } from "../../hooks/Admin/useAdminOverview";
+import { useAdminUsers, useAudit } from "../../hooks/Admin/useAdminUsers";
+import { useIsMobile } from "../../hooks/useIsMobile";
+import { usePageTitle } from "../../hooks/usePageTitle";
+import { useUserRole } from "../../hooks/useUserRole";
+import { plural } from "../../mobile/plural";
+import { ConfirmSheet } from "../../mobile/ui/ConfirmSheet";
+import { Footnote, Switch } from "../../mobile/ui/Field";
+import { Group, Meta, Row, Section, SectionAction } from "../../mobile/ui/Group";
+import { LargeTitle } from "../../mobile/ui/Screen";
+import { Tile } from "../../mobile/ui/Tile";
+import { AdminScreen, Loading, LoadProblem, Panel } from "./AdminScreen";
+import { dayTitle } from "./audit";
+import { AuditRow } from "./AuditRow";
 
-const PageHeader = styled.header`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0 1.75rem;
+// Стан системи: скільки всього, що не працює, технічні роботи, у кого є доступ.
 
-  h1 {
-    margin: 0;
-    color: var(--color-text-main);
-    font-size: 1.55rem;
-    line-height: 1.2;
-  }
-  p {
-    margin: 0.5rem 0 0;
-    color: var(--color-text-secondary);
-    font-size: 0.92rem;
-  }
-`;
-
-const Eyebrow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin-bottom: 0.55rem;
-  color: var(--color-brand-700);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-
-  svg {
-    width: 16px;
-    height: 16px;
-  }
-`;
-
-const DashboardGrid = styled.div`
+const Figures = styled.dl`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1.2rem;
-  margin-bottom: 2rem;
-`;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 20px 16px;
+  margin: 0;
 
-const StatCard = styled.div<{ $isWarning?: boolean }>`
-  background: var(--color-bg-surface);
-  border: 1px solid ${(p) => (p.$isWarning ? "var(--color-danger-500, #ef4444)" : "var(--color-border)")};
-  border-radius: 16px;
-  padding: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  box-shadow: var(--shadow-sm);
-  position: relative;
-  overflow: hidden;
+  dt {
+    font-size: 14px;
+    color: var(--m-label-2);
+  }
 
-  ${(p) =>
-    p.$isWarning &&
-    `
-    background: linear-gradient(135deg, var(--color-bg-surface) 0%, rgba(239, 68, 68, 0.05) 100%);
-  `}
-`;
+  dd {
+    margin: 2px 0 0;
+    font-size: 28px;
+    line-height: 1.15;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
 
-const StatHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--color-text-secondary);
-  font-size: 0.9rem;
-  font-weight: 600;
-
-  svg {
-    width: 24px;
-    height: 24px;
-    color: var(--color-text-tertiary);
+  small {
+    display: block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--m-label-2);
   }
 `;
 
-const StatValue = styled.div<{ $isWarning?: boolean }>`
-  font-size: 2.2rem;
-  font-weight: 800;
-  color: ${(p) => (p.$isWarning ? "var(--color-danger-600, #dc2626)" : "var(--color-text-main)")};
-  line-height: 1;
-`;
+const number = (value: number) => value.toLocaleString("uk-UA");
 
-const StatSubtitle = styled.div`
-  font-size: 0.8rem;
-  color: var(--color-text-tertiary);
-`;
-
-const MaintenanceCard = styled.div<{ $isActive: boolean }>`
-  background: ${(p) =>
-    p.$isActive
-      ? "linear-gradient(135deg, var(--color-danger-600, #dc2626), var(--color-danger-700, #b91c1c))"
-      : "var(--color-bg-surface)"};
-  border: 1px solid ${(p) => (p.$isActive ? "transparent" : "var(--color-border)")};
-  border-radius: 16px;
-  padding: 1.5rem 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-shadow: var(--shadow-sm);
-  color: ${(p) => (p.$isActive ? "#fff" : "var(--color-text-main)")};
-`;
-
-const MaintenanceInfo = styled.div`
-  h2 {
-    margin: 0 0 0.4rem;
-    font-size: 1.2rem;
-  }
-  p {
-    margin: 0;
-    font-size: 0.9rem;
-    opacity: 0.8;
-  }
-`;
-
-const ToggleSwitch = styled.button<{ $isActive: boolean }>`
-  width: 56px;
-  height: 32px;
-  border-radius: 999px;
-  background: ${(p) => (p.$isActive ? "#fff" : "var(--color-border)")};
-  border: none;
-  cursor: ${(p) => (p.disabled ? "not-allowed" : "pointer")};
-  position: relative;
-  transition: background 0.3s;
-  opacity: ${(p) => (p.disabled ? 0.6 : 1)};
-
-  &::after {
-    content: "";
-    position: absolute;
-    top: 4px;
-    left: ${(p) => (p.$isActive ? "28px" : "4px")};
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: ${(p) => (p.$isActive ? "var(--color-danger-600, #dc2626)" : "#fff")};
-    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  }
-`;
-
-const LoadingEmpty = styled.div`
-  min-height: 280px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-secondary);
-`;
-
-const ErrorMessage = styled.div`
-  color: var(--color-danger-600);
-  background: var(--color-danger-100);
-  padding: 1rem;
-  border-radius: 8px;
-  text-align: center;
-`;
+const SECTIONS = [
+  { to: "/admin/users", label: "Користувачі", icon: <HiOutlineUsers size={18} /> },
+  { to: "/admin/categories", label: "Категорії", icon: <HiOutlineFolder size={18} /> },
+  { to: "/admin/counterparties", label: "Контрагенти", icon: <HiOutlineBuildingStorefront size={18} /> },
+  { to: "/admin/audit", label: "Журнал", icon: <HiOutlineClipboardDocumentCheck size={18} /> },
+];
 
 export default function AdminOverview() {
-  const { data, isLoading, isError } = useAdminOverview();
-  const { toggleMaintenance } = useAdminOverviewMutations();
+  usePageTitle("Адмін-панель");
+  const isMobile = useIsMobile();
+  const navigate = useNavigate();
+  const { user } = useUserRole();
+  const { data: stats, isLoading, isError, refetch } = useAdminOverview();
+  const { data: people } = useAdminUsers();
+  const { data: audit } = useAudit(0, "", 5);
+  const maintenance = useSetMaintenance();
+  const [confirm, setConfirm] = useState(false);
 
-  const handleToggleMaintenance = () => {
-    if (!data) return;
-    const isCurrentlyMaintenance = !!data.maintenance_mode;
-    
-    const message = isCurrentlyMaintenance
-      ? "Вимкнути Maintenance Mode? Користувачі знову зможуть заходити."
-      : "Увімкнути Maintenance Mode? Всі звичайні користувачі побачать заглушку, API буде недоступне.";
-      
-    if (confirm(message)) {
-      toggleMaintenance.mutate(!isCurrentlyMaintenance);
-    }
-  };
+  if (isError && !stats) return <LoadProblem onRetry={refetch} />;
 
-  if (isLoading) {
-    return (
-      <Page>
-        <LoadingEmpty>Завантаження даних...</LoadingEmpty>
-      </Page>
-    );
-  }
+  const on = !!stats?.maintenance_mode;
+  const receipts = stats?.inbox_parse_errors ?? 0;
+  const silent = stats?.failed_monobank ?? 0;
 
-  if (isError) {
-    return (
-      <Page>
-        <ErrorMessage>Помилка при завантаженні статистики.</ErrorMessage>
-      </Page>
-    );
-  }
+  const figures = stats && (
+    <Figures>
+      <div>
+        <dt>Користувачі</dt>
+        <dd>
+          {number(stats.total_users)}
+          <small>{stats.new_users_7_days > 0 ? `+${number(stats.new_users_7_days)} за 7 днів` : "нових за 7 днів немає"}</small>
+        </dd>
+      </div>
+      <div>
+        <dt>Сімʼї</dt>
+        <dd>{number(stats.total_families)}</dd>
+      </div>
+      <div>
+        <dt>Операції</dt>
+        <dd>{number(stats.total_transactions)}</dd>
+      </div>
+      <div>
+        <dt>Чеки</dt>
+        <dd>{number(stats.total_inbox_entries)}</dd>
+      </div>
+    </Figures>
+  );
+
+  const attention = stats && (
+    <Section title="Потребує уваги">
+      {receipts === 0 && silent === 0 ? (
+        <Footnote style={{ margin: 0 }}>Усе гаразд: чеки розпізнаються, Monobank оновлюється.</Footnote>
+      ) : (
+        <Group>
+          {receipts > 0 && (
+            <Row
+              leading={<Tile icon={<HiOutlineReceiptPercent size={18} />} tint="orange" />}
+              title={`${number(receipts)} ${plural(receipts, "чек чекає", "чеки чекають", "чеків чекають")} перевірки`}
+              subtitle="Застосунок не розпізнав їх сам. Розбирають власники у своїх «Чеках»."
+              wrapSubtitle
+            />
+          )}
+          {silent > 0 && (
+            <Row
+              leading={<Tile icon={<HiOutlineBuildingLibrary size={18} />} tint="orange" />}
+              title={`Monobank мовчить: ${number(silent)} ${plural(silent, "підключення", "підключення", "підключень")}`}
+              subtitle="Понад добу без оновлень. Найчастіше протермінувався токен."
+              wrapSubtitle
+            />
+          )}
+        </Group>
+      )}
+    </Section>
+  );
+
+  const works = stats && (
+    <Section title="Технічні роботи">
+      <Group>
+        <Row
+          title={on ? "Застосунок закрито для всіх, крім адмінів" : "Застосунок працює для всіх"}
+          trailing={
+            <Switch
+              label="Технічні роботи"
+              checked={on}
+              disabled={maintenance.isPending}
+              onChange={() => setConfirm(true)}
+            />
+          }
+        />
+      </Group>
+      <Footnote>
+        Якщо вийдете з акаунта під час робіт, вхід для адміна: <span translate="no">/login?admin=true</span>
+      </Footnote>
+    </Section>
+  );
+
+  const access = people && (
+    <Section title="Хто має доступ" action={<SectionAction to="/admin/users">Користувачі</SectionAction>}>
+      <Group>
+        {people.admins.map((a) => (
+          <Row
+            key={a.id}
+            title={a.name}
+            subtitle={a.email}
+            trailing={<Meta>{a.id === user?.id ? "Це ви" : a.is_active ? "" : "Заблоковано"}</Meta>}
+          />
+        ))}
+      </Group>
+      <Footnote>Панель бачать лише ці акаунти. Роль у сімʼї, навіть «CEO», доступу не дає.</Footnote>
+    </Section>
+  );
+
+  const recent = audit && audit.logs.length > 0 && (
+    <Section title="Останні події" action={<SectionAction to="/admin/audit">Журнал</SectionAction>}>
+      <Group>
+        {audit.logs.map((log) => (
+          <AuditRow key={log.id} log={log} when={dayTitle(new Date(log.created_at))} />
+        ))}
+      </Group>
+    </Section>
+  );
+
+  const head = <LargeTitle title="Стан системи" />;
 
   return (
-    <Page>
-      <PageHeader>
-        <div>
-          <Eyebrow>
-            <HiOutlineChartBarSquare /> Platform admin
-          </Eyebrow>
-          <h1>Огляд системи</h1>
-          <p>Ключові показники WeGaS Finance, статистика та керування станом.</p>
-        </div>
-      </PageHeader>
-
-      <DashboardGrid>
-        <StatCard>
-          <StatHeader>
-            Користувачі
-            <HiOutlineUsers />
-          </StatHeader>
-          <StatValue>{data?.total_users || 0}</StatValue>
-          <StatSubtitle>
-            + {data?.new_users_7_days || 0} за останні 7 днів
-          </StatSubtitle>
-        </StatCard>
-
-        <StatCard>
-          <StatHeader>
-            Сім'ї
-            <HiOutlineUserGroup />
-          </StatHeader>
-          <StatValue>{data?.total_families || 0}</StatValue>
-          <StatSubtitle>
-            Зареєстровано в системі
-          </StatSubtitle>
-        </StatCard>
-
-        <StatCard>
-          <StatHeader>
-            Транзакції
-            <HiOutlineBanknotes />
-          </StatHeader>
-          <StatValue>{data?.total_transactions || 0}</StatValue>
-          <StatSubtitle>
-            Всього створено записів
-          </StatSubtitle>
-        </StatCard>
-
-        <StatCard>
-          <StatHeader>
-            Чеки в Inbox
-            <HiOutlineInbox />
-          </StatHeader>
-          <StatValue>{data?.total_inbox_entries || 0}</StatValue>
-          <StatSubtitle>
-            Очікують або оброблені
-          </StatSubtitle>
-        </StatCard>
-      </DashboardGrid>
-
-      <h3>Проблемні зони</h3>
-      <DashboardGrid>
-        <StatCard $isWarning={(data?.inbox_parse_errors || 0) > 0}>
-          <StatHeader>
-            Помилки чеків
-            <HiOutlineExclamationTriangle />
-          </StatHeader>
-          <StatValue $isWarning={(data?.inbox_parse_errors || 0) > 0}>
-            {data?.inbox_parse_errors || 0}
-          </StatValue>
-          <StatSubtitle>
-            Потребують ручного рев'ю
-          </StatSubtitle>
-        </StatCard>
-
-        <StatCard $isWarning={(data?.failed_monobank || 0) > 0}>
-          <StatHeader>
-            Збої Monobank
-            <HiOutlineBoltSlash />
-          </StatHeader>
-          <StatValue $isWarning={(data?.failed_monobank || 0) > 0}>
-            {data?.failed_monobank || 0}
-          </StatValue>
-          <StatSubtitle>
-            Синхронізація &gt; 24 год тому
-          </StatSubtitle>
-        </StatCard>
-      </DashboardGrid>
-
-      <h3>Керування</h3>
-      <MaintenanceCard $isActive={!!data?.maintenance_mode}>
-        <MaintenanceInfo>
-          <h2>Технічне обслуговування (Maintenance Mode)</h2>
-          <p>
-            {data?.maintenance_mode
-              ? "Увага! Додаток наразі заблокований для звичайних користувачів."
-              : "Система працює в штатному режимі. Доступ відкрито для всіх."}
-          </p>
-        </MaintenanceInfo>
-
-        <ToggleSwitch
-          $isActive={!!data?.maintenance_mode}
-          onClick={handleToggleMaintenance}
-          disabled={toggleMaintenance.isPending}
-          title="Toggle Maintenance Mode"
-        />
-      </MaintenanceCard>
-    </Page>
+    <AdminScreen back={{ label: "Ще", onBack: () => navigate("/more") }}>
+      {isMobile ? (
+        <>
+          {head}
+          {isLoading ? <Loading /> : figures}
+          {attention}
+          <Section title="Розділи">
+            <Group>
+              {SECTIONS.map((s) => (
+                <Row key={s.to} to={s.to} leading={<Tile icon={s.icon} />} title={s.label} chevron />
+              ))}
+            </Group>
+          </Section>
+          {works}
+          {access}
+          {recent}
+        </>
+      ) : (
+        <Columns>
+          <Column>
+            <Panel>
+              {head}
+              {isLoading ? <Loading /> : figures}
+            </Panel>
+            {attention && <Panel>{attention}</Panel>}
+            {recent && <Panel>{recent}</Panel>}
+          </Column>
+          <Column>
+            {works && <Panel>{works}</Panel>}
+            {access && <Panel>{access}</Panel>}
+          </Column>
+        </Columns>
+      )}
+      <ConfirmSheet
+        open={confirm}
+        onOpenChange={setConfirm}
+        message={
+          on
+            ? "Відкрити застосунок для всіх?"
+            : "Закрити застосунок на технічні роботи? Усі, крім адмінів, побачать заставку й не зможуть нічого робити, доки не вимкнете."
+        }
+        actions={[
+          { label: on ? "Відкрити" : "Закрити на роботи", destructive: !on, onSelect: () => maintenance.mutate(!on) },
+        ]}
+      />
+    </AdminScreen>
   );
 }

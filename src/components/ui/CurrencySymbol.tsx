@@ -1,4 +1,3 @@
-import React from "react";
 import styled from "styled-components";
 
 const StyledSymbol = styled.span<{ $size?: string }>`

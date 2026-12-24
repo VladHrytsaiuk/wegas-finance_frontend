@@ -23,12 +23,12 @@ export interface ServiceType {
 }
 
 export const SERVICE_TYPES: ServiceType[] = [
-  { value: "electricity", label: "Електроенергія", unit: "kW", color: "#f59e0b", Icon: HiOutlineBolt },
-  { value: "water", label: "Водопостачання", unit: "m3", color: "#3b82f6", Icon: HiOutlineBeaker },
-  { value: "gas", label: "Газопостачання", unit: "m3", color: "#ef4444", Icon: HiOutlineFire },
+  { value: "electricity", label: "Електроенергія", unit: "кВт·год", color: "#f59e0b", Icon: HiOutlineBolt },
+  { value: "water", label: "Водопостачання", unit: "м³", color: "#3b82f6", Icon: HiOutlineBeaker },
+  { value: "gas", label: "Газопостачання", unit: "м³", color: "#ef4444", Icon: HiOutlineFire },
   { value: "internet", label: "Інтернет / ТБ", unit: "міс", color: "#10b981", Icon: HiOutlineWifi },
   { value: "rent", label: "Квартплата / Оренда", unit: "міс", color: "#6366f1", Icon: HiOutlineHome },
-  { value: "heating", label: "Опалення", unit: "Gcal", color: "#f97316", Icon: HiOutlineSun },
+  { value: "heating", label: "Опалення", unit: "Гкал", color: "#f97316", Icon: HiOutlineSun },
 ];
 
 const OTHER_TYPE: ServiceType = {
@@ -123,7 +123,8 @@ export const fmtNumber = (value: number | undefined | null, digits = 2) =>
 /** «2026-03» → «березень 2026». */
 export function monthLabel(value: string): string {
   try {
-    return format(parse(value, "yyyy-MM", new Date()), "LLLL yyyy", { locale: uk });
+    const text = format(parse(value, "yyyy-MM", new Date()), "LLLL yyyy", { locale: uk });
+    return text.charAt(0).toUpperCase() + text.slice(1);
   } catch {
     return value;
   }
@@ -131,3 +132,13 @@ export function monthLabel(value: string): string {
 
 export const dateLabel = (ms?: number | null) =>
   ms ? format(new Date(ms), "dd.MM.yyyy") : "—";
+
+/** Старі лічильники зберегли одиниці латиницею («m3», «kW») — показуємо звичні. */
+const UNIT_LABELS: Record<string, string> = {
+  m3: "м³",
+  kw: "кВт·год",
+  "kw/h": "кВт·год",
+  kwh: "кВт·год",
+  gcal: "Гкал",
+};
+export const unitLabel = (unit?: string) => UNIT_LABELS[(unit ?? "").toLowerCase()] ?? unit ?? "";

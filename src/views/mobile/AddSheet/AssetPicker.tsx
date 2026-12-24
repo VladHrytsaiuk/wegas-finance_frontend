@@ -18,6 +18,7 @@ import { Sheet, PrimaryButton } from "../../../mobile/ui/Sheet";
 import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Tile } from "../../../mobile/ui/Tile";
+import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 
 // Актив операції: наявний або новий «на льоту» (лише для витрати — так створює
 // бекенд, ціною стає сума операції). Поля нового — як у старій формі.
@@ -74,31 +75,13 @@ const FieldInput = styled.input<{ $align?: "left" | "right" }>`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
   text-align: ${(p) => p.$align ?? "right"};
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 17px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
 `;
 
 interface AssetPickerProps {
@@ -181,7 +164,7 @@ export function AssetPicker({
         }
       >
         <Section caption="Тип">
-          <ChipRow role="group" aria-label="Тип активу">
+          <WrapRow role="group" aria-label="Тип активу">
             {ASSET_TYPES.map((t) => (
               <Chip
                 key={t.value}
@@ -193,7 +176,7 @@ export function AssetPicker({
                 {t.label}
               </Chip>
             ))}
-          </ChipRow>
+          </WrapRow>
         </Section>
         <Group>
           <Row
@@ -261,7 +244,6 @@ export function AssetPicker({
                     : "Додати"}
                 </Meta>
               }
-              inset={48}
             />
           )}
         </Group>
@@ -298,14 +280,12 @@ export function AssetPicker({
               title={
                 newAsset ? `Новий: ${newAsset.name} — змінити` : "Новий актив"
               }
-              inset={16}
             />
           )}
           {(assetId || newAsset) && (
             <Row
               onClick={() => choose("", null)}
               title="Без активу"
-              inset={16}
             />
           )}
         </Group>
@@ -326,7 +306,6 @@ export function AssetPicker({
               trailing={
                 asset.id === assetId ? <Check aria-label="Обрано" /> : undefined
               }
-              inset={58}
             />
           ))}
         </Group>

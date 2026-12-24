@@ -28,7 +28,7 @@ const CodeInput = styled.input`
   box-sizing: border-box;
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
@@ -57,7 +57,7 @@ export function JoinSheet({ open, onOpenChange }: JoinSheetProps) {
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Приєднатися до родини"
+      title="Вступ до родини"
       footer={
         <PrimaryButton type="button" disabled={code.length !== 6 || join.isPending} onClick={() => join.mutate()}>
           Приєднатися

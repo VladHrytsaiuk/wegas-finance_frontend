@@ -22,25 +22,9 @@ import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { NavBar } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
 import { Tile } from "../../../mobile/ui/Tile";
+import { Page, Body } from "../../../mobile/ui/Page";
 
 // Налаштування: профіль зверху, далі розділи. Кожен розділ — окремий екран.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 0 16px 32px;
-`;
 
 const Avatar = styled.span`
   width: 56px;
@@ -86,7 +70,6 @@ function MobileSettings() {
             title={me?.name || "Профіль"}
             subtitle={me?.email ? `${me.email}${me.role_id ? ` · ${ROLE_LABEL[me.role_id] ?? ""}` : ""}` : undefined}
             chevron
-            inset={84}
           />
         </Group>
 
@@ -96,7 +79,6 @@ function MobileSettings() {
             leading={icon(<HiOutlineUserGroup size={18} />)}
             title="Родина"
             trailing={members > 0 ? <Meta>{members}</Meta> : undefined}
-            inset={58}
             chevron
           />
           <Row
@@ -104,7 +86,6 @@ function MobileSettings() {
             leading={icon(<HiOutlinePuzzlePiece size={18} />)}
             title="Інтеграції"
             trailing={<Meta>Monobank, Telegram</Meta>}
-            inset={58}
             chevron
           />
         </Group>
@@ -115,21 +96,18 @@ function MobileSettings() {
               to="/settings/categories"
               leading={icon(<HiOutlineRectangleGroup size={18} />)}
               title="Категорії"
-              inset={58}
               chevron
             />
             <Row
               to="/settings/tags"
               leading={icon(<HiOutlineTag size={18} />)}
               title="Теги"
-              inset={58}
               chevron
             />
             <Row
               to="/settings/counterparties"
               leading={icon(<HiOutlineUsers size={18} />)}
               title="Контрагенти"
-              inset={58}
               chevron
             />
           </Group>
@@ -140,7 +118,6 @@ function MobileSettings() {
             to="/settings/export"
             leading={icon(<HiOutlineArrowDownTray size={18} />)}
             title="Експорт і резервна копія"
-            inset={58}
             chevron
           />
           <Row
@@ -148,14 +125,12 @@ function MobileSettings() {
             leading={icon(<HiOutlineCog6Tooth size={18} />)}
             title="Загальні"
             trailing={<Meta>Тема, мова, валюта</Meta>}
-            inset={58}
             chevron
           />
           <Row
             to="/settings/security"
             leading={icon(<HiOutlineShieldCheck size={18} />)}
             title="Безпека"
-            inset={58}
             chevron
           />
         </Group>
@@ -164,8 +139,7 @@ function MobileSettings() {
           <Row
             onClick={() => setLogoutOpen(true)}
             leading={icon(<HiOutlineArrowRightOnRectangle size={18} />)}
-            title={<span style={{ color: "var(--m-destructive, #ff3b30)" }}>Вийти</span>}
-            inset={58}
+            title={<span style={{ color: "var(--m-danger)" }}>Вийти</span>}
           />
         </Group>
       </Body>

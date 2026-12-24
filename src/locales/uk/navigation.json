@@ -1,4 +1,5 @@
 {
+  "soon": "скоро",
   "general": {
     "dashboard": "Головна",
     "statistics": "Статистика",
@@ -27,14 +28,14 @@
     "tools": "Інструменти"
   },
   "sidebar": {
-    "feedback_tooltip": "Залишити відгук",
+    "feedback_tooltip": "Написати в підтримку",
     "new_transaction": "Нова транзакція"
   },
   "workspace": {
     "finance": "Фінанси",
     "investments": "Інвестиції"
   },
-  "feedback": "Фідбек",
+  "feedback": "Підтримка",
   "workspaces": {
     "finance": "Фінанси",
     "investments": "Інвестиції"

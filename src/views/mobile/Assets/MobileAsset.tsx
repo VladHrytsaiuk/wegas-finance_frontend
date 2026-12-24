@@ -29,47 +29,12 @@ import {
   isThing,
   warranty,
 } from "./assets";
+import { daysText } from "../../../mobile/plural";
+import { Body, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Актив: вартість, характеристики (авто / нерухомість), вартість володіння,
 // гарантія з прогресом, документи, фото й історія операцій.
-
-const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
-  "data-m-screen": "",
-})`
-  min-height: 100%;
-  background: var(--m-bg);
-  color: var(--m-label);
-  font-family: var(--m-font);
-  -webkit-font-smoothing: antialiased;
-`;
-
-const Body = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 8px 16px 32px;
-`;
-
-const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  text-align: center;
-`;
-
-const HeroTitle = styled.h1`
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-`;
-
-const Value = styled.strong`
-  font-size: 30px;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-`;
 
 const PhotoStrip = styled.button`
   position: relative;
@@ -104,49 +69,23 @@ const PhotoStrip = styled.button`
   }
 `;
 
-const Progress = styled.span`
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin: 6px 0 2px;
-  border-radius: 3px;
-  background: var(--m-fill);
-  overflow: hidden;
-`;
-
-const Fill = styled.span<{ $pct: number; $color: string }>`
-  display: block;
-  height: 100%;
-  width: ${(p) => p.$pct}%;
-  border-radius: 3px;
-  background: ${(p) => p.$color};
-`;
-
 const Tone = styled.span<{ $tone: "ok" | "warn" | "bad" }>`
   font-weight: 600;
   color: ${(p) =>
-    p.$tone === "ok" ? "var(--m-accent)" : p.$tone === "warn" ? "#b45309" : "#c2410c"};
+    p.$tone === "ok" ? "var(--m-accent)" : p.$tone === "warn" ? "var(--m-warn)" : "var(--m-warn)"};
 `;
 
 const Sub = styled.span`
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
 `;
 
 const Mono = styled.span`
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 15px;
   word-break: break-all;
-`;
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
 `;
 
 export default function MobileAsset() {
@@ -208,9 +147,9 @@ export default function MobileAsset() {
   const tco = asset.price + maintenance - income;
   const current = asset.stats?.current_value || asset.current_price || asset.price;
   const guaranteeColor = guarantee?.expired
-    ? "#ef4444"
+    ? "var(--m-warn)"
     : guarantee?.expiring
-      ? "#f59e0b"
+      ? "var(--m-warn)"
       : "var(--m-accent)";
 
   return (
@@ -225,20 +164,17 @@ export default function MobileAsset() {
         }
       />
       <Body>
-        <Hero>
-          <Tile icon={<type.Icon size={32} />} tint="gray" size={64} />
-          <HeroTitle>{asset.name}</HeroTitle>
-          <Meta>
-            {type.label}
-            {asset.is_sold ? " · Продано" : ""}
-          </Meta>
-          <Value>{money(current)}</Value>
-          <Meta>поточна вартість</Meta>
-        </Hero>
+        <DetailHero
+          tile={<Tile icon={<type.Icon size={26} />} tint="gray" size={48} />}
+          title={asset.name}
+          meta={asset.is_sold ? `${type.label}, продано` : type.label}
+          amount={money(current)}
+          note="Поточна вартість"
+        />
 
         {photos.length > 0 && (
           <PhotoStrip type="button" aria-label="Відкрити фото" onClick={() => setViewer(true)}>
-            <img src={photos[0]} alt="" />
+            <img src={photos[0]} alt="" height={240} />
             {photos.length > 1 && (
               <span>
                 <HiOutlinePhoto size={14} /> +{photos.length - 1}
@@ -283,8 +219,8 @@ export default function MobileAsset() {
         <Section caption="Вартість володіння">
           <Group>
             <Row title="Покупка" trailing={money(asset.price)} />
-            <Row title="Обслуговування" trailing={`+ ${money(maintenance)}`} />
-            {income > 0 && <Row title="Доходи від активу" trailing={`− ${money(income)}`} />}
+            <Row title="Обслуговування" trailing={`${maintenance ? "+" : ""}${money(maintenance)}`} />
+            {income > 0 && <Row title="Доходи від активу" trailing={`−${money(income)}`} />}
             <Row title={<strong>Разом</strong>} trailing={<strong>{money(tco)}</strong>} />
           </Group>
         </Section>
@@ -297,9 +233,7 @@ export default function MobileAsset() {
                   title={dateLabel(asset.warranty_end)}
                   subtitle={
                     <Sub>
-                      <Progress>
-                        <Fill $pct={guarantee.percent} $color={guaranteeColor} />
-                      </Progress>
+                      <ProgressBar pct={guarantee.percent} color={guaranteeColor} />
                       {dateLabel(asset.purchase_date)} → {dateLabel(asset.warranty_end)} ·{" "}
                       {Math.round(guarantee.percent)}%
                     </Sub>
@@ -310,7 +244,7 @@ export default function MobileAsset() {
                         ? "Минула"
                         : guarantee.expiring
                           ? "Спливає"
-                          : `${guarantee.daysLeft} дн.`}
+                          : daysText(guarantee.daysLeft)}
                     </Tone>
                   }
                 />
@@ -331,7 +265,6 @@ export default function MobileAsset() {
                   leading={<HiOutlineDocumentText size={24} color="var(--m-label-2)" />}
                   title={doc.name}
                   trailing={<Meta>Відкрити</Meta>}
-                  inset={52}
                 />
               ))}
             </Group>

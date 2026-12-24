@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { HiOutlineTag, HiPlus } from "react-icons/hi2";
-import styled from "styled-components";
 
 import type { Tag } from "../../../types";
 import { usePageTitle } from "../../../hooks/usePageTitle";
@@ -19,19 +18,11 @@ import { Tile } from "../../../mobile/ui/Tile";
 import { PRESET_COLORS } from "../../../hooks/ui/useColorIconPicker";
 import { CATALOG_SORTS, matches, sortByName, type CatalogSort } from "./catalog";
 import { SettingsScreen } from "./SettingsScreen";
+import { plural } from "../../../mobile/plural";
 import { SortBar } from "./SortBar";
+import { Empty } from "../../../mobile/ui/Empty";
 
 // Теги: список, пошук, сортування, новий тег (назва й колір), видалення.
-
-const Empty = styled.p`
-  margin: 0;
-  padding: 24px 16px;
-  border-radius: var(--m-radius-group);
-  background: var(--m-surface);
-  text-align: center;
-  font-size: 15px;
-  color: var(--m-label-2);
-`;
 
 function NewTagSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const queryClient = useQueryClient();
@@ -64,7 +55,6 @@ function NewTagSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
             leading={<Tile icon={<HiOutlineTag size={18} />} color={color} size={30} />}
             title="Назва"
             trailing={<RowInput aria-label="Назва тегу" autoFocus value={name} onChange={(e) => setName(e.target.value)} />}
-            inset={58}
           />
         </Group>
       </Section>
@@ -106,14 +96,16 @@ export default function MobileTags() {
       }
     >
       {tags.length > 6 && <SearchField value={query} onChange={setQuery} label="Пошук тегів" />}
-      {visible.length > 1 && <SortBar sort={sort} onOpen={() => setSortOpen(true)} />}
 
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : visible.length === 0 ? (
         <Empty>{tags.length === 0 ? "Тегів ще немає. Натисніть «+», щоб додати." : "Нічого не знайдено"}</Empty>
       ) : (
-        <Section caption={`Теги · ${visible.length}`}>
+        <Section
+          caption={`${visible.length} ${plural(visible.length, "тег", "теги", "тегів")}`}
+          action={visible.length > 1 && <SortBar sort={sort} onOpen={() => setSortOpen(true)} />}
+        >
           <Group>
             {visible.map((tag) => (
               <Row
@@ -121,7 +113,6 @@ export default function MobileTags() {
                 onClick={() => setTarget(tag)}
                 leading={<Tile icon={<HiOutlineTag size={18} />} color={tag.color} size={30} />}
                 title={tag.name}
-                inset={58}
               />
             ))}
           </Group>

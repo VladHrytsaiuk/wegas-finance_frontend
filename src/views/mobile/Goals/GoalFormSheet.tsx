@@ -19,6 +19,7 @@ import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AppearancePicker } from "../../../mobile/ui/AppearancePicker";
 import { AccountPicker } from "../AddSheet/Pickers";
+import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 
 // Створення й редагування цілі: усі поля старої CreateGoalModal. Збереження —
 // через той самий useCreateGoal (фото, нова скарбничка або наявний рахунок).
@@ -33,12 +34,12 @@ const Field = styled.input<{ $align?: "left" | "right" }>`
   background: none;
   outline: none;
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--m-label);
   text-align: ${(p) => p.$align ?? "right"};
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
 `;
 
@@ -57,26 +58,8 @@ const TextArea = styled.textarea`
   box-sizing: border-box;
 
   &::placeholder {
-    color: var(--m-label-3);
+    color: var(--m-placeholder);
   }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const Chip = styled.button<{ $active: boolean }>`
-  height: 34px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 17px;
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-surface)")};
 `;
 
 const PhotoPreview = styled.img`
@@ -117,7 +100,7 @@ const AddDeadline = styled.button`
 const Error = styled.p`
   margin: -12px 4px 0;
   font-size: 13px;
-  color: #ff3b30;
+  color: var(--m-danger);
 `;
 
 // Сума з будь-яким роздільником → число в основних одиницях.
@@ -275,7 +258,6 @@ export function GoalFormSheet({
               onChange={(e) => setName(e.target.value)}
             />
           }
-          inset={58}
         />
         <Row
           title="Сума"
@@ -405,7 +387,7 @@ export function GoalFormSheet({
         {visibility === "public" && members.length > 0 && (
           <>
             <Meta>Приховати від:</Meta>
-            <ChipRow role="group" aria-label="Приховати від">
+            <WrapRow role="group" aria-label="Приховати від">
               {members.map((u) => {
                 const active = hiddenFrom.includes(u.id);
                 return (
@@ -426,7 +408,7 @@ export function GoalFormSheet({
                   </Chip>
                 );
               })}
-            </ChipRow>
+            </WrapRow>
           </>
         )}
       </Section>
@@ -447,7 +429,6 @@ export function GoalFormSheet({
             onClick={() => photoInput.current?.click()}
             leading={<HiOutlinePhoto size={22} color="var(--m-accent)" />}
             title={photoUrl ? "Змінити фото" : "Додати фото"}
-            inset={50}
           />
           {photoUrl && (
             <Row
@@ -455,9 +436,8 @@ export function GoalFormSheet({
                 setPhotoFile(null);
                 setPhotoRemoved(true);
               }}
-              leading={<HiOutlineTrash size={22} color="#ff3b30" />}
+              leading={<HiOutlineTrash size={22} color="var(--m-danger)" />}
               title="Прибрати фото"
-              inset={50}
             />
           )}
           <Row

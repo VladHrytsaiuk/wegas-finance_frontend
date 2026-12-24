@@ -7,6 +7,7 @@ import styled from "styled-components";
 import { createTagApi, getTagsApi } from "../../../services/apiTags";
 import { Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import { Group, Row } from "../../../mobile/ui/Group";
+import { Empty } from "../../../mobile/ui/Empty";
 import { SearchField } from "../../../mobile/ui/SearchField";
 
 // Теги операції: кілька одразу, пошук і створення нового (колір як у старій формі).
@@ -92,15 +93,7 @@ export function TagPicker({
         placeholder="Пошук або новий тег"
         label="Пошук тегу"
       />
-      {q && !exists && (
-        <Group>
-          <Row
-            onClick={() => create.mutate(q)}
-            title={create.isPending ? "Додаємо…" : `Створити тег «${q}»`}
-            inset={16}
-          />
-        </Group>
-      )}
+      {!q && tags.length === 0 && <Empty>Тегів ще немає. Введіть назву вище, щоб створити перший.</Empty>}
       {filtered.length > 0 && (
         <Group>
           {filtered.map((tag) => (
@@ -114,9 +107,16 @@ export function TagPicker({
                   <Check aria-label="Обрано" />
                 ) : undefined
               }
-              inset={46}
             />
           ))}
+        </Group>
+      )}
+      {q && !exists && (
+        <Group>
+          <Row
+            onClick={() => create.mutate(q)}
+            title={create.isPending ? "Додаємо…" : `Створити тег «${q}»`}
+          />
         </Group>
       )}
     </Sheet>
