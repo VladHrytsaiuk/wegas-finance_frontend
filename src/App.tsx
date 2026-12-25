@@ -24,6 +24,7 @@ import { WorkspaceProvider } from "./context/WorkspaceContext";
 import { SyncProvider } from "./context/SyncContext";
 import { BootstrapProvider, useBootstrap } from "./context/BootstrapContext";
 
+import { clearSavedQueries, keepQueries, restoreQueries } from "./offline/savedQueries";
 import { AppLock } from "./components/AppLock";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/ui/AppLayout";
@@ -99,14 +100,20 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60 * 1000,
+      // Без мережі запит має одразу впасти, а не мовчки чекати: інакше порожній
+      // екран казав би «тут нічого немає».
+      networkMode: "always",
+      refetchOnReconnect: true,
       // «Не знайдено» чи «немає доступу» повтор не виправить; збій мережі — так.
       retry: (failures, error) => {
         const status = isAxiosError(error) ? error.response?.status : undefined;
-        return failures < 3 && !(status && status >= 400 && status < 500);
+        return navigator.onLine && failures < 3 && !(status && status >= 400 && status < 500);
       },
     },
+    mutations: { networkMode: "always" },
   },
 });
+keepQueries(queryClient);
 
 // Профіль памʼятаємо між запусками: з ним екран зʼявляється одразу, а сервер тим
 // часом підтверджує вхід. updatedAt: 0 — знімок завжди перепитуємо.
@@ -115,7 +122,10 @@ const savedProfile = readSnapshot<UserProfile>(PROFILE);
 if (savedProfile) queryClient.setQueryData(["me"], savedProfile, { updatedAt: 0 });
 queryClient.getQueryCache().subscribe((event) => {
   if (event.query.queryKey[0] !== "me" || event.query.queryKey.length > 1) return;
-  if (event.type === "removed") clearSnapshots();
+  if (event.type === "removed") {
+    clearSnapshots();
+    clearSavedQueries();
+  }
   else if (event.type === "updated" && event.action.type === "success") writeSnapshot(PROFILE, event.query.state.data);
 });
 
@@ -123,9 +133,10 @@ queryClient.getQueryCache().subscribe((event) => {
 // eslint-disable-next-line react-refresh/only-export-components
 export async function prepareApp() {
   const isMobile = window.innerWidth < 768;
-  if (!localStorage.getItem("token")) return;
+  const restored = restoreQueries(queryClient);
+  if (!localStorage.getItem("token")) return restored;
   void queryClient.prefetchQuery({ queryKey: ["me"], queryFn: getMeApi, retry: 1 });
-  await preloadScreen(window.location.pathname, isMobile);
+  await Promise.all([restored, preloadScreen(window.location.pathname, isMobile)]);
   window.setTimeout(() => void preloadMainScreens(isMobile), 2500);
 }
 

@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { format, isToday } from "date-fns";
 import styled from "styled-components";
 
 import { desk } from "../../desktop/pane";
 
+import { flushOutbox } from "../../offline/outbox";
 import { useConnectionProblem } from "../useConnectionProblem";
 
 const Bar = styled.div`
@@ -21,6 +23,12 @@ const Bar = styled.div`
   color: var(--m-bg);
   font-family: var(--m-font);
   font-size: 15px;
+
+  small {
+    font-size: 14px;
+    opacity: 0.8;
+    white-space: nowrap;
+  }
 
   ${desk} {
     left: auto;
@@ -49,18 +57,20 @@ const Retry = styled.button`
 
 /** Одне повідомлення про збій звʼязку для всіх екранів. */
 export function ConnectionNotice() {
-  const { failed, retry } = useConnectionProblem();
+  const { failed, savedAt, retry } = useConnectionProblem();
   const [busy, setBusy] = useState(false);
   if (!failed) return null;
   return (
     <Bar role="status" data-m-tabbar="">
-      <span>Немає звʼязку із сервером</span>
+      <span>
+        Немає звʼязку{savedAt > 0 && <small> · дані за {format(savedAt, isToday(savedAt) ? "HH:mm" : "dd.MM, HH:mm")}</small>}
+      </span>
       <Retry
         type="button"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
-          await retry().catch(() => undefined);
+          await Promise.all([retry().catch(() => undefined), flushOutbox()]);
           setBusy(false);
         }}
       >

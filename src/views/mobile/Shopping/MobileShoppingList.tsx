@@ -25,6 +25,7 @@ import { ScreenState } from "../../../mobile/ui/Loader";
 import { MoreMenu, type MenuAction } from "../../../mobile/ui/MoreMenu";
 import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
+import { recordId } from "../../../offline/recordId";
 import { ListTile } from "./ListTile";
 import { ShoppingListSheet } from "./ShoppingListSheet";
 import { parseHiddenFrom } from "./shopping";
@@ -260,7 +261,7 @@ export default function MobileShoppingList() {
     e.preventDefault();
     const name = newItem.trim();
     if (!name) return;
-    actions.addItem.mutate({ listId: list.id, name });
+    actions.addItem.mutate({ id: recordId(), listId: list.id, name });
     setNewItem(""); // фокус лишається в полі — можна вводити наступний товар
   };
 

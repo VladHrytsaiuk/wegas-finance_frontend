@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import { HiOutlineArrowUturnLeft, HiOutlineBanknotes, HiOutlineDocumentText, HiOutlinePhoto } from "react-icons/hi2";
 import styled from "styled-components";
 
-import type { Account, Transaction } from "../../../types";
+import type { Transaction } from "../../../types";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { cancelAssetSale, deleteAsset, getAssetById } from "../../../services/apiAssets";
 import { getCategoriesApi } from "../../../services/apiCategories";
@@ -362,7 +362,7 @@ export default function MobileAsset() {
                   key={tx.id}
                   transaction={tx as unknown as TransactionListItem}
                   categories={categories}
-                  accounts={accounts as unknown as Account[]}
+                  accounts={accounts}
                   showDay
                 />
               ))}

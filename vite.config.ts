@@ -12,6 +12,8 @@ const manifest = {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Збережені на пристрої екрани дійсні лише для тієї збірки, яка їх записала.
+  define: { __BUILD_ID__: JSON.stringify(Date.now().toString(36)) },
   plugins: [
     react(),
     VitePWA({

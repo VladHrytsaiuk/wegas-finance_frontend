@@ -13,7 +13,7 @@ import { useSettings } from "../../../context/SettingsContext";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { getInboxPendingCountApi } from "../../../services/apiInbox";
-import type { Account, Category } from "../../../types";
+import type { Category } from "../../../types";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
 import { Screen, LargeTitle } from "../../../mobile/ui/Screen";
 import { Section, Group, Meta } from "../../../mobile/ui/Group";
@@ -27,6 +27,7 @@ import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { ReceiptList } from "../Inbox/ReceiptList";
 import { periodLabel } from "../Statistics/statistics";
 import { signedMoney, useDayGroups } from "./useDayGroups";
+import { WaitingOperations } from "./WaitingOperations";
 
 type Filter = "all" | "expense" | "income" | "inbox";
 
@@ -102,7 +103,7 @@ function MobileOperations() {
     date_from: period === "all" ? undefined : range.from,
     date_to: period === "all" ? undefined : range.to,
   });
-  const groups = useDayGroups(list.transactions as TransactionListItem[], accounts as unknown as Account[]);
+  const groups = useDayGroups(list.transactions as TransactionListItem[], accounts);
 
   // Довантаження, коли низ списку доходить до екрана.
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -163,11 +164,13 @@ function MobileOperations() {
             aria-label="Прибрати фільтр за рахунком"
             onClick={clearAccount}
           >
-            {(accounts as unknown as Account[]).find((a) => a.id === accountId)?.name ?? "Рахунок"}
+            {(accounts).find((a) => a.id === accountId)?.name ?? "Рахунок"}
             <HiXMark size={16} aria-hidden="true" />
           </Chip>}
         </WrapRow>
       )}
+
+      <WaitingOperations />
 
       {isInbox ? (
         <>
@@ -195,7 +198,7 @@ function MobileOperations() {
                     key={tx.id}
                     transaction={tx}
                     categories={categories as Category[]}
-                    accounts={accounts as unknown as Account[]}
+                    accounts={accounts}
                     subtitle={tx.displaySubtitle}
                     showTime
                   />

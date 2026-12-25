@@ -18,7 +18,7 @@ import { getMeters } from "../../../services/apiUtility";
 import { plural } from "../../../mobile/plural";
 import { formatMoney, sortTransactions } from "../../../utils/helpers";
 import { collapseTransfers } from "../../../mobile/transfers";
-import type { Account, Category } from "../../../types";
+import type { Category } from "../../../types";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
 import type { ReminderKind } from "../../../services/apiReminders";
 import type { Tint } from "../../../mobile/tokens";
@@ -99,7 +99,7 @@ export function useMobileOverview(recentLimit = 5) {
     () =>
       collapseTransfers(
         sortTransactions((recentQuery.data ?? []) as TransactionListItem[]),
-        accounts as unknown as Account[],
+        accounts,
       ).slice(0, recentLimit),
     [recentQuery.data, accounts, recentLimit],
   );
@@ -242,7 +242,7 @@ export function useMobileOverview(recentLimit = 5) {
     /** Ще жодного рахунку: замість нулів показуємо, з чого почати. */
     isNew: accountsLoaded && !accounts.some((a) => !a.is_group && !a.is_archived),
     noOperations: recentQuery.isSuccess && recent.length === 0,
-    accounts: accounts as unknown as Account[],
+    accounts: accounts,
     categories: categories as Category[],
     attention,
     // Сімейні ліміти поруч із грішми однієї людини лише плутали б.

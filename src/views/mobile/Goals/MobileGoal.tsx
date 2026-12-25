@@ -7,7 +7,6 @@ import toast from "react-hot-toast";
 import styled from "styled-components";
 import { HiOutlineArrowTopRightOnSquare, HiOutlinePause } from "react-icons/hi2";
 
-import type { Account } from "../../../types";
 import {
   deleteGoalApi,
   getGoalApi,
@@ -188,11 +187,11 @@ export default function MobileGoal() {
   }
 
   const stats = goalStats(goal);
-  const money = (minor: number, cur = goal.currency) =>
+  const money = (minor: number, cur: string = goal.currency) =>
     formatMoney(minor, cur, language);
   const photo = getUploadedFileUrl(goal.photo_url);
   const link = safeExternalUrl(goal.external_link);
-  const accounts = (goal.accounts ?? []) as (Account & { is_synced?: boolean })[];
+  const accounts = goal.accounts ?? [];
   const accountsTotal = accounts.reduce((sum, a) => sum + (a.balance || 0), 0);
   const canEdit = !goal.user_id || goal.user_id === me?.id;
   // Досягнуту ціль нема сенсу ставити на паузу — лише зняти з неї.

@@ -10,7 +10,6 @@ import {
   updateProfileApi,
   changePasswordApi,
 } from "../../services/apiUsers";
-import { useModal } from "../../components/ui/Modal";
 
 // --- Hook for Main Profile Form ---
 export const useProfileForm = () => {
@@ -88,7 +87,6 @@ export const useProfileForm = () => {
 // --- Hook for Change Password Modal ---
 export const useChangePasswordForm = () => {
   const { t } = useTranslation();
-  const { close } = useModal();
 
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -101,7 +99,6 @@ export const useChangePasswordForm = () => {
       setOldPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      close();
     },
     onError: (err: AxiosError<{ error?: string }>) => {
       const defaultMsg = t("settings:profilePage.pass_alert_error");
@@ -137,7 +134,6 @@ export const useChangePasswordForm = () => {
       setNewPassword,
       setConfirmPassword,
       handleSubmit,
-      closeModal: close,
     },
     t,
   };

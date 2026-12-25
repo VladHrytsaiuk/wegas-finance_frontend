@@ -8,6 +8,8 @@ import { useUserRole } from "../../hooks/useUserRole";
 import { useWebSocketAuth } from "../../hooks/useWebSocketAuth";
 import { useBudgetWarnings } from "../../hooks/Budgets/useBudgetWarnings";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { clearSavedQueries } from "../../offline/savedQueries";
+import { useOutboxSync } from "../../offline/useOutboxSync";
 
 import DesktopShell from "../../desktop/DesktopShell";
 import MobileLayout from "../../layouts/MobileLayout";
@@ -19,6 +21,7 @@ function AppLayout() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   useBudgetWarnings();
+  useOutboxSync();
 
   // Акаунт змінили в іншій вкладці: ця досі показувала б попередній, хоча
   // запити вже йдуть від нового. user_id пишеться лише під час входу й виходу.
@@ -52,6 +55,7 @@ function AppLayout() {
           );
 
           // 1. Invalidate all cached data
+          clearSavedQueries();
           queryClient.invalidateQueries();
 
           // 2. Clear specific finance data to prevent seeing old family data

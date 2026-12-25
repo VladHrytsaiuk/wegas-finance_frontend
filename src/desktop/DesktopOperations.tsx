@@ -32,6 +32,7 @@ import { getCounterpartiesApi } from "../services/apiCounterparties";
 import { getUsersApi } from "../services/apiUsers";
 import type { Account, Category, Counterparty } from "../types";
 import { signedMoney, useDayGroups } from "../views/mobile/Operations/useDayGroups";
+import { WaitingOperations } from "../views/mobile/Operations/WaitingOperations";
 import { SORTS, type OperationFilters, type OperationSort } from "./operationFilters";
 import { OperationsFilterSheet } from "./OperationsFilterSheet";
 import { DETAIL_WIDTH, FRAME_GAP, frame, panelSurface } from "./frame";
@@ -374,7 +375,7 @@ export default function DesktopOperations() {
 
   const byAmount = filters.sort.startsWith("amount");
   const rows = result.transactions as TransactionListItem[];
-  const typedAccounts = accounts as unknown as Account[];
+  const typedAccounts = accounts;
   const groups = useDayGroups(rows, typedAccounts, filters.sort === "date-asc");
 
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -515,6 +516,8 @@ export default function DesktopOperations() {
           <QuietButton onClick={resetAll}>Скинути все</QuietButton>
         </WrapRow>
       )}
+
+      <WaitingOperations />
 
       <Days aria-busy={result.isFetching}>
         {byAmount ? (

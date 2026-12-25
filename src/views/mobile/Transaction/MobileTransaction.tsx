@@ -20,7 +20,6 @@ import {
   HiPlus,
 } from "react-icons/hi2";
 
-import type { Account } from "../../../types";
 import type { TransactionFull } from "./transactionFull";
 import { useSettings } from "../../../context/SettingsContext";
 import { useUserRole } from "../../../hooks/useUserRole";
@@ -253,7 +252,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
       date: 0,
     }) as TransactionListItem,
     categories,
-    accounts: accounts as unknown as Account[],
+    accounts: accounts,
     baseCurrency,
     language,
   });

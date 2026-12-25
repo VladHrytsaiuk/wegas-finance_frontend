@@ -18,6 +18,8 @@ import { useWorkspace } from "../../../context/WorkspaceContext";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useSettingsLayout } from "../../../hooks/Settings/useSettingsLayout";
 import { getMeApi, getUsersApi } from "../../../services/apiUsers";
+import { useOutbox } from "../../../offline/outbox";
+import { plural } from "../../../mobile/plural";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { NavBar } from "../../../mobile/ui/NavBar";
@@ -55,6 +57,7 @@ function MobileSettings() {
   const { mode } = useWorkspace();
   const { actions } = useSettingsLayout();
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const waiting = useOutbox().length;
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: getMeApi });
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
@@ -150,7 +153,11 @@ function MobileSettings() {
       <ConfirmSheet
         open={logoutOpen}
         onOpenChange={setLogoutOpen}
-        message="Вийти з акаунта?"
+        message={
+          waiting
+            ? `Вийти з акаунта? ${waiting} ${plural(waiting, "запис", "записи", "записів")} ще не надіслано: ${waiting === 1 ? "він лишиться" : "вони лишаться"} на цьому пристрої до вашого наступного входу.`
+            : "Вийти з акаунта?"
+        }
         actions={[{ label: "Вийти", destructive: true, onSelect: actions.handleLogout }]}
       />
     </Page>

@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { format } from "date-fns";
 import { uk, enUS } from "date-fns/locale";
 import {
+  HiOutlineCloudArrowUp,
   HiOutlineInboxArrowDown,
   HiOutlineUsers,
   HiOutlineBolt,
@@ -18,7 +19,9 @@ import { desk } from "../../../desktop/pane";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { AvatarFace } from "../../../mobile/ui/Avatar";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
+import { useWaitingOperations } from "../../../offline/outbox";
 import { formatMoney } from "../../../utils/helpers";
+import { plural } from "../../../mobile/plural";
 import { Section, SectionAction, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { MoneyText, ProgressBar } from "../../../mobile/ui/Page";
 import { Tile } from "../../../mobile/ui/Tile";
@@ -293,10 +296,25 @@ export function MonthCard({ data, compared }: BlockProps & { /** Порівня�
 }
 
 export function AttentionList({ data }: BlockProps) {
-  if (data.attention.length === 0) return null;
+  const waiting = useWaitingOperations();
+  const refused = waiting.filter((entry) => entry.error).length;
+  if (data.attention.length === 0 && waiting.length === 0) return null;
   return (
     <Section title="Потребує уваги">
       <Group>
+        {waiting.length > 0 && (
+          <Row
+            to="/transactions"
+            leading={<Tile icon={<HiOutlineCloudArrowUp size={20} />} tint={refused ? "orange" : "gray"} />}
+            title={refused ? "Операції не прийнято" : "Ще не надіслано"}
+            subtitle={
+              refused
+                ? `${refused} ${plural(refused, "потребує", "потребують", "потребують")} виправлення`
+                : `${waiting.length} ${plural(waiting.length, "запис чекає", "записи чекають", "записів чекають")} на звʼязок`
+            }
+            chevron
+          />
+        )}
         {data.attention.map((item) => (
           <Row
             key={item.key}

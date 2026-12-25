@@ -229,7 +229,7 @@ body {
 font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
 background-color: var(--color-bg-page);
 color: var(--color-text-main);
-min-height: 100vh;
+min-height: 100dvh;
 font-size: 16px;
 line-height: 1.5;
 overflow-x: hidden;

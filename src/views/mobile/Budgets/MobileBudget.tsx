@@ -23,7 +23,6 @@ import { TxRow } from "../../../mobile/ui/TxRow";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { deleteBudgetApi } from "../../../services/apiBudgets";
 import { getTransactionsApi } from "../../../services/apiTransactions";
-import type { Account } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
 import { BudgetSheet } from "./BudgetSheet";
 import { budgetLevel, budgetPercent, categoryBranch, daysLeftInMonth, LEVEL_COLOR } from "./budgets";
@@ -167,7 +166,7 @@ export default function MobileBudget() {
                   key={tx.id}
                   transaction={tx}
                   categories={categories}
-                  accounts={accounts as unknown as Account[]}
+                  accounts={accounts}
                   subtitle={[format(tx.date, "d MMMM", { locale: uk }), !tx.counterparty?.name && tx.note].filter(Boolean).join(" · ")}
                 />
               ))}

@@ -25,8 +25,11 @@ import {
 import { getAssets } from "../../../services/apiAssets";
 import { getUsersApi } from "../../../services/apiUsers";
 import { getTagsApi } from "../../../services/apiTags";
+import { isConnectionError, NO_CONNECTION } from "../../../services/connection";
+import { discard, submit, type NewEntry } from "../../../offline/outbox";
+import { recordId } from "../../../offline/recordId";
+import { OPERATION_KEYS } from "../../../offline/useOutboxSync";
 import { useUserRole } from "../../../hooks/useUserRole";
-import { createInboxPhotoApi } from "../../../services/apiInbox";
 import { compressImage } from "../../../utils/compressor";
 import { CURRENCY_SYMBOLS } from "../../../utils/currency";
 import { formatMoney } from "../../../utils/helpers";
@@ -45,7 +48,7 @@ import { CounterpartyPicker, type NewCounterparty } from "./CounterpartyPicker";
 import { AccountSheet } from "../Accounts/AccountSheet";
 import { ItemsSheet } from "./ItemsSheet";
 import { TagPicker } from "./TagPicker";
-import { TEMPLATE_KEYS, useTemplates } from "../../../hooks/useTemplates";
+import { useTemplates } from "../../../hooks/useTemplates";
 import { usedTemplateApi, type OperationTemplate } from "../../../services/apiTemplates";
 import { initialFromTemplate } from "../Templates/templates";
 import { AssetPicker, type NewAssetDraft } from "./AssetPicker";
@@ -319,8 +322,8 @@ function toMinor(value: string) {
 
 function errorMessage(error: unknown) {
   if (axios.isAxiosError(error))
-    return error.response?.data?.error || error.message;
-  return "Не вдалося зберегти";
+    return error.response?.data?.error || (isConnectionError(error) ? NO_CONNECTION : error.message);
+  return error instanceof Error && error.message ? error.message : "Не вдалося зберегти";
 }
 
 const onlyAmount = (value: string) => value.replace(/[^\d.,\s]/g, "");
@@ -342,9 +345,12 @@ interface AddSheetProps {
   receiptPhoto?: string;
   /** Нова операція з «+»: незавершене зберігається й пропонується наступного разу. */
   keepDraft?: boolean;
+  /** Ненадіслана операція з черги: форма відкривається з нею й замінює її. */
+  resume?: { id: string; draft: OperationDraft };
 }
 
 const SAVE_KEY = ["save-transaction"];
+const QUEUED = "Збережено на пристрої. Надішлемо, щойно буде звʼязок.";
 
 export function AddSheet({
   open,
@@ -357,13 +363,14 @@ export function AddSheet({
   preferCurrency,
   receiptPhoto,
   keepDraft = false,
+  resume,
 }: AddSheetProps) {
   const isEdit = !!transaction;
   const isMobile = useIsMobile();
   const [init] = useState(() =>
     transaction
       ? initialFromTransaction(transaction)
-      : (prefill ?? emptyInitial()),
+      : (resume?.draft ?? prefill ?? emptyInitial()),
   );
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -377,7 +384,7 @@ export function AddSheet({
   const [kind, setKind] = useState<Kind>(init.kind);
   const [debtType, setDebtType] = useState<DebtType>(init.debtType);
   const [amount, setAmount] = useState(init.amount);
-  const [targetAmount, setTargetAmount] = useState("");
+  const [targetAmount, setTargetAmount] = useState(resume?.draft.targetAmount ?? "");
   const [pickedCategoryId, setCategoryId] = useState(init.categoryId);
   const [pickedAccountId, setAccountId] = useState(init.accountId);
   const [targetAccountId, setTargetAccountId] = useState(init.targetAccountId);
@@ -388,11 +395,11 @@ export function AddSheet({
   const [time, setTime] = useState(init.time);
   const [tagIds, setTagIds] = useState<string[]>(init.tagIds);
   const [assetId, setAssetId] = useState(init.assetId);
-  const [newAsset, setNewAsset] = useState<NewAssetDraft | null>(null);
+  const [newAsset, setNewAsset] = useState<NewAssetDraft | null>(resume?.draft.newAsset ?? null);
   const [mileage, setMileage] = useState(init.mileage);
   const [isService, setIsService] = useState(init.isService);
   // Фото, прикріплені до операції (вже стиснені).
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<File[]>(resume?.draft.photos ?? []);
   const [note, setNote] = useState(init.note);
   const [templateId, setTemplateId] = useState(init.templateId);
   const [picker, setPicker] = useState<Picker>(null);
@@ -442,7 +449,7 @@ export function AddSheet({
     queryFn: getUsersApi,
     enabled: loading,
   });
-  const { templates: allTemplates } = useTemplates(loading && !isEdit && !prefill);
+  const { templates: allTemplates } = useTemplates(loading && !isEdit && !prefill && !resume);
   // Операції картки, яку читає банк, вручну не додають.
   const templates = allTemplates.filter((t) => !allAccounts.find((a) => a.id === t.account_id)?.is_synced);
   const { data: tags = [] } = useQuery({
@@ -728,62 +735,44 @@ export function AddSheet({
     for (const key of keys) queryClient.invalidateQueries({ queryKey: [key] });
   };
 
+  // Те, що форма віддала на збереження: правка наявної операції, запис із
+  // продовженням на сервері (чек, комуналка) або нова операція через чергу.
+  type Saving =
+    | { how: "edit"; data: CreateTxData }
+    | { how: "direct"; data: CreateTxData | FormData }
+    | { how: "queue"; entry: NewEntry; toInbox: boolean };
+
   const mutation = useMutation({
     mutationKey: SAVE_KEY,
     onMutate: () => {
       if (keepDraft) writeDraft({ ...draft, sending: true });
     },
-    mutationFn: async ({
-      data,
-      toInbox,
-    }: {
-      data: CreateTxData | FormData;
-      toInbox: boolean;
-    }) =>
-      isEdit
-        ? updateTransactionApi({
-            ...(data as CreateTxData),
-            id: transaction!.id,
-          })
-        : toInbox
-          ? createInboxPhotoApi(data as FormData)
-          : createTransactionApi(data),
-    onSuccess: async (response, { toInbox }) => {
-      if (keepDraft) writeDraft(offer);
-      invalidate([
-        "transactions",
-        "transactions-infinite",
-        "accounts",
-        "account",
-        "stats",
-        "goals",
-        "goal",
-        "counterparties",
-        "counterparty",
-        "assets",
-        "asset",
-        "reminders",
-        "inbox",
-      ]);
-      if (templateId && !isEdit) {
-        // Не вийшло — нагадування просто лишиться, операцію вже записано.
-        await usedTemplateApi(templateId).catch(() => undefined);
-        invalidate(TEMPLATE_KEYS);
+    mutationFn: async (saving: Saving): Promise<{ id?: string; queued: boolean }> => {
+      if (saving.how === "edit") {
+        await updateTransactionApi({ ...saving.data, id: transaction!.id });
+        return { queued: false };
       }
-      if (toInbox) {
-        toast.success("Чек додано в «Чеки»: чекаємо банківську операцію");
+      if (saving.how === "direct") {
+        const created = await createTransactionApi(saving.data);
+        if (templateId) await usedTemplateApi(templateId).catch(() => undefined);
+        return { id: created?.id, queued: false };
+      }
+      const result = await submit(saving.entry, () => {
+        // Операція вже в черзі на пристрої: ні чернетка, ні попередній запис не потрібні.
+        if (keepDraft) writeDraft(offer);
+        if (resume) void discard(resume.id);
+      });
+      return { queued: !result.sent };
+    },
+    onSuccess: async ({ id, queued }, saving) => {
+      if (keepDraft) writeDraft(offer);
+      if (!queued) invalidate(OPERATION_KEYS);
+      if (!isEdit) {
         try {
           localStorage.setItem(LAST_ACCOUNT_KEY, accountId);
         } catch {
-          // не критично
+          // Без збереженого рахунку просто почнемо з першого.
         }
-        close();
-        return;
-      }
-      try {
-        localStorage.setItem(LAST_ACCOUNT_KEY, accountId);
-      } catch {
-        // Без збереженого рахунку просто почнемо з першого.
       }
       if (isEdit) {
         queryClient.invalidateQueries({
@@ -794,12 +783,14 @@ export function AddSheet({
         return;
       }
       if (onCreated) {
-        const id = (response as { id?: string } | undefined)?.id;
         if (id) await onCreated(id);
         onOpenChange(false);
         return;
       }
-      toast.success("Операцію додано");
+      if (queued) toast.success(QUEUED);
+      else if (saving.how === "queue" && saving.toInbox)
+        toast.success("Чек додано в «Чеки»: чекаємо банківську операцію");
+      else toast.success("Операцію додано");
       close();
     },
     onError: (error) => {
@@ -822,16 +813,27 @@ export function AddSheet({
   // Фото чека одразу йде в чергу Операції → Чеки; рахунок і суму вкажуть там.
   const photoUpload = useMutation({
     mutationFn: async (photo: File) => {
-      const data = new FormData();
-      data.append("json", JSON.stringify({}));
-      data.append("file", await compressImage(photo));
-      return createInboxPhotoApi(data);
+      const id = recordId();
+      return submit<{ id: string }>({
+        id,
+        lane: "operations",
+        method: "post",
+        url: "/inbox/photo",
+        json: { client_id: id },
+        files: [await compressImage(photo)],
+        fileField: "file",
+        view: { title: "Фото чека", subtitle: "Піде в «Чеки»", amount: 0, currency: "", sign: "" },
+      });
     },
-    onSuccess: (entry) => {
+    onSuccess: (result) => {
+      close();
+      if (!result.sent) {
+        toast.success(QUEUED);
+        return;
+      }
       invalidate(["inbox"]);
       toast.success("Фото додано в «Чеки»");
-      close();
-      if (entry?.id) navigate(`/inbox/${entry.id}`);
+      if (result.data?.id) navigate(`/inbox/${result.data.id}`);
     },
     onError: (error) => toast.error(errorMessage(error)),
   });
@@ -874,6 +876,7 @@ export function AddSheet({
   const save = () => {
     if (isEdit && transaction) {
       mutation.mutate({
+        how: "edit",
         data: {
           // Половину переказу бекенд визначає сам; рахунок — той самий.
           type:
@@ -910,7 +913,6 @@ export function AddSheet({
           // Стара форма тут скидала прапорець, і прощений борг знову рухав баланс.
           is_forgiveness: transaction.is_forgiveness,
         },
-        toInbox: false,
       });
       return;
     }
@@ -942,22 +944,47 @@ export function AddSheet({
       is_service: asService || undefined,
     };
 
+    const id = recordId();
+    // Рядок у списку «Чекають на звʼязок».
+    const where =
+      kind === "transfer" ? `${account?.name} → ${target?.name}` : [account?.name, dayLabel(date).toLowerCase()].filter(Boolean).join(" · ");
+    const queued = {
+      id,
+      lane: "operations" as const,
+      method: "post" as const,
+      view: {
+        title:
+          kind === "transfer" ? "Переказ" : (kind === "debt" ? person : merchant)?.name || note.trim() || categoryLabel(allCategories as Category[], categoryId) || "Операція",
+        subtitle: where,
+        amount: minor,
+        currency: account?.currency ?? "UAH",
+        sign:
+          kind === "transfer"
+            ? ("" as const)
+            : kind === "income" || (kind === "debt" && (debtType === "loan_repay" || debtType === "debt_take"))
+              ? ("+" as const)
+              : ("−" as const),
+      },
+      draft: { ...draft, accountId, categoryId, photos: [], newAsset: draft.newAsset && { ...draft.newAsset, files: [] } },
+      templateId: templateId || undefined,
+    };
+
     if (toInbox) {
-      const data = new FormData();
-      data.append(
-        "json",
-        JSON.stringify({
-          selected_account_id: accountId,
-          total: payload.amount,
-          occurred_at: payload.date,
-          note: payload.note,
-          counterparty_id: payload.counterparty_id,
-          category_id: payload.category_id,
-          items: payload.items,
-        }),
-      );
-      data.append("file", photos[0]);
-      mutation.mutate({ data, toInbox: true });
+      const json = {
+        client_id: id,
+        selected_account_id: accountId,
+        total: payload.amount,
+        occurred_at: payload.date,
+        note: payload.note,
+        counterparty_id: payload.counterparty_id,
+        category_id: payload.category_id,
+        items: payload.items,
+      };
+      mutation.mutate({
+        how: "queue",
+        toInbox: true,
+        entry: { ...queued, url: "/inbox/photo", json, files: [photos[0]], fileField: "file" },
+      });
       return;
     }
 
@@ -975,14 +1002,30 @@ export function AddSheet({
           }
         : undefined,
     };
-    if (!files.length) {
-      mutation.mutate({ data: json, toInbox: false });
+    // Далі сервер одразу щось робить із новою операцією (привʼязує чек, позначає
+    // рахунок сплаченим), тож відкласти її на потім не можна.
+    if (onCreated) {
+      if (!files.length) {
+        mutation.mutate({ how: "direct", data: json });
+        return;
+      }
+      const data = new FormData();
+      data.append("json", JSON.stringify(json));
+      files.forEach((file) => data.append("files", file));
+      mutation.mutate({ how: "direct", data });
       return;
     }
-    const data = new FormData();
-    data.append("json", JSON.stringify(json));
-    files.forEach((file) => data.append("files", file));
-    mutation.mutate({ data, toInbox: false });
+    mutation.mutate({
+      how: "queue",
+      toInbox: false,
+      entry: {
+        ...queued,
+        url: "/transactions",
+        json: { ...json, client_id: id },
+        files,
+        assetFiles: sendNewAsset?.files.length ?? 0,
+      },
+    });
   };
 
   // «Фото чека» без введених даних — одразу в «Чеки» (як «лише фото» у старій
@@ -1114,7 +1157,7 @@ export function AddSheet({
             void attachPhotos(files);
           }}
         />
-        {!isEdit && !prefill && (
+        {!isEdit && !prefill && !resume && (
           <QuickActions $count={templates.length > 0 ? 3 : 2}>
             <QuickAction
               type="button"

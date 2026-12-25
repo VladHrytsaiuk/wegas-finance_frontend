@@ -4,7 +4,7 @@ import { endOfDay, format } from "date-fns";
 import { uk } from "date-fns/locale";
 
 import { statsService, type StatsSlice } from "../../../services/apiStats";
-import type { Account, Category } from "../../../types";
+import type { Category } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { Sheet } from "../../../mobile/ui/Sheet";
@@ -51,7 +51,7 @@ export function LargestList({ flow, filters, categories, slice, shown = 5, actio
               key={row.id}
               transaction={{ ...row, amount: row.part }}
               categories={categories}
-              accounts={accounts as unknown as Account[]}
+              accounts={accounts}
               subtitle={[day, about].filter(Boolean).join(" · ")}
             />
           );

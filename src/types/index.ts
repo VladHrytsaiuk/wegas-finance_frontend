@@ -1,4 +1,5 @@
 // src/types/index.ts
+import type { Account } from "../services/apiAccounts";
 
 // === Base Types ===
 export interface BaseEntity {
@@ -17,7 +18,6 @@ export type TransactionType =
   | "loan_repay"
   | "debt_take"
   | "debt_repay";
-export type AccountType = "cash" | "card" | "crypto" | "debt";
 export type Currency = "UAH" | "USD" | "EUR";
 export type CounterpartyType = "shop" | "person" | "other";
 export type CategoryType = "expense" | "income";
@@ -40,29 +40,8 @@ export interface User extends BaseEntity {
   avatar_url: string;
 }
 
-export interface Account extends BaseEntity {
-  user_id: string;
-  family_id: string;
-  parent_id: string;
-  is_group: boolean;
-
-  card_number: string;
-  name: string;
-  type: AccountType;
-  currency: Currency;
-  initial_balance: number;
-  balance?: number; // Поточний баланс з бекенда
-
-  calculated_balance: number;
-
-  color: string;
-  icon: string;
-  is_archived: boolean;
-
-  goal_id?: string | null;
-  storage_type_id?: string | null;
-  storage_type?: StorageType;
-}
+// Рахунок описано там, де його отримують: другий опис розходився з першим.
+export type { Account } from "../services/apiAccounts";
 
 export interface Goal extends BaseEntity {
   family_id: string;

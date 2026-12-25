@@ -1,44 +1,51 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
+import { pendingEntries, submit, type NewEntry, type ShoppingChange } from "../../../offline/outbox";
+import { recordId } from "../../../offline/recordId";
+import { applyShoppingChange } from "../../../offline/shopping";
 import {
-  addShoppingItemApi,
-  clearCompletedInListApi,
   createShoppingListApi,
-  deleteShoppingItemApi,
   deleteShoppingListApi,
-  toggleShoppingItemApi,
-  updateShoppingItemApi,
   updateShoppingListApi,
   type ShoppingList,
 } from "../../../services/apiShopping";
 
 const KEY = ["shopping-lists"];
 
-// Дії над списками покупок. Позначки «куплено», перейменування й видалення
-// пунктів показуємо одразу (оптимістично) й відкочуємо, якщо сервер відмовив.
+// Дії над списками покупок. Зміни пунктів показуємо одразу (оптимістично) й
+// відкочуємо, якщо сервер відмовив.
+
+interface NewItem {
+  /** Номер дає телефон: повтор після обриву звʼязку не додасть пункт двічі. */
+  id: string;
+  listId: string;
+  name: string;
+}
 
 export function useShoppingActions() {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
   const fail = (message: string) => () => toast.error(message);
 
-  const patchItems = (
-    fn: (items: ShoppingList["items"]) => ShoppingList["items"],
-    itemId: string,
-  ) => {
+  // Пункти відмічають у магазині, де мережі часто немає: зміну видно одразу, а на
+  // сервер вона йде через чергу, хоч би й за годину.
+  const send = async (change: ShoppingChange, call: Pick<NewEntry, "method" | "url" | "json">) => {
+    const id = change.op === "add" ? change.item.id : recordId();
+    await submit({ id, lane: "shopping", ...call, shopping: change });
+  };
+  const show = (change: ShoppingChange) => {
     const previous = queryClient.getQueryData<ShoppingList[]>(KEY);
-    queryClient.setQueryData<ShoppingList[]>(KEY, (lists = []) =>
-      lists.map((list) =>
-        list.items.some((i) => i.id === itemId)
-          ? { ...list, items: fn(list.items) }
-          : list,
-      ),
-    );
+    queryClient.setQueryData<ShoppingList[]>(KEY, (lists = []) => applyShoppingChange(lists, change));
     return { previous };
   };
-  const rollback = (ctx?: { previous?: ShoppingList[] }) => {
+  const undo = (message: string) => (_e: unknown, _v: unknown, ctx?: { previous?: ShoppingList[] }) => {
     if (ctx?.previous) queryClient.setQueryData(KEY, ctx.previous);
+    toast.error(message);
+  };
+  /** Доки зміни чекають у черзі, перепитувати сервер немає про що. */
+  const settle = () => {
+    if (!pendingEntries().some((entry) => entry.shopping)) void refresh();
   };
 
   const createList = useMutation({
@@ -60,54 +67,46 @@ export function useShoppingActions() {
   });
 
   const clearBought = useMutation({
-    mutationFn: clearCompletedInListApi,
-    onSuccess: refresh,
-    onError: fail("Не вдалося очистити куплене"),
+    mutationFn: (listId: string) =>
+      send({ op: "clear", listId }, { method: "delete", url: `/shopping-lists/${listId}/completed` }),
+    onMutate: (listId) => show({ op: "clear", listId }),
+    onError: undo("Не вдалося очистити куплене"),
+    onSettled: settle,
   });
 
   const addItem = useMutation({
-    mutationFn: addShoppingItemApi,
-    onSuccess: refresh,
-    onError: fail("Не вдалося додати пункт"),
+    mutationFn: ({ id, listId, name }: NewItem) =>
+      send(
+        { op: "add", listId, item: { id, list_id: listId, name, is_bought: false } },
+        { method: "post", url: `/shopping-lists/${listId}/items`, json: { name, client_id: id } },
+      ),
+    onMutate: ({ id, listId, name }) =>
+      show({ op: "add", listId, item: { id, list_id: listId, name, is_bought: false } }),
+    onError: undo("Не вдалося додати пункт"),
+    onSettled: settle,
   });
 
   const toggleItem = useMutation({
-    mutationFn: toggleShoppingItemApi,
-    onMutate: ({ id, is_bought }) =>
-      patchItems(
-        (items) => items.map((i) => (i.id === id ? { ...i, is_bought } : i)),
-        id,
-      ),
-    onError: (_e, _v, ctx) => {
-      rollback(ctx);
-      toast.error("Не вдалося відмітити пункт");
-    },
-    onSettled: refresh,
+    mutationFn: ({ id, is_bought }: { id: string; is_bought: boolean }) =>
+      send({ op: "patch", id, patch: { is_bought } }, { method: "put", url: `/shopping-items/${id}`, json: { is_bought } }),
+    onMutate: ({ id, is_bought }) => show({ op: "patch", id, patch: { is_bought } }),
+    onError: undo("Не вдалося відмітити пункт"),
+    onSettled: settle,
   });
 
   const renameItem = useMutation({
-    mutationFn: updateShoppingItemApi,
-    onMutate: ({ id, name }) =>
-      patchItems(
-        (items) =>
-          items.map((i) => (i.id === id ? { ...i, name: name ?? i.name } : i)),
-        id,
-      ),
-    onError: (_e, _v, ctx) => {
-      rollback(ctx);
-      toast.error("Не вдалося перейменувати пункт");
-    },
-    onSettled: refresh,
+    mutationFn: ({ id, name }: { id: string; name: string }) =>
+      send({ op: "patch", id, patch: { name } }, { method: "put", url: `/shopping-items/${id}`, json: { name } }),
+    onMutate: ({ id, name }) => show({ op: "patch", id, patch: { name } }),
+    onError: undo("Не вдалося перейменувати пункт"),
+    onSettled: settle,
   });
 
   const deleteItem = useMutation({
-    mutationFn: deleteShoppingItemApi,
-    onMutate: (id) => patchItems((items) => items.filter((i) => i.id !== id), id),
-    onError: (_e, _v, ctx) => {
-      rollback(ctx);
-      toast.error("Не вдалося видалити пункт");
-    },
-    onSettled: refresh,
+    mutationFn: (id: string) => send({ op: "delete", id }, { method: "delete", url: `/shopping-items/${id}` }),
+    onMutate: (id) => show({ op: "delete", id }),
+    onError: undo("Не вдалося видалити пункт"),
+    onSettled: settle,
   });
 
   return {

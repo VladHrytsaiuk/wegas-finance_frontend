@@ -5,7 +5,6 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
-import type { Account as StoreAccount } from "../../../types";
 import { useAccountDetails } from "../../../hooks/Accounts/useAccountDetails";
 import { useExchangeRates } from "../../../hooks/useExchangeRates";
 import { usePageTitle } from "../../../hooks/usePageTitle";
@@ -230,7 +229,7 @@ export default function MobileAccount() {
                   key={tx.id}
                   transaction={tx as unknown as TransactionListItem}
                   categories={categories}
-                  accounts={accounts as unknown as StoreAccount[]}
+                  accounts={accounts}
                   showDay
                   hideAccount
                 />

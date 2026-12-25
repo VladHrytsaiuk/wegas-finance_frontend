@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 import axios from "axios";
 import styled from "styled-components";
 
-import type { Account, CounterpartyBalance, Transaction } from "../../../types";
+import type { CounterpartyBalance, Transaction } from "../../../types";
 import {
   getCounterpartyApi,
   getCpCategoriesApi,
@@ -361,7 +361,7 @@ export default function MobileDebtor() {
                   key={tx.id}
                   transaction={tx}
                   categories={categories}
-                  accounts={accounts as unknown as Account[]}
+                  accounts={accounts}
                   showDay
                 />
               ))}
