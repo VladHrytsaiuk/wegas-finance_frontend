@@ -245,13 +245,13 @@ export default function MobileAssets() {
         )}
 
         {!isLoading && assets.length === 0 && (
-          <Empty pose="spokiy" title="Що у вас є?" action={{ label: "Додати актив", onClick: () => setCreating(true) }}>
+          <Empty pose="aktyvy" title="Що у вас є?" action={{ label: "Додати актив", onClick: () => setCreating(true) }}>
             Додайте першу річ, авто чи нерухомість, щоб бачити гарантію й витрати на
             володіння.
           </Empty>
         )}
         {!isLoading && assets.length > 0 && found.length === 0 && (
-          mine.length === 0 ? <Empty pose="spokiy" title={isMine ? "Ваших активів тут ще немає" : "У цієї людини активів ще немає"} /> : <NothingFound />
+          mine.length === 0 ? <Empty pose="aktyvy" title={isMine ? "Ваших активів тут ще немає" : "У цієї людини активів ще немає"} /> : <NothingFound />
         )}
       </Body>
 

@@ -213,7 +213,7 @@ export default function MobileWishlistItems() {
         )}
 
         {!loading && groupItems.length === 0 && (
-          <Empty pose="sviata" title="Бажань ще немає">Натисніть «+», щоб додати перше.</Empty>
+          <Empty pose="vishlist" title="Бажань ще немає">Натисніть «+», щоб додати перше.</Empty>
         )}
         {!loading && groupItems.length > 0 && visible.length === 0 && (
           <NothingFound />

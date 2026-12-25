@@ -135,7 +135,7 @@ export default function MobileCounterparties() {
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : sections.length === 0 ? (
-        query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="spokiy" title="Контрагентів ще немає">Натисніть «+», щоб додати.</Empty>
+        query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="katehorii" title="Контрагентів ще немає">Натисніть «+», щоб додати.</Empty>
       ) : (
         sections.map((section, index) => (
           <Section

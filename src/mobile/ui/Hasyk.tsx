@@ -2,23 +2,43 @@ import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 
 // Гасик, бобер-помічник WEGAS Finance. Спершу одразу видно картинку, рух
-// довантажується окремо й починається з того самого кадру. Програвши кілька
+// довантажується окремо й починається з того самого, першого кадру. Програвши кілька
 // разів, Гасик завмирає: постійний рух біля цифр заважає читати.
 
 export type HasykPose =
-  | "biudzhet" | "borh" | "cheky" | "investytsii" | "kava" | "komunalka" | "moneta" | "nema-internetu" | "perekaz" | "pokupky" | "pomylka"
-  | "poshuk" | "privit" | "rekord" | "rodyna" | "spokiy" | "statystyka" | "sviata" | "tsil" | "tykho" | "uspikh" | "vidkladaiemo"
-  | "zakhyst" | "zavantazhennia";
+  | "aktyvy" | "aptechka" | "biudzhet" | "biudzhet-spokiy" | "borh" | "borhiv-nema" | "cheky" | "investytsii" | "katehorii" | "kava" | "komunalka" | "moneta" | "nema-internetu" | "perekaz" | "pokupky" | "pomylka"
+  | "poshuk" | "privit" | "rekord" | "rodyna" | "shablony" | "spokiy" | "statystyka" | "sviata" | "tsil" | "tykho" | "uspikh" | "vidkladaiemo"
+  | "vishlist" | "zakhyst" | "zavantazhennia";
 
-/** Кадр, з якого анімація починається й на якому спиняється (dev-tools/e2e/tools/hasyk_stills.js). */
-const REST = 0.45;
-
-/** Полотна, вищі чи ширші за звичайні 700 × 780. */
+/** Полотно, не таке, як звичайне 640 × 640. */
 const CANVAS: Partial<Record<HasykPose, [number, number]>> = {
-  rodyna: [1900, 820],
-  tsil: [700, 890],
-  perekaz: [700, 840],
-  zavantazhennia: [700, 820],
+  rodyna: [1600, 600],
+};
+
+/**
+ * Хвіст праворуч відсуває тулуб від середини малюнка, і під заголовком по центру
+ * Гасик здається зсунутим. Вирівнюємо за тулубом: на скільки відсотків ширини
+ * посунути праворуч. Пози з предметом збоку (календар, лампочка) уже врівноважені.
+ */
+const SHIFT: Partial<Record<HasykPose, number>> = {
+  biudzhet: 8,
+  "biudzhet-spokiy": 7.5,
+  cheky: 7.5,
+  investytsii: 8,
+  kava: 7.5,
+  moneta: 8.5,
+  pokupky: 8,
+  pomylka: 8,
+  poshuk: 7.5,
+  privit: 8,
+  spokiy: 7.5,
+  statystyka: 8,
+  sviata: 8,
+  tykho: 7,
+  vidkladaiemo: 5,
+  vishlist: 4,
+  zakhyst: 8,
+  zavantazhennia: 6.5,
 };
 
 const Box = styled.div<{ $width: number }>`
@@ -51,15 +71,15 @@ interface HasykProps {
   pose: HasykPose;
   /** Ширина в пікселях; висота — за пропорціями малюнка. */
   width?: number;
-  /** Скільки разів програти. */
+  /** Скільки разів програти; типово рухається весь час. Обмежуємо лише поруч із сумами. */
   plays?: number;
   className?: string;
 }
 
-export function Hasyk({ pose, width = 180, plays = 2, className }: HasykProps) {
+export function Hasyk({ pose, width = 180, plays = Infinity, className }: HasykProps) {
   const stage = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState(false);
-  const [w, h] = CANVAS[pose] ?? [700, 780];
+  const [w, h] = CANVAS[pose] ?? [640, 640];
 
   useEffect(() => {
     if (!wantsMotion()) return;
@@ -72,19 +92,9 @@ export function Hasyk({ pose, width = 180, plays = 2, className }: HasykProps) {
     ])
       .then(([{ default: lottie }, animationData]) => {
         if (gone || !stage.current) return;
-        const animation = lottie.loadAnimation({ container: stage.current, renderer: "svg", loop: true, autoplay: false, animationData });
-        const rest = Math.round(animation.totalFrames * REST);
-        let played = 0;
-        animation.addEventListener("loopComplete", () => {
-          played += 1;
-        });
-        animation.addEventListener("enterFrame", () => {
-          if (played < plays || animation.currentFrame < rest) return;
-          // goToAndStop сам повідомляє про кадр: без цього обробник викликав би себе без кінця.
-          played = -Infinity;
-          animation.goToAndStop(rest, true);
-        });
-        animation.goToAndPlay(rest, true);
+        // loop: n — ще n повторів після першого; Infinity lottie читає як «жодного».
+        const animation = lottie.loadAnimation({ container: stage.current, renderer: "svg", loop: plays === Infinity || plays - 1, autoplay: true, animationData });
+        animation.addEventListener("complete", () => animation.goToAndStop(0, true));
         setMoving(true);
         stop = () => animation.destroy();
       })
@@ -99,7 +109,7 @@ export function Hasyk({ pose, width = 180, plays = 2, className }: HasykProps) {
   }, [pose, plays]);
 
   return (
-    <Box $width={width} style={{ aspectRatio: `${w} / ${h}` }} className={className} aria-hidden="true" data-hasyk={pose}>
+    <Box $width={width} style={{ aspectRatio: `${w} / ${h}`, translate: `${SHIFT[pose] ?? 0}% 0` }} className={className} aria-hidden="true" data-hasyk={pose}>
       <img src={`/hasyk/${pose}.svg`} alt="" width={w} height={h} hidden={moving} />
       <div ref={stage} />
     </Box>

@@ -12,6 +12,7 @@ import {
 } from "react-icons/hi2";
 
 import { useWorkspace } from "../context/WorkspaceContext";
+import { openKeyboard } from "./openKeyboard";
 import { AddSheet } from "../views/mobile/AddSheet/AddSheet";
 import { UploadSheet } from "../views/mobile/Import/UploadSheet";
 import { InvestAdd, InvestUpload } from "../views/mobile/Invest/lazySheets";
@@ -154,6 +155,12 @@ export function TabBar() {
     enabled: !investing,
   });
 
+  const add = () => {
+    // Витрату починають із суми: клавіатура відкривається разом із панеллю.
+    if (!investing) openKeyboard();
+    setIsMenuOpen(true);
+  };
+
   const starts = (path: string) => pathname.startsWith(path);
   const home = <HiOutlineHome aria-hidden="true" />;
   const queue = <HiOutlineQueueList aria-hidden="true" />;
@@ -186,7 +193,7 @@ export function TabBar() {
         <TabLink {...first} />
         <TabLink {...second} />
         <PlusSlot>
-          <PlusButton type="button" aria-label={investing ? "Нова операція" : "Додати"} onClick={() => setIsMenuOpen(true)}>
+          <PlusButton type="button" aria-label={investing ? "Нова операція" : "Додати"} onClick={add}>
             <HiPlus aria-hidden="true" />
           </PlusButton>
         </PlusSlot>
@@ -201,7 +208,7 @@ export function TabBar() {
         </Suspense>
       ) : (
         <>
-          <AddSheet open={isMenuOpen} onOpenChange={setIsMenuOpen} onUpload={() => setUploading(true)} />
+          <AddSheet keepDraft open={isMenuOpen} onOpenChange={setIsMenuOpen} onUpload={() => setUploading(true)} />
           {uploading && <UploadSheet open onOpenChange={setUploading} />}
         </>
       )}

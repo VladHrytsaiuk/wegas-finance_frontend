@@ -24,6 +24,7 @@ import { WorkspaceProvider } from "./context/WorkspaceContext";
 import { SyncProvider } from "./context/SyncContext";
 import { BootstrapProvider, useBootstrap } from "./context/BootstrapContext";
 
+import { AppLock } from "./components/AppLock";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/ui/AppLayout";
 import { OpenTransactionContext } from "./desktop/openTransaction";
@@ -257,9 +258,11 @@ function AppRoutes() {
         <Routes location={background || location}>
           <Route
             element={
-              <ProtectedRoute>
-                {withRouteSuspense(<AppLayout />, "resources")}
-              </ProtectedRoute>
+              <AppLock>
+                <ProtectedRoute>
+                  {withRouteSuspense(<AppLayout />, "resources")}
+                </ProtectedRoute>
+              </AppLock>
             }
           >
             <Route

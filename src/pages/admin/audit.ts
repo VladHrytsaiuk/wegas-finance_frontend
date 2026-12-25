@@ -11,6 +11,8 @@ const ACTIONS: Record<string, string> = {
   sign_in_failed: "Невдалий вхід",
   two_factor_on: "Увімкнено вхід із кодом",
   two_factor_off: "Вимкнено вхід із кодом",
+  passkey_on: "Увімкнено вхід із Face ID",
+  passkey_off: "Вимкнено вхід із Face ID",
   add_member: "Додано в сімʼю",
   remove_member: "Вилучено із сімʼї",
   join_family: "Приєднання до сімʼї",

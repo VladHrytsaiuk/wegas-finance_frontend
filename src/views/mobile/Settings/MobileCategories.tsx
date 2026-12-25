@@ -95,7 +95,7 @@ export default function MobileCategories() {
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : roots.length === 0 ? (
-        query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="spokiy" title={`Ще немає категорій ${kind === "expense" ? "витрат" : "доходів"}`} />
+        query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="katehorii" title={`Ще немає категорій ${kind === "expense" ? "витрат" : "доходів"}`} />
       ) : (
         <Section
           caption={`${roots.length} ${plural(roots.length, "категорія", "категорії", "категорій")}`}

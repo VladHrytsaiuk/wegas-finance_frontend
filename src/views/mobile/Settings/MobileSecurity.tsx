@@ -12,9 +12,10 @@ import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import { MIN_PASSWORD, errorText } from "./family";
+import { PasskeySection } from "./PasskeySection";
 import { SettingsScreen } from "./SettingsScreen";
 
-// Безпека: пароль і вхід із кодом. ПІН і біометрія вимкнені (як і в старій сторінці).
+// Безпека: пароль, вхід із кодом і вхід із Face ID. ПІН вимкнено (рішення Vlad).
 
 const TwoFactorSheet = lazyPage(() => import("./TwoFactorSheet"));
 
@@ -127,6 +128,7 @@ export default function MobileSecurity() {
           chevron
         />
       </Group>
+      <PasskeySection />
       <PasswordSheet open={open} onOpenChange={setOpen} />
       <Suspense fallback={null}>{code && twoFactor && <TwoFactorSheet enabled={twoFactor.enabled} onClose={() => setCode(false)} />}</Suspense>
     </SettingsScreen>

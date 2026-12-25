@@ -125,7 +125,7 @@ export default function DesktopShell() {
         </Suspense>
       ) : (
         <>
-          <AddSheet open={adding} onOpenChange={setAdding} onUpload={() => setImporting(true)} />
+          <AddSheet keepDraft open={adding} onOpenChange={setAdding} onUpload={() => setImporting(true)} />
           {importing && <UploadSheet open onOpenChange={closeUpload} dropped={dropped} />}
         </>
       )}

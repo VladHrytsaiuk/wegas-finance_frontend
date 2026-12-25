@@ -106,6 +106,13 @@ const TopBar = styled.div`
     margin-right: auto;
   }
 
+  /* На найвужчих телефонах логотип менший, щоб кнопка теми не виходила за край. */
+  @media (max-width: 359px) {
+    & > :first-child {
+      height: 20px;
+    }
+  }
+
   ${desk} {
     & > :first-child {
       visibility: hidden;

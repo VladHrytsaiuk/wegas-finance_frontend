@@ -100,7 +100,7 @@ export default function MobileTags() {
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : visible.length === 0 ? (
-        tags.length > 0 ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="spokiy" title="Тегів ще немає">Натисніть «+», щоб додати.</Empty>
+        tags.length > 0 ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="katehorii" title="Тегів ще немає">Натисніть «+», щоб додати.</Empty>
       ) : (
         <Section
           caption={`${visible.length} ${plural(visible.length, "тег", "теги", "тегів")}`}

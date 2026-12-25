@@ -1,16 +1,19 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { usePasskeys } from "../usePasskeys";
 import api from "../../services/Axios";
 import { useAuth } from "../../context/AuthContext";
+import { touchLock } from "../../utils/appLock";
+import { readHint } from "../../utils/passkey";
+import { usePasskeySignIn } from "./usePasskeySignIn";
+import { useSignedIn } from "./useSignedIn";
 
-// Логіка входу за PIN і (якщо підказка has_passkeys) біометрією — спільна для
-// старої та мобільної сторінки. Нічого не змінено проти колишньої PinLogin.
+// Вхід за PIN і, якщо на пристрої вже є ключ, за Face ID. Сторінку /pin-login у
+// потік входу не підключаємо (рішення Vlad).
 export function usePinLogin() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -19,10 +22,9 @@ export function usePinLogin() {
   const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const { loginWithPasskey, isSupported, loading: passkeyLoading } = usePasskeys();
-  const passkeyTriggered = useRef(false);
-
-  const hasPasskeys = localStorage.getItem("has_passkeys") === "true";
+  const signedIn = useSignedIn();
+  const canUseBiometrics = !!readHint();
+  const passkey = usePasskeySignIn({ enabled: canUseBiometrics, onSignedIn: signedIn });
 
   const handlePinSubmit = useCallback(async (finalPin: string) => {
     setLoading(true);
@@ -58,7 +60,8 @@ export function usePinLogin() {
         localStorage.setItem("has_passkeys", String(!!user.has_passkeys));
       }
 
-      unlock(); 
+      unlock();
+      touchLock();
       
       toast.success(t("auth:auth.login_alert_success", { name: user?.name || "" }));
       navigate("/dashboard", { replace: true, state: { unlocked: true } });
@@ -87,39 +90,15 @@ export function usePinLogin() {
     }
   }, [pin, handlePinSubmit]);
 
-  useEffect(() => {
-    const triggerPasskey = async () => {
-      if (isSupported && hasPasskeys && !passkeyTriggered.current) {
-        passkeyTriggered.current = true;
-        const success = await loginWithPasskey();
-        if (success) {
-          queryClient.clear();
-          unlock();
-          navigate("/dashboard", { replace: true, state: { unlocked: true } });
-        }
-      }
-    };
-    triggerPasskey();
-  }, [isSupported, hasPasskeys, loginWithPasskey, unlock, navigate, queryClient]);
-
-  const loginWithBiometrics = async () => {
-    const success = await loginWithPasskey();
-    if (success) {
-      queryClient.clear();
-      unlock();
-      navigate("/dashboard", { replace: true, state: { unlocked: true } });
-    }
-  };
-
   return {
     t,
     pin,
     setPin,
     loading,
-    error,
-    passkeyLoading,
-    canUseBiometrics: isSupported && hasPasskeys,
-    loginWithBiometrics,
+    error: error || passkey.error,
+    passkeyLoading: passkey.checking,
+    canUseBiometrics,
+    loginWithBiometrics: () => passkey.signIn(readHint()?.ids),
     goToPassword: () => navigate("/login"),
   };
 }

@@ -1,19 +1,24 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useLogin } from "../../../hooks/Auth/useLogin";
+import { usePasskeySignIn } from "../../../hooks/Auth/usePasskeySignIn";
+import { useSignedIn } from "../../../hooks/Auth/useSignedIn";
+import { useBiometrics } from "../../../hooks/useBiometrics";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { AuthLink, AuthLinkButton, AuthShell } from "./AuthShell";
+import { biometricName, readHint } from "../../../utils/passkey";
 import {
   FieldGroup,
+  FieldHint,
   FieldRow,
   FormColumn,
   PasswordRow,
   SubmitButton,
 } from "./AuthFields";
 
-// Вхід: email і пароль (passkey вимкнено — у PWA працював з багами). Посилання
+// Вхід: email і пароль, а де вже ввімкнено Face ID — спершу одна кнопка. Посилання
 // на PIN з'являється лише якщо раніше вже було налаштовано PIN, як і на старому екрані.
 
 interface MobileLoginProps {
@@ -25,6 +30,18 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   usePageTitle(t("auth:auth.login_title", "Вхід"));
+
+  const signedIn = useSignedIn(setToken);
+  // Кнопка Face ID головна там, де вхід уже вмикали; інакше вона тихо під формою:
+  // ключ міг приїхати з іншого пристрою через iCloud.
+  const [hinted] = useState(() => !!readHint());
+  const [byPassword, setByPassword] = useState(false);
+  const biometrics = useBiometrics();
+  const canUsePasskey = biometrics ?? hinted;
+  const passkey = usePasskeySignIn({ enabled: canUsePasskey, onSignedIn: signedIn });
+  const passkeyLabel = t("auth:auth.passkey_sign_in", {
+    name: biometricName() ?? t("auth:auth.passkey_generic"),
+  });
 
   const { email, password, isPending, needsCode, code } = state;
   const hasPin = localStorage.getItem("has_pin") === "true";
@@ -76,16 +93,41 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
     );
   }
 
+  const footer = (
+    <span>
+      {t("auth:auth.login_footer_text")}{" "}
+      <AuthLink to="/register">{t("auth:auth.login_footer_link")}</AuthLink>
+    </span>
+  );
+
+  if (hinted && canUsePasskey && !byPassword) {
+    return (
+      <AuthShell
+        title={t("auth:auth.login_title")}
+        subtitle={t("auth:auth.passkey_subtitle")}
+        footer={footer}
+      >
+        <FormColumn
+          onSubmit={(e) => {
+            e.preventDefault();
+            void passkey.signIn(readHint()?.ids);
+          }}
+        >
+          <SubmitButton pending={passkey.checking}>{passkeyLabel}</SubmitButton>
+          <FieldHint>{passkey.error}</FieldHint>
+          <AuthLinkButton type="button" onClick={() => setByPassword(true)}>
+            {t("auth:auth.use_password")}
+          </AuthLinkButton>
+        </FormColumn>
+      </AuthShell>
+    );
+  }
+
   return (
     <AuthShell
       title={t("auth:auth.login_title")}
       subtitle={t("auth:auth.login_subtitle")}
-      footer={
-        <span>
-          {t("auth:auth.login_footer_text")}{" "}
-          <AuthLink to="/register">{t("auth:auth.login_footer_link")}</AuthLink>
-        </span>
-      }
+      footer={footer}
     >
       <FormColumn onSubmit={submit} noValidate>
         <FieldGroup>
@@ -120,6 +162,19 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
         <SubmitButton pending={isPending}>
           {t("auth:auth.login_button")}
         </SubmitButton>
+
+        {canUsePasskey && (
+          <>
+            <AuthLinkButton
+              type="button"
+              onClick={() => passkey.signIn()}
+              disabled={isPending || passkey.checking}
+            >
+              {passkeyLabel}
+            </AuthLinkButton>
+            <FieldHint>{passkey.error}</FieldHint>
+          </>
+        )}
 
         {hasPin && (
           <AuthLinkButton

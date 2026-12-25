@@ -21,10 +21,15 @@ const Box = styled.section`
   color: var(--m-on-brand);
   overflow: hidden;
 
-  /* Навколо малюнка є порожні поля: ховаємо їх, щоб Гасик стояв на краю картки. */
+  /* Гасик стоїть на нижньому краї, угорі лишається місце хрестику. */
   [data-hasyk] {
     align-self: flex-end;
-    margin: -20px -24px -14px -22px;
+    margin: 10px 0 -2px;
+    translate: none !important;
+  }
+
+  [data-hasyk="tsil"] {
+    margin: -4px -12px -2px -20px;
   }
 
   ${desk} {
@@ -132,7 +137,8 @@ export function HasykCard({ tip, onHide }: { tip: HasykTip; onHide: () => void }
           {tip.action}
         </Action>
       </Words>
-      <Hasyk pose={tip.pose} width={160} />
+      {/* У свята навколо Гасика конфеті: щоб він сам не був дрібним, малюнок більший. */}
+      <Hasyk pose={tip.pose} width={tip.pose === "tsil" ? 164 : 132} plays={2} />
       <Close type="button" aria-label="Сховати пораду" onClick={onHide}>
         <HiXMark size={18} aria-hidden="true" />
       </Close>

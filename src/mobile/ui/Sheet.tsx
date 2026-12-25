@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Drawer } from "vaul";
 import styled from "styled-components";
 
@@ -6,6 +6,7 @@ import { desk } from "../../desktop/pane";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { dialogIn, dialogOut } from "./dialogMotion";
 import { focusFirst, listKeys, markFirstMatch, useReturnFocus } from "./keyboard";
+import { useKeyboardInset } from "./useKeyboardInset";
 
 // Нижня панель: тягнеться вниз, щоб закрити; вкладені панелі (вибір
 // категорії, рахунку) відкриваються поверх і зсувають попередню.
@@ -28,13 +29,19 @@ const Content = styled(Drawer.Content)<{ $wide?: boolean }>`
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+  max-height: calc(100dvh - var(--m-keyboard, 0px) - env(safe-area-inset-top) - 12px);
   border-radius: var(--m-radius-card) var(--m-radius-card) 0 0;
   background: var(--m-bg);
   color: var(--m-label);
   font-family: var(--m-font);
   -webkit-font-smoothing: antialiased;
   outline: none;
+
+  /* Над клавіатурою; !important — бо vaul пише свої значення просто в елемент. */
+  @media (max-width: 767px) {
+    bottom: var(--m-keyboard-bottom, 0px) !important;
+    height: auto !important;
+  }
 
   ${desk} {
     inset: 0;
@@ -179,14 +186,17 @@ interface SheetProps {
   wide?: boolean;
   /** Enter, коли головна кнопка ще неактивна: перейти до того, чого бракує. */
   onIncomplete?: () => void;
+  /** Поле, з якого починають на телефоні: отримує фокус, щойно панель відкрилась. */
+  firstField?: RefObject<HTMLElement | null>;
 }
 
-export function Sheet({ open, onOpenChange, title, children, trailing, footer, nested, onCancel, cancelLabel = "Скасувати", hideCancel, wide, onIncomplete }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, children, trailing, footer, nested, onCancel, cancelLabel = "Скасувати", hideCancel, wide, onIncomplete, firstField }: SheetProps) {
   const isMobile = useIsMobile();
   const bodyRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const trailingRef = useRef<HTMLDivElement>(null);
   const returnFocus = useReturnFocus(open);
+  useKeyboardInset(open && isMobile, bodyRef);
 
   useEffect(() => {
     if (!isMobile) markFirstMatch(bodyRef.current);
@@ -224,7 +234,10 @@ export function Sheet({ open, onOpenChange, title, children, trailing, footer, n
           aria-describedby={undefined}
           $wide={wide}
           onKeyDown={onKeyDown}
-          onOpenAutoFocus={() => !isMobile && bodyRef.current && focusFirst(bodyRef.current)}
+          onOpenAutoFocus={() => {
+            if (isMobile) firstField?.current?.focus({ preventScroll: true });
+            else if (bodyRef.current) focusFirst(bodyRef.current);
+          }}
           onCloseAutoFocus={returnFocus}
         >
           <Grabber aria-hidden="true" />

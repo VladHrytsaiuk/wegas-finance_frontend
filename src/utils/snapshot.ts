@@ -29,6 +29,14 @@ export function writeSnapshot(name: string, data: unknown) {
   }
 }
 
+export function clearSnapshot(name: string) {
+  try {
+    localStorage.removeItem(PREFIX + name);
+  } catch {
+    // Сховище недоступне: там нічого й немає.
+  }
+}
+
 export function clearSnapshots() {
   try {
     for (const key of Object.keys(localStorage)) {

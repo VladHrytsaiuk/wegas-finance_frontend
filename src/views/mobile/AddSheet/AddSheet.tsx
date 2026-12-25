@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, subDays } from "date-fns";
 import toast from "react-hot-toast";
@@ -7,7 +7,7 @@ import styled from "styled-components";
 
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { useNavigate } from "react-router-dom";
-import { HiOutlineBookmark, HiOutlineCamera, HiOutlineDocumentArrowUp } from "react-icons/hi2";
+import { HiOutlineBookmark, HiOutlineCamera, HiOutlineDocumentArrowUp, HiXMark } from "react-icons/hi2";
 
 import { useSettings } from "../../../context/SettingsContext";
 import { getAccountsApi } from "../../../services/apiAccounts";
@@ -58,6 +58,7 @@ import {
   type Kind,
   type SheetInitial,
 } from "./editState";
+import { isWorthKeeping, readDraft, writeDraft, type OperationDraft } from "./draft";
 import type { TransactionFull } from "../Transaction/transactionFull";
 import {
   dominantCategory,
@@ -90,6 +91,70 @@ const DEBT_TYPES: { value: DebtType; label: string }[] = [
   { value: "debt_take", label: "Я взяв у борг" },
   { value: "debt_repay", label: "Я повернув" },
 ];
+
+const UNFINISHED: Record<Kind, string> = {
+  expense: "Незавершена витрата",
+  income: "Незавершений дохід",
+  transfer: "Незавершений переказ",
+  debt: "Незавершений борг",
+};
+
+// Лишилося з минулого разу: продовжити одним дотиком або прибрати.
+const Unfinished = styled.div`
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--m-radius-group);
+  background: var(--m-surface);
+  overflow: hidden;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    min-height: 56px;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
+    color: var(--m-label-2);
+    cursor: pointer;
+  }
+
+  button:first-child {
+    flex: 1;
+    min-width: 0;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0 8px 16px;
+    text-align: left;
+  }
+
+  span {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  b {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--m-label);
+  }
+
+  small {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+
+  em {
+    flex-shrink: 0;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 600;
+    color: var(--m-accent);
+  }
+`;
 
 const QuickActions = styled.div<{ $count: number }>`
   display: grid;
@@ -142,6 +207,8 @@ const AmountInput = styled.input<{
   width: calc(${(p) => p.$chars} * 1ch);
   min-width: 1ch;
   max-width: calc(100% - 48px);
+  /* Над клавіатурою разом із сумою видно й наступний рядок: категорії або «Продовжити». */
+  scroll-margin-bottom: 76px;
   padding: 0;
   border: none;
   background: none;
@@ -273,6 +340,8 @@ interface AddSheetProps {
   preferCurrency?: string;
   /** Фото чека, з якого створюють операцію: щоб бачити суму, поки її вводять. */
   receiptPhoto?: string;
+  /** Нова операція з «+»: незавершене зберігається й пропонується наступного разу. */
+  keepDraft?: boolean;
 }
 
 const SAVE_KEY = ["save-transaction"];
@@ -287,6 +356,7 @@ export function AddSheet({
   title,
   preferCurrency,
   receiptPhoto,
+  keepDraft = false,
 }: AddSheetProps) {
   const isEdit = !!transaction;
   const isMobile = useIsMobile();
@@ -332,6 +402,26 @@ export function AddSheet({
   const [discount, setDiscount] = useState(init.discount);
   // Новий ключ скидає внутрішній стан редактора товарів після збереження.
   const [formKey, setFormKey] = useState(0);
+  const amountInput = useRef<HTMLInputElement>(null);
+
+  // Незавершене. offer — те, що лишилося з минулого разу; draft — форма зараз.
+  // У сховищі завжди новіше з них.
+  const [offer, setOffer] = useState(() => (keepDraft ? readDraft() : undefined));
+  const draft = useMemo<OperationDraft>(
+    () => ({
+      kind, debtType, amount, targetAmount, categoryId: pickedCategoryId, accountId: pickedAccountId,
+      targetAccountId, counterpartyId, merchantId, date, time, note, items, discount, tagIds, assetId,
+      newAsset, mileage, isService, templateId, photos,
+      photoCount: photos.length + (newAsset?.files.length ?? 0),
+    }),
+    [kind, debtType, amount, targetAmount, pickedCategoryId, pickedAccountId, targetAccountId, counterpartyId,
+      merchantId, date, time, note, items, discount, tagIds, assetId, newAsset, mileage, isService, templateId, photos],
+  );
+  const unfinished = isWorthKeeping(draft) ? draft : undefined;
+  const latest = unfinished ?? offer;
+  useEffect(() => {
+    if (keepDraft && open) writeDraft(latest);
+  }, [keepDraft, open, latest]);
 
   // Поки операція зберігається, довідники форми не оновлюємо: інакше після
   // збереження вони вантажились би ще раз для вже закритої форми.
@@ -576,11 +666,52 @@ export function AddSheet({
     setTemplateId(t.id);
   };
 
-  // «Скасувати» стирає чернетку; свайп униз лише ховає панель — введений чек
-  // не пропаде від випадкового жесту.
+  const fillFromDraft = (d: OperationDraft) => {
+    setKind(d.kind);
+    setDebtType(d.debtType);
+    setAmount(d.amount);
+    setTargetAmount(d.targetAmount);
+    setCategoryId(d.categoryId);
+    setAccountId(d.accountId);
+    setTargetAccountId(d.targetAccountId);
+    setCounterpartyId(d.counterpartyId);
+    setMerchantId(d.merchantId);
+    setDate(d.date);
+    setTime(d.time);
+    setNote(d.note);
+    setTagIds(d.tagIds);
+    setAssetId(d.assetId);
+    setNewAsset(d.newAsset);
+    setMileage(d.mileage);
+    setIsService(d.isService);
+    setTemplateId(d.templateId);
+    setPhotos(d.photos);
+    setItems(d.items);
+    setDiscount(d.discount);
+    setFormKey((k) => k + 1);
+    // Якщо вже встигли щось ввести, воно міняється місцями з незавершеним.
+    setOffer(unfinished);
+    if (d.photoCount > d.photos.length + (d.newAsset?.files.length ?? 0))
+      toast("Фото треба додати ще раз");
+  };
+
+  // Форма звільняється, а введене чекає наступного «+».
+  const putAside = () => {
+    setOffer(latest);
+    writeDraft(latest);
+    close();
+  };
+
+  // Свайп униз лише ховає панель. «Скасувати» з «+» відкладає введене; у формах
+  // з готовими даними (чек, повтор) стирає його, бо їх відкривають заново.
   const cancel = () => {
-    if (isEdit) {
+    // Операція вже надсилається: ховаємо панель, а не починаємо другу таку саму.
+    if (isEdit || mutation.isPending) {
       onOpenChange(false);
+      return;
+    }
+    if (keepDraft) {
+      putAside();
       return;
     }
     if (
@@ -599,6 +730,9 @@ export function AddSheet({
 
   const mutation = useMutation({
     mutationKey: SAVE_KEY,
+    onMutate: () => {
+      if (keepDraft) writeDraft({ ...draft, sending: true });
+    },
     mutationFn: async ({
       data,
       toInbox,
@@ -615,6 +749,7 @@ export function AddSheet({
           ? createInboxPhotoApi(data as FormData)
           : createTransactionApi(data),
     onSuccess: async (response, { toInbox }) => {
+      if (keepDraft) writeDraft(offer);
       invalidate([
         "transactions",
         "transactions-infinite",
@@ -667,7 +802,10 @@ export function AddSheet({
       toast.success("Операцію додано");
       close();
     },
-    onError: (error) => toast.error(errorMessage(error)),
+    onError: (error) => {
+      if (keepDraft) writeDraft(draft);
+      toast.error(errorMessage(error));
+    },
   });
 
   const createPerson = useMutation({
@@ -900,19 +1038,19 @@ export function AddSheet({
   const itemsSum = itemsTotal(items, discount);
   const itemsMismatch = withItems && itemsSum > 0 && minor !== itemsSum;
 
-  const detailsSummary = (() => {
+  const dayLabel = (date: string) => {
     const today = format(new Date(), "yyyy-MM-dd");
     const yesterday = format(subDays(new Date(), 1), "yyyy-MM-dd");
-    const day =
-      date === today
-        ? "Сьогодні"
-        : date === yesterday
-          ? "Вчора"
-          : format(
-              new Date(`${date}T12:00:00`),
-              date.slice(0, 4) === today.slice(0, 4) ? "dd.MM" : "dd.MM.yyyy",
-            );
-    const parts = [`${day}, ${time}`];
+    if (date === today) return "Сьогодні";
+    if (date === yesterday) return "Вчора";
+    return format(
+      new Date(`${date}T12:00:00`),
+      date.slice(0, 4) === today.slice(0, 4) ? "dd.MM" : "dd.MM.yyyy",
+    );
+  };
+
+  const detailsSummary = (() => {
+    const parts = [`${dayLabel(date)}, ${time}`];
     if (tagIds.length) parts.push(`теги: ${tagIds.length}`);
     if (sendNewAsset) parts.push(sendNewAsset.name);
     else if (selectedAsset) parts.push(selectedAsset.name);
@@ -920,9 +1058,16 @@ export function AddSheet({
     return parts.join(" · ");
   })();
 
-  const symbol = account
-    ? CURRENCY_SYMBOLS[account.currency] || account.currency
-    : "₴";
+  const symbolOf = (a?: { currency: string }) =>
+    a ? CURRENCY_SYMBOLS[a.currency] || a.currency : "₴";
+  const symbol = symbolOf(account);
+  const offerText = offer && [
+    offer.amount.trim() && `${offer.amount.trim()} ${symbolOf(allAccounts.find((a) => a.id === offer.accountId) ?? account)}`,
+    offer.note.trim() ||
+      counterparties.find((c) => c.id === (offer.merchantId || offer.counterpartyId))?.name ||
+      categoryLabel(allCategories as Category[], offer.categoryId),
+    dayLabel(offer.date).toLowerCase(),
+  ].filter(Boolean).join(" · ");
   const accountLabel = kind === "transfer" ? "Звідки" : "Рахунок";
 
   return (
@@ -932,6 +1077,7 @@ export function AddSheet({
         onOpenChange={onOpenChange}
         onCancel={cancel}
         onIncomplete={fillNext}
+        firstField={keepDraft ? amountInput : undefined}
         title={title ?? (isEdit ? "Редагування" : "Нова операція")}
         footer={
           noAccounts ? (
@@ -981,7 +1127,8 @@ export function AddSheet({
             <QuickAction
               type="button"
               onClick={() => {
-                close();
+                if (keepDraft) putAside();
+                else close();
                 onUpload();
               }}
             >
@@ -1034,6 +1181,7 @@ export function AddSheet({
 
         <AmountField>
           <AmountInput
+            ref={amountInput}
             autoFocus={!isMobile && !isEdit}
             data-lone=""
             $size={amount.length > 9 ? 38 : 48}
@@ -1048,6 +1196,21 @@ export function AddSheet({
           />
           <CurrencyMark>{symbol}</CurrencyMark>
         </AmountField>
+
+        {offer && !mutation.isPending && (
+          <Unfinished>
+            <button type="button" onClick={() => fillFromDraft(offer)}>
+              <span>
+                <b>{UNFINISHED[offer.kind]}</b>
+                <small>{offer.sending ? `${offerText}. Могла вже записатися, перевірте` : offerText}</small>
+              </span>
+              <em>Продовжити</em>
+            </button>
+            <button type="button" aria-label="Прибрати незавершену операцію" onClick={() => setOffer(undefined)}>
+              <HiXMark size={20} aria-hidden="true" />
+            </button>
+          </Unfinished>
+        )}
 
         {itemsMismatch && (
           <MismatchHint>

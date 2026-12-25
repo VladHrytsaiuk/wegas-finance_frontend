@@ -8,7 +8,7 @@ import { AuthLinkButton, AuthShell } from "./AuthShell";
 
 // Вхід за PIN: чотири крапки й цифрова клавіатура, як екран пароля iOS. Лише
 // дизайн сторінки /pin-login: у потік входу її не підключаємо (рішення Vlad),
-// а біометрія з'являється, тільки якщо вже є підказка has_passkeys.
+// а біометрія з'являється, тільки якщо на пристрої вже ввімкнено вхід із Face ID.
 
 const shake = keyframes`
   0%, 100% { transform: translateX(0); }

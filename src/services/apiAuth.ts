@@ -63,3 +63,8 @@ export const enableTwoFactorApi = async (code: string) =>
 export const disableTwoFactorApi = async (code: string) => {
   await api.post("/users/two-factor/disable", { code });
 };
+
+// Вихід: сервер забирає cookie, яка інакше тримала б вхід ще місяць.
+export const logoutApi = async () => {
+  await api.post("/logout");
+};

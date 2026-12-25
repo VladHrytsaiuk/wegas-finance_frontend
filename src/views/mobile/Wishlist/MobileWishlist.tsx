@@ -196,7 +196,7 @@ export default function MobileWishlist() {
         )}
 
         {!isLoading && groups.length === 0 && items.length === 0 && (
-          <Empty pose="sviata" title="Про що мрієте?" action={{ label: "Додати", onClick: () => setAddOpen(true) }}>
+          <Empty pose="vishlist" title="Про що мрієте?" action={{ label: "Додати", onClick: () => setAddOpen(true) }}>
             Створіть першу групу або додайте бажання, щоб почати.
           </Empty>
         )}

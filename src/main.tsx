@@ -39,7 +39,7 @@ function renderBootstrapError(options?: { allowCacheReset?: boolean }) {
   bootstrapElement.classList.remove("is-hidden");
   bootstrapElement.innerHTML = `
     <div class="bootstrap-card" role="alert">
-      <img src="/hasyk/pomylka.svg" alt="" width="170" height="189" />
+      <img src="/hasyk/pomylka.svg" alt="" width="160" height="160" />
       <h1>Застосунок не запустився</h1>
       <p>Перевірте зʼєднання й спробуйте ще раз.${options?.allowCacheReset ? " Якщо не допоможе, очистіть кеш: дані на сервері залишаться." : ""}</p>
       <button type="button" id="bootstrap-retry">Перезапустити</button>
