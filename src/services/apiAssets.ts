@@ -76,3 +76,22 @@ export const deleteAssetDocument = async (id: string, docId: string) => {
   const { data } = await api.delete(`/assets/${id}/documents/${docId}`);
   return data;
 };
+
+/** Продаж: ціна у валюті активу; з рахунком одразу записується дохід. */
+export interface AssetSale {
+  price: number;
+  date: number;
+  account_id?: string;
+  category_id?: string;
+  /** Скільки прийшло на рахунок, якщо його валюта інша. */
+  amount?: number;
+}
+
+export const sellAsset = async (id: string, sale: AssetSale) => {
+  await api.post(`/assets/${id}/sell`, sale);
+};
+
+/** Скасовує продаж разом із доходом, який він записав. */
+export const cancelAssetSale = async (id: string) => {
+  await api.delete(`/assets/${id}/sell`);
+};

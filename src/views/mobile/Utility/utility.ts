@@ -1,6 +1,6 @@
 import type { IconType } from "react-icons";
+import { IoWaterOutline } from "react-icons/io5";
 import {
-  HiOutlineBeaker,
   HiOutlineBolt,
   HiOutlineFire,
   HiOutlineHome,
@@ -24,7 +24,7 @@ export interface ServiceType {
 
 export const SERVICE_TYPES: ServiceType[] = [
   { value: "electricity", label: "Електроенергія", unit: "кВт·год", color: "#f59e0b", Icon: HiOutlineBolt },
-  { value: "water", label: "Водопостачання", unit: "м³", color: "#3b82f6", Icon: HiOutlineBeaker },
+  { value: "water", label: "Водопостачання", unit: "м³", color: "#3b82f6", Icon: IoWaterOutline },
   { value: "gas", label: "Газопостачання", unit: "м³", color: "#ef4444", Icon: HiOutlineFire },
   { value: "internet", label: "Інтернет / ТБ", unit: "міс", color: "#10b981", Icon: HiOutlineWifi },
   { value: "rent", label: "Квартплата / Оренда", unit: "міс", color: "#6366f1", Icon: HiOutlineHome },
@@ -45,8 +45,8 @@ export const serviceType = (value: string): ServiceType =>
 export type MeterGrouping = "asset" | "type" | "name";
 
 export const METER_GROUPINGS: { value: MeterGrouping; label: string }[] = [
-  { value: "asset", label: "По нерухомості" },
-  { value: "type", label: "По типу послуг" },
+  { value: "asset", label: "За нерухомістю" },
+  { value: "type", label: "За типом послуг" },
   { value: "name", label: "А–Я списком" },
 ];
 

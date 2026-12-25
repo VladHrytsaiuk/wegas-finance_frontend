@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
@@ -18,12 +18,11 @@ import { ActivityIndicator } from "../../../mobile/ui/Loader";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import type { NewCounterparty } from "../AddSheet/CounterpartyPicker";
+import { BANK_LABEL } from "./banks";
 import { ImportEditSheet } from "./ImportEditSheet";
 
 // Імпорт виписки: файл → банк визначається за вмістом → перевірка рядків (дублікати,
 // категорії, переказ на скарбничку) → «Імпортувати». Усе зі старого вікна імпорту.
-
-const BANK_LABEL: Record<string, string> = { monobank: "Monobank", privatbank: "ПриватБанк" };
 
 const Center = styled.div`
   display: flex;
@@ -151,14 +150,27 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   account: Account;
+  /** Файл уже вибрано: одразу показуємо перевірку. */
+  file?: File;
+  /** Рахунок визначено за випискою, тож його можна змінити. */
+  onChangeAccount?: () => void;
+  onAnotherFile?: () => void;
 }
 
-export function ImportSheet({ open, onOpenChange, account }: Props) {
+export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount, onAnotherFile }: Props) {
   const queryClient = useQueryClient();
   const { language } = useSettings();
   const fileInput = useRef<HTMLInputElement>(null);
   const { state, actions, data } = useImportModal({ account, onClose: () => onOpenChange(false), autoDetect: true });
   const { step, isLoading, transactions, selectedIndices, editingTx, detectedBank, invalidTransactionsCount, isSaving, savingsAccounts, roundUpTargetId, hasSelectedTransfers } = state;
+  // Категорії потрібні ще до розбору: за ними підписуються рядки виписки.
+  const read = useRef<File>(undefined);
+  useEffect(() => {
+    if (!file || !state.ready || read.current === file) return;
+    read.current = file;
+    void actions.processFile(file);
+  });
+  const waiting = isLoading || (!!file && step === "upload" && !state.failed);
   const [filter, setFilter] = useState<Filter>("all");
   const [pickTarget, setPickTarget] = useState(false);
   const money = (minor: number) => formatMoney(minor, account.currency, language);
@@ -223,21 +235,21 @@ export function ImportSheet({ open, onOpenChange, account }: Props) {
       title={step === "upload" ? "Імпорт виписки" : "Перевірка"}
       trailing={
         step === "preview" ? (
-          <SheetTextButton type="button" onClick={() => actions.setStep("upload")}>
+          <SheetTextButton type="button" onClick={() => (onAnotherFile ? onAnotherFile() : actions.setStep("upload"))}>
             Інший файл
           </SheetTextButton>
         ) : undefined
       }
       footer={footer}
     >
-      {isLoading && (
+      {waiting && (
         <Center>
           <ActivityIndicator />
           <span>Читаємо виписку…</span>
         </Center>
       )}
 
-      {!isLoading && step === "upload" && (
+      {!waiting && step === "upload" && (
         <>
           <Section>
             <Group>
@@ -261,10 +273,11 @@ export function ImportSheet({ open, onOpenChange, account }: Props) {
         </>
       )}
 
-      {!isLoading && step === "preview" && (
+      {!waiting && step === "preview" && (
         <>
           <Section>
             <Group>
+              <Row title="Рахунок" trailing={<Meta>{account.name}</Meta>} onClick={onChangeAccount} chevron={!!onChangeAccount} />
               <Row title="Банк" trailing={<Meta>{detectedBank ? BANK_LABEL[detectedBank.bank] ?? detectedBank.bank : "—"}</Meta>} />
               <Row
                 title="У файлі"

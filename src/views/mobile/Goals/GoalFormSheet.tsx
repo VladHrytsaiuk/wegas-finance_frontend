@@ -5,13 +5,15 @@ import { HiOutlinePhoto, HiOutlineTrash, HiXMark } from "react-icons/hi2";
 import styled from "styled-components";
 
 import type { Goal } from "../../../types";
+import { freeGoalAccounts } from "./goals";
 import { useCreateGoal } from "../../../hooks/Goals/useCreateGoal";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getUsersApi } from "../../../services/apiUsers";
 import { useSettings } from "../../../context/SettingsContext";
 import { compressImage } from "../../../utils/compressor";
-import { CURRENCY_SYMBOLS } from "../../../utils/currency";
+import { CURRENCY_CHOICES, CURRENCY_SYMBOLS } from "../../../utils/currency";
+import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { getUploadedFileUrl } from "../../../utils/helpers";
 import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
@@ -24,7 +26,6 @@ import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 // Створення й редагування цілі: усі поля старої CreateGoalModal. Збереження —
 // через той самий useCreateGoal (фото, нова скарбничка або наявний рахунок).
 
-const CURRENCIES = ["UAH", "USD", "EUR"] as const;
 
 const Field = styled.input<{ $align?: "left" | "right" }>`
   flex: 1;
@@ -104,10 +105,7 @@ const Error = styled.p`
 `;
 
 // Сума з будь-яким роздільником → число в основних одиницях.
-const toAmount = (value: string) => {
-  const n = Number.parseFloat(value.replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(n) ? n : 0;
-};
+const toAmount = (value: string) => parseMinor(value) / 100;
 
 interface GoalFormSheetProps {
   open: boolean;
@@ -128,7 +126,7 @@ export function GoalFormSheet({
   const [name, setName] = useState(editingGoal?.name ?? "");
   const [amount, setAmount] = useState(
     editingGoal
-      ? String(editingGoal.target_amount / 100).replace(".", ",")
+      ? moneyInput(editingGoal.target_amount)
       : "",
   );
   const [currency, setCurrency] = useState<string>(
@@ -173,15 +171,8 @@ export function GoalFormSheet({
   });
   // Як у старій формі: до цілі прив'язують скарбнички й готівку, ще не зайняті іншою ціллю.
   const availableAccounts = useMemo(
-    () =>
-      accounts.filter(
-        (a) =>
-          !a.is_group &&
-          !a.is_archived &&
-          (a.type === "piggy_bank" || a.type === "cash") &&
-          (!a.goal_id || a.goal_id === editingGoal?.id),
-      ),
-    [accounts, editingGoal?.id],
+    () => freeGoalAccounts(accounts),
+    [accounts],
   );
   const members = users.filter((u) => u.id !== me?.id);
 
@@ -238,7 +229,7 @@ export function GoalFormSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={isEdit ? "Редагування цілі" : "Нова ціль"}
+      title={isEdit ? "Змінити ціль" : "Нова ціль"}
       footer={
         <PrimaryButton type="button" disabled={isLoading} onClick={save}>
           {isLoading ? "Збереження…" : isEdit ? "Зберегти" : "Створити ціль"}
@@ -319,12 +310,9 @@ export function GoalFormSheet({
 
       <Segmented
         label="Валюта"
-        value={currency as (typeof CURRENCIES)[number]}
+        value={currency}
         onChange={setCurrency}
-        options={CURRENCIES.map((c) => ({
-          value: c,
-          label: `${CURRENCY_SYMBOLS[c] || ""} ${c}`.trim(),
-        }))}
+        options={CURRENCY_CHOICES}
       />
 
       {!isEdit && (

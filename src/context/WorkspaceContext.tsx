@@ -3,11 +3,19 @@ import React, {
   useContext,
   useState,
   useCallback,
+  useEffect,
 } from "react";
-import { useLocation } from "react-router-dom"; // 👈 Додано
+import { useLocation } from "react-router-dom";
 import { useUserRole } from "../hooks/useUserRole";
 
 export type WorkspaceMode = "finance" | "investments";
+
+/** Куди веде перемикач просторів. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const WORKSPACE_HOME: Record<WorkspaceMode, string> = {
+  finance: "/dashboard",
+  investments: "/investments/dashboard",
+};
 
 interface WorkspaceContextType {
   mode: WorkspaceMode;
@@ -53,10 +61,11 @@ export const WorkspaceProvider = ({
     return modeState;
   }, [isLoading, isStartupper, location.pathname, modeState]);
 
-  const setMode = useCallback((newMode: WorkspaceMode) => {
-    setModeState(newMode);
-    localStorage.setItem("app_mode", newMode);
-  }, []);
+  // «Налаштування» спільні для обох просторів: меню там лишається від того, звідки прийшли.
+  if (!isLoading && !location.pathname.includes("/settings") && mode !== modeState) setModeState(mode);
+  useEffect(() => localStorage.setItem("app_mode", modeState), [modeState]);
+
+  const setMode = useCallback((newMode: WorkspaceMode) => setModeState(newMode), []);
 
   const value = React.useMemo(() => ({ mode, setMode }), [mode, setMode]);
 

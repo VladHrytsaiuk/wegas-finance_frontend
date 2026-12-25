@@ -5,12 +5,14 @@ import { Link } from "react-router-dom";
 import styled from "styled-components";
 
 import { desk } from "../../../desktop/pane";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 import { useTheme } from "../../../context/ThemeContext";
 import { MobileTokens } from "../../../mobile/tokens";
-import { AppMark } from "../../../mobile/ui/AppMark";
+import { Hasyk, type HasykPose } from "../../../mobile/ui/Hasyk";
+import { Logo } from "../../../mobile/ui/Logo";
 import { FeedbackSheet } from "../../../mobile/FeedbackSheet";
 
-// Каркас екранів входу, реєстрації та PIN: плитка застосунку, заголовок, форма,
+// Каркас екранів входу, реєстрації та PIN: логотип, Гасик, заголовок, форма,
 // перемикачі мови й теми та «Підтримка / Баг». Прокручується сам контейнер, а
 // не документ (глобальні стилі мобільної версії блокують прокрутку body).
 
@@ -45,23 +47,17 @@ const Side = styled.aside`
     flex: 0 0 46%;
     padding: 40px 48px 56px;
     box-sizing: border-box;
-    background: #04523c;
-    color: #ffffff;
-
-    img {
-      align-self: flex-start;
-      height: 34px;
-      /* Логотип темний: на зеленому він має бути білим. */
-      filter: brightness(0) invert(1);
-    }
+    background: var(--m-brand);
+    color: var(--m-on-brand);
+    overflow: hidden;
 
     strong {
       display: block;
       max-width: 9em;
       font-size: clamp(40px, 4.6vw, 72px);
       line-height: 1.02;
-      font-weight: 650;
-      letter-spacing: -0.04em;
+      font-weight: 800;
+      letter-spacing: -0.03em;
       text-wrap: balance;
     }
 
@@ -70,8 +66,20 @@ const Side = styled.aside`
       max-width: 30em;
       font-size: 17px;
       line-height: 1.45;
-      color: rgba(255, 255, 255, 0.82);
+      color: var(--m-on-brand-2);
     }
+  }
+`;
+
+/** Родина стоїть просто на нижньому краю панелі. */
+const Family = styled.div`
+  display: flex;
+  justify-content: center;
+  margin: 24px -24px -56px;
+
+  /* На низькому вікні важливіші слова. */
+  @media (max-height: 620px) {
+    display: none;
   }
 `;
 
@@ -89,10 +97,20 @@ const FormSide = styled.div`
 
 const TopBar = styled.div`
   display: flex;
-  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   padding: calc(env(safe-area-inset-top) + 12px) 16px 0;
+
+  /* Логотип ліворуч; на ПК він уже є на зеленій половині. */
+  & > :first-child {
+    margin-right: auto;
+  }
+
+  ${desk} {
+    & > :first-child {
+      visibility: hidden;
+    }
+  }
 `;
 
 const Pill = styled.div`
@@ -134,7 +152,7 @@ const Main = styled.main`
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 28px;
+  gap: 24px;
   width: 100%;
   max-width: 400px;
   margin: 0 auto;
@@ -146,7 +164,7 @@ const Hero = styled.header`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   text-align: center;
 
   ${desk} {
@@ -158,11 +176,18 @@ const Hero = styled.header`
     }
   }
 
+  /* Коли клавіатура забирає пів екрана, лишаються слова й поля. */
+  @media (max-height: 600px) {
+    & > div {
+      display: none;
+    }
+  }
+
   h1 {
-    margin: 12px 0 0;
+    margin: 8px 0 0;
     font-size: 28px;
     line-height: 34px;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: -0.02em;
   }
 
@@ -205,6 +230,8 @@ export const AuthLink = styled(Link)`
 interface AuthShellProps {
   title: string;
   subtitle: string;
+  /** Який Гасик зустрічає (лише на телефоні; на ПК там уся родина). */
+  pose?: HasykPose;
   children: ReactNode;
   /** Під формою: «Ще немає акаунту? Зареєструватися». */
   footer?: ReactNode;
@@ -213,11 +240,13 @@ interface AuthShellProps {
 export function AuthShell({
   title,
   subtitle,
+  pose = "privit",
   children,
   footer,
 }: AuthShellProps) {
   const { t, i18n } = useTranslation();
   const { theme, toggleTheme } = useTheme();
+  const isMobile = useIsMobile();
   const [feedback, setFeedback] = useState(false);
   const isUk = /^u[ka]/i.test(i18n.resolvedLanguage ?? i18n.language);
 
@@ -230,14 +259,20 @@ export function AuthShell({
     <Page>
       <MobileTokens />
       <Side>
-        <img src="/Logo_full.svg" alt="WeGaS" height={34} />
+        <Logo height={30} onGreen />
         <div>
           <strong>{t("auth:auth.side_title")}</strong>
           <p>{t("auth:auth.side_text")}</p>
         </div>
+        {!isMobile && (
+          <Family>
+            <Hasyk pose="rodyna" width={640} />
+          </Family>
+        )}
       </Side>
       <FormSide>
       <TopBar>
+        <Logo height={24} />
         <Pill role="group" aria-label="Language">
           <LangButton
             type="button"
@@ -271,7 +306,7 @@ export function AuthShell({
 
       <Main>
         <Hero>
-          <AppMark size={72} />
+          {isMobile && <Hasyk pose={pose} width={pose === "rodyna" ? 300 : 150} />}
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </Hero>

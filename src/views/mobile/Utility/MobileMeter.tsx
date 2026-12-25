@@ -157,7 +157,7 @@ export default function MobileMeter() {
         backLabel="Комуналка"
         onBack={back}
         trailing={
-          <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <NavButton
               type="button"
               aria-label="Аналітика лічильника"
@@ -300,7 +300,7 @@ export default function MobileMeter() {
               refresh();
             }
           }}
-          onOpenReceiptImport={() => undefined}
+          onUpload={() => undefined}
           title={meter.name}
           prefill={payPrefill()}
           preferCurrency={meter.currency}

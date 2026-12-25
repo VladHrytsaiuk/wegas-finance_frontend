@@ -5,7 +5,7 @@ import { useRoving } from "./keyboard";
 
 // Сегментований перемикач: обраний варіант — світла плашка.
 
-const Track = styled.div<{ $count: number }>`
+export const Track = styled.div<{ $count: number }>`
   display: grid;
   grid-template-columns: repeat(${(p) => p.$count}, minmax(0, auto));
   gap: 2px;
@@ -22,7 +22,7 @@ const Track = styled.div<{ $count: number }>`
   }
 `;
 
-const Segment = styled.button<{ $active: boolean }>`
+export const Segment = styled.button<{ $active: boolean }>`
   position: relative;
   height: 38px;
   padding: 0 6px;
@@ -44,6 +44,10 @@ const Segment = styled.button<{ $active: boolean }>`
     height: 30px;
     padding: 0 14px;
     font-size: 14px;
+
+    [data-pane="list"] & {
+      padding: 0 6px;
+    }
 
     &:hover {
       color: var(--m-label);

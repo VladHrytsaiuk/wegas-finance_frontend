@@ -193,7 +193,7 @@
     "mono_flow_step_selection_create_goal": "Створити фінансову ціль (Goal)",
     "mono_flow_step_selection_link_to": "Прив'язати до:",
     "mono_flow_step_selection_existing_accounts": "Існуючі рахунки",
-    "mono_flow_step_selection_name_in_ferp": "Назва в FERP",
+    "mono_flow_step_selection_name_in_ferp": "Назва у WEGAS",
     "mono_flow_step_selection_import_from": "Імпортувати історію з:",
     "mono_flow_step_selection_time_estimate": "1 міс ≈ 1 хв завантаження",
     "mono_flow_btn_back": "Назад",

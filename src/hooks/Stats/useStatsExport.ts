@@ -1,15 +1,16 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { useTranslation } from "react-i18next"; // ✅ Додано
-import {
-  statsService,
-  type DashboardStats,
-  type TopStat,
-  type Transaction,
-} from "../../services/apiStats";
-import { exportToExcel, type ExportSheet } from "../../utils/excelExport";
 
-interface ExportOptions {
+import { useSettings } from "../../context/SettingsContext";
+import { getCategoriesApi } from "../../services/apiCategories";
+import { statsService, type TopStat } from "../../services/apiStats";
+import type { Category } from "../../types";
+import { exportToExcel, type ExportSheet } from "../../utils/excelExport";
+import { groupByParent, lastYear, monthPoints, monthTitle } from "../../views/mobile/Statistics/statistics";
+
+export interface ReportOptions {
   summary: boolean;
   topTransactions: boolean;
   categories: boolean;
@@ -17,174 +18,107 @@ interface ExportOptions {
   tags: boolean;
 }
 
-interface FilterParams {
+interface ReportFilter {
   from: number;
   to: number;
   accountIds: string[];
 }
 
-type ExtendedTopStat = TopStat & {
-  percent?: number | string;
+const hryvnias = (minor: number) => minor / 100;
+
+/** Частка від усіх витрат: «12,4%» як число, щоб у таблиці можна було рахувати. */
+const withShare = (rows: TopStat[], total: number, label: string, nameOf: (row: TopStat) => string = (r) => r.name) => {
+  return rows.map((r) => ({ [label]: nameOf(r), Сума: hryvnias(r.total), "Частка, %": total ? Math.round((r.total / total) * 1000) / 10 : 0 }));
 };
 
-export const useStatsExport = () => {
+/** Звіт зі статистики в Excel: кілька аркушів за вибраний період і рахунки. */
+export function useStatsExport() {
   const [loading, setLoading] = useState(false);
-  const { t, i18n } = useTranslation(); // ✅ Додано
+  const { currency } = useSettings();
+  const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: getCategoriesApi });
 
-  const generateReport = async (
-    filters: FilterParams,
-    options: ExportOptions,
-    periodLabel: string
-  ) => {
+  const collect = async (range: ReportFilter, options: ReportOptions) => {
+    const filter = { ...range, currency };
+    const top = (entity: "category" | "counterparty" | "tag") => statsService.getTopStats("expense", entity, filter, 0);
+    const year = { ...filter, ...lastYear() };
+    const [totals, income, expense, largest, byCategory, byShop, byTag] = await Promise.all([
+      statsService.getDashboard(filter),
+      options.summary ? statsService.getTrend("income", year, { byMonth: true }) : [],
+      options.summary ? statsService.getTrend("expense", year, { byMonth: true }) : [],
+      options.topTransactions ? statsService.getLargest("expense", filter, 15) : undefined,
+      options.categories ? top("category") : [],
+      options.counterparties ? top("counterparty") : [],
+      options.tags ? top("tag") : [],
+    ]);
+
+    const sheets: ExportSheet[] = [];
+    const add = (name: string, data: ExportSheet["data"]) => data.length && sheets.push({ name, data });
+    if (options.summary && (totals.total_income || totals.total_expense)) {
+      const left = totals.total_income - totals.total_expense;
+      add("Підсумки", [
+        { Показник: "Доходи", Значення: hryvnias(totals.total_income), Одиниця: currency },
+        { Показник: "Витрати", Значення: hryvnias(totals.total_expense), Одиниця: currency },
+        { Показник: "Лишилось", Значення: hryvnias(left), Одиниця: currency },
+        { Показник: "Лишилось від доходів", Значення: totals.total_income ? Math.round((left / totals.total_income) * 1000) / 10 : 0, Одиниця: "%" },
+      ]);
+    }
+    const { months, totals: flows } = monthPoints(income, expense);
+    add(
+      "По місяцях",
+      months.map((m, i) => ({
+        Місяць: monthTitle(m),
+        Доходи: hryvnias(flows[0][i]),
+        Витрати: hryvnias(flows[1][i]),
+        Лишилось: hryvnias(flows[0][i] - flows[1][i]),
+      })),
+    );
+    add(
+      "Топ-15 витрат",
+      (largest?.rows ?? []).map((tx) => ({
+        Дата: format(tx.date, "dd.MM.yyyy"),
+        Сума: hryvnias(tx.part),
+        Валюта: tx.account?.currency || currency,
+        Контрагент: tx.counterparty?.name ?? "",
+        Категорія: tx.category?.name ?? "Без категорії",
+        Нотатка: tx.note ?? "",
+      })),
+    );
+    const list = categories as Category[];
+    add("Категорії", withShare(groupByParent(byCategory, list), totals.total_expense, "Категорія"));
+    add(
+      "Підкатегорії",
+      withShare(byCategory, totals.total_expense, "Підкатегорія", (r) => {
+        const own = list.find((c) => c.id === r.id);
+        const parent = own?.parent_id ? list.find((c) => c.id === own.parent_id) : undefined;
+        return parent ? `${parent.name} / ${r.name}` : r.name;
+      }),
+    );
+    add("Контрагенти", withShare(byShop, totals.total_expense, "Контрагент"));
+    // Одна операція може мати кілька тегів, тож частки тут нічого не означали б.
+    add("Теги", byTag.map((r) => ({ Тег: r.name, Сума: hryvnias(r.total) })));
+    return sheets;
+  };
+
+  const generateReport = async (range: ReportFilter, options: ReportOptions, period: string) => {
     if (!Object.values(options).some(Boolean)) {
-      toast.error(t("export_import:statsExport.toast_select_block"));
+      toast.error("Увімкніть хоча б один розділ звіту");
       return;
     }
-
     setLoading(true);
-    const toastId = toast.loading(t("export_import:statsExport.toast_collecting"));
-
     try {
-      const apiFilter = {
-        from: Math.floor(filters.from / 1000),
-        to: Math.floor(filters.to / 1000),
-        currency: "UAH",
-        accountIds: filters.accountIds || [],
-      };
-
-      const sheets: ExportSheet[] = [];
-      const safeNum = (v: unknown) => (isNaN(Number(v)) ? 0 : Number(v));
-      const locale = i18n.language === "uk" ? "uk-UA" : "en-US";
-
-      // 1. DASHBOARD
-      if (options.summary) {
-        const dashboard: DashboardStats = await statsService.getDashboard(apiFilter);
-        if (dashboard) {
-          const inc =
-            safeNum(dashboard.total_income || dashboard.monthly_income) / 100;
-          const exp =
-            safeNum(dashboard.total_expense || dashboard.monthly_expense) / 100;
-          const bal = safeNum(dashboard.total_balance) / 100 || inc - exp;
-
-          sheets.push({
-            name: t("export_import:statsExport.sheet_summary"),
-            data: [
-              {
-                [t("export_import:statsExport.col_indicator")]: t("export_import:statsExport.col_income"),
-                [t("export_import:statsExport.col_value")]: inc,
-                [t("export_import:statsExport.col_currency")]: "UAH",
-              },
-              {
-                [t("export_import:statsExport.col_indicator")]: t("export_import:statsExport.col_expense"),
-                [t("export_import:statsExport.col_value")]: exp,
-                [t("export_import:statsExport.col_currency")]: "UAH",
-              },
-              {
-                [t("export_import:statsExport.col_indicator")]: t("export_import:statsExport.col_balance"),
-                [t("export_import:statsExport.col_value")]: bal,
-                [t("export_import:statsExport.col_currency")]: "UAH",
-              },
-              {
-                [t("export_import:statsExport.col_indicator")]: t("export_import:statsExport.col_savings"),
-                [t("export_import:statsExport.col_value")]:
-                  inc > 0 ? ((bal / inc) * 100).toFixed(1) + "%" : "0%",
-                [t("export_import:statsExport.col_currency")]: "-",
-              },
-            ],
-          });
-        }
-      }
-
-      // 2. TOP TRANSACTIONS
-      if (options.topTransactions) {
-        const recent: Transaction[] = await statsService.getRecent(filters.accountIds);
-        const top = (recent || [])
-          .filter((tx) => tx.type === "expense")
-          .sort((a, b) => safeNum(b.amount) - safeNum(a.amount))
-          .slice(0, 15)
-          .map((tx) => ({
-            [t("export_import:statsExport.col_date")]: new Date(tx.date).toLocaleDateString(
-              locale
-            ),
-            [t("export_import:statsExport.col_amount")]: safeNum(tx.amount) / 100,
-            [t("export_import:statsExport.col_category")]:
-              tx.category?.name || t("export_import:exportMapping.no_category"),
-            [t("export_import:statsExport.col_shop")]: tx.counterparty?.name || "-",
-            [t("export_import:statsExport.col_comment")]: tx.note || "",
-          }));
-
-        if (top.length)
-          sheets.push({ name: t("export_import:statsExport.sheet_top_expenses"), data: top });
-      }
-
-      // 3. CATEGORIES
-      if (options.categories) {
-        const data: ExtendedTopStat[] = await statsService.getTopStats(
-          "expense",
-          "category",
-          apiFilter
-        );
-        const mapped = (data || []).map((i) => ({
-          [t("export_import:statsExport.col_category")]: i.name,
-          [t("export_import:statsExport.col_amount")]: safeNum(i.total) / 100,
-          "%": i.percent ? `${i.percent}%` : "-",
-        }));
-        if (mapped.length)
-          sheets.push({
-            name: t("export_import:statsExport.sheet_categories"),
-            data: mapped,
-          });
-      }
-
-      // 4. COUNTERPARTIES
-      if (options.counterparties) {
-        const data: TopStat[] = await statsService.getTopStats(
-          "expense",
-          "counterparty",
-          apiFilter
-        );
-        const mapped = (data || []).map((i) => ({
-          [t("export_import:statsExport.col_shop")]: i.name,
-          [t("export_import:statsExport.col_amount")]: safeNum(i.total) / 100,
-        }));
-        if (mapped.length)
-          sheets.push({ name: t("export_import:statsExport.sheet_shops"), data: mapped });
-      }
-
-      // 5. TAGS
-      if (options.tags) {
-        const data: TopStat[] = await statsService.getTopStats(
-          "expense",
-          "tag",
-          apiFilter
-        );
-        const mapped = (data || []).map((i) => ({
-          [t("export_import:statsExport.col_tag")]: i.name,
-          [t("export_import:statsExport.col_amount")]: safeNum(i.total) / 100,
-        }));
-        if (mapped.length)
-          sheets.push({ name: t("export_import:statsExport.sheet_tags"), data: mapped });
-      }
-
-      if (!sheets.length || sheets.every((s) => s.data.length === 0)) {
-        toast.error(t("export_import:statsExport.toast_no_data"), { id: toastId });
+      const sheets = await collect(range, options);
+      if (sheets.length === 0) {
+        toast.error("За цей період даних немає");
         return;
       }
-
-      const fileName = `Finance_Stats_${new Date().toISOString().slice(0, 10)}`;
-      await exportToExcel(sheets, fileName, periodLabel, t);
-
-      toast.success(t("export_import:statsExport.toast_success"), { id: toastId });
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : t("common:ui.error_action");
-      toast.error(`${t("export_import:statsExport.toast_error")}: ${errorMessage}`, {
-        id: toastId,
-      });
+      await exportToExcel(sheets, `Статистика_${format(range.from || lastYear().from, "yyyy-MM-dd")}_${format(Math.min(range.to, Date.now()), "yyyy-MM-dd")}`, period);
+      toast.success("Звіт завантажено");
+    } catch {
+      toast.error("Не вдалося створити звіт. Спробуйте ще раз");
     } finally {
       setLoading(false);
     }
   };
 
   return { generateReport, loading };
-};
+}

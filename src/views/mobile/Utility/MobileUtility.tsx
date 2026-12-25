@@ -26,8 +26,8 @@ import {
   unitLabel,
 } from "./utility";
 import { useUrlState } from "../../../mobile/useUrlState";
-import { Page, Body, SortButton } from "../../../mobile/ui/Page";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Page, Body, SortPick } from "../../../mobile/ui/Page";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { Chip, ChipRow } from "../../../mobile/ui/Chips";
 
 // Комуналка: лічильники з групуванням, пошуком і фільтром за типом.
@@ -58,6 +58,9 @@ export default function MobileUtility() {
     setTypesParam(
       (types.includes(value) ? types.filter((v) => v !== value) : [...types, value]).join(","),
     );
+
+  // Лише ті послуги, які справді є; вибрана не зникає.
+  const present = SERVICE_TYPES.filter((t) => types.includes(t.value) || meters.some((m) => m.type === t.value));
 
   return (
     <Page>
@@ -93,11 +96,11 @@ export default function MobileUtility() {
               onChange={setQuery}
               label="Пошук лічильників"
             />
-            <ChipRow role="group" aria-label="Тип послуги">
+            {present.length > 1 && <ChipRow role="group" aria-label="Тип послуги">
               <Chip $active={!types.length} onClick={() => setTypesParam("")}>
                 Усі
               </Chip>
-              {SERVICE_TYPES.map((t) => (
+              {present.map((t) => (
                 <Chip
                   key={t.value}
                   type="button"
@@ -107,7 +110,7 @@ export default function MobileUtility() {
                   {t.label}
                 </Chip>
               ))}
-            </ChipRow>
+            </ChipRow>}
           </>
         )}
 
@@ -119,9 +122,7 @@ export default function MobileUtility() {
             caption={`${group.name} · ${group.meters.length}`}
             action={
               index === 0 ? (
-                <SortButton onClick={() => setGroupingOpen(true)}>
-                  {METER_GROUPINGS.find((g) => g.value === grouping)?.label}
-                </SortButton>
+                <SortPick onClick={() => setGroupingOpen(true)} label={METER_GROUPINGS.find((g) => g.value === grouping)?.label} />
               ) : undefined
             }
           >
@@ -176,13 +177,12 @@ export default function MobileUtility() {
         ))}
 
         {!isLoading && meters.length === 0 && (
-          <Empty action={{ label: "Додати послугу", onClick: () => setCreating(true) }}>
-            Додайте першу послугу — світло, воду, газ чи інтернет — і вносьте
-            показники щомісяця.
+          <Empty pose="komunalka" title="Світло, вода, газ" action={{ label: "Додати послугу", onClick: () => setCreating(true) }}>
+            Додайте першу послугу й вносьте показники щомісяця: Гасик порахує, скільки платити.
           </Empty>
         )}
         {!isLoading && meters.length > 0 && shown === 0 && (
-          <Empty>Нічого не знайдено</Empty>
+          <NothingFound />
         )}
       </Body>
 

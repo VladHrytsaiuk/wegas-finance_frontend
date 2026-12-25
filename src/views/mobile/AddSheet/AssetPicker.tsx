@@ -119,7 +119,8 @@ export function AssetPicker({
 
   const q = query.trim().toLowerCase();
   const filtered = assets.filter(
-    (a: Asset) => !q || a.name.toLowerCase().includes(q),
+    // На продане вже не витрачаються; обране раніше лишається видимим.
+    (a: Asset) => (!a.is_sold || a.id === assetId) && (!q || a.name.toLowerCase().includes(q)),
   );
 
   const close = (next: boolean) => {

@@ -1,7 +1,10 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from "react";
+import type { ComponentType } from "react";
 import { Navigate, Outlet, useLocation, useParams } from "react-router-dom";
 
 import { useIsMobile } from "../hooks/useIsMobile";
+import { lazyPage } from "../utils/lazyPage";
+import { DesktopOverview, Transaction } from "./lazyScreens";
+import { preloadInvest } from "./investPages";
 import { BoardPage, ListDetail } from "./ListDetail";
 import { directBackground } from "./openTransaction";
 
@@ -11,35 +14,77 @@ import { directBackground } from "./openTransaction";
 // Список і деталі одного розділу малює той самий компонент (обидва маршрути
 // ведуть на нього), тому список не перемонтовується при виборі запису.
 
-type Screen = LazyExoticComponent<ComponentType>;
+type Screen = ComponentType;
 
-const Overview = lazy(() => import("../views/mobile/Overview/MobileOverview"));
-const Operations = lazy(() => import("../views/mobile/Operations/MobileOperations"));
-const DesktopOperations = lazy(() => import("./DesktopOperations"));
-const Transaction = lazy(() => import("../views/mobile/Transaction/MobileTransaction"));
-const Statistics = lazy(() => import("../views/mobile/Statistics/MobileStatistics"));
-const Receipts = lazy(() => import("./ReceiptsPane"));
-const Receipt = lazy(() => import("../views/mobile/Inbox/MobileInboxEntry"));
-const Accounts = lazy(() => import("../views/mobile/AccountsList/MobileAccountsList"));
-const Account = lazy(() => import("../views/mobile/Accounts/MobileAccount"));
-const Debts = lazy(() => import("../views/mobile/Debts/MobileDebts"));
-const Debtor = lazy(() => import("../views/mobile/Debts/MobileDebtor"));
-const Goals = lazy(() => import("../views/mobile/Goals/MobileGoals"));
-const Goal = lazy(() => import("../views/mobile/Goals/MobileGoal"));
-const Budgets = lazy(() => import("../views/mobile/Budgets/MobileBudgets"));
-const Budget = lazy(() => import("../views/mobile/Budgets/MobileBudget"));
-const Assets = lazy(() => import("../views/mobile/Assets/MobileAssets"));
-const Asset = lazy(() => import("../views/mobile/Assets/MobileAsset"));
-const Shopping = lazy(() => import("../views/mobile/Shopping/MobileShopping"));
-const ShoppingList = lazy(() => import("../views/mobile/Shopping/MobileShoppingList"));
-const Wishlist = lazy(() => import("../views/mobile/Wishlist/MobileWishlist"));
-const WishlistItems = lazy(() => import("../views/mobile/Wishlist/MobileWishlistItems"));
-const Utility = lazy(() => import("../views/mobile/Utility/MobileUtility"));
-const Meter = lazy(() => import("../views/mobile/Utility/MobileMeter"));
-const MeterAnalytics = lazy(() => import("../views/mobile/Utility/MobileMeterAnalytics"));
-const UtilityAnalytics = lazy(() => import("../views/mobile/Utility/MobileUtilityAnalytics"));
-const Settings = lazy(() => import("../views/mobile/Settings/MobileSettings"));
-const More = lazy(() => import("../views/mobile/More/MobileMore"));
+const Overview = lazyPage(() => import("../views/mobile/Overview/MobileOverview"));
+const Operations = lazyPage(() => import("../views/mobile/Operations/MobileOperations"));
+const DesktopOperations = lazyPage(() => import("./DesktopOperations"));
+const Statistics = lazyPage(() => import("../views/mobile/Statistics/MobileStatistics"));
+const StatDetail = lazyPage(() => import("../views/mobile/Statistics/MobileStatDetail"));
+const Receipts = lazyPage(() => import("./ReceiptsPane"));
+const Receipt = lazyPage(() => import("../views/mobile/Inbox/MobileInboxEntry"));
+const Accounts = lazyPage(() => import("../views/mobile/AccountsList/MobileAccountsList"));
+const Account = lazyPage(() => import("../views/mobile/Accounts/MobileAccount"));
+const Debts = lazyPage(() => import("../views/mobile/Debts/MobileDebts"));
+const Debtor = lazyPage(() => import("../views/mobile/Debts/MobileDebtor"));
+const Goals = lazyPage(() => import("../views/mobile/Goals/MobileGoals"));
+const Goal = lazyPage(() => import("../views/mobile/Goals/MobileGoal"));
+const Budgets = lazyPage(() => import("../views/mobile/Budgets/MobileBudgets"));
+const Budget = lazyPage(() => import("../views/mobile/Budgets/MobileBudget"));
+const Assets = lazyPage(() => import("../views/mobile/Assets/MobileAssets"));
+const Asset = lazyPage(() => import("../views/mobile/Assets/MobileAsset"));
+const Templates = lazyPage(() => import("../views/mobile/Templates/MobileTemplates"));
+const Reminders = lazyPage(() => import("../views/mobile/Reminders/MobileReminders"));
+const Shopping = lazyPage(() => import("../views/mobile/Shopping/MobileShopping"));
+const ShoppingList = lazyPage(() => import("../views/mobile/Shopping/MobileShoppingList"));
+const Wishlist = lazyPage(() => import("../views/mobile/Wishlist/MobileWishlist"));
+const WishlistItems = lazyPage(() => import("../views/mobile/Wishlist/MobileWishlistItems"));
+const Utility = lazyPage(() => import("../views/mobile/Utility/MobileUtility"));
+const Meter = lazyPage(() => import("../views/mobile/Utility/MobileMeter"));
+const MeterAnalytics = lazyPage(() => import("../views/mobile/Utility/MobileMeterAnalytics"));
+const UtilityAnalytics = lazyPage(() => import("../views/mobile/Utility/MobileUtilityAnalytics"));
+const Settings = lazyPage(() => import("../views/mobile/Settings/MobileSettings"));
+const More = lazyPage(() => import("../views/mobile/More/MobileMore"));
+
+type Preloadable = { preload: () => Promise<unknown> };
+
+/** Файли екранів розділу: [список, запис]. */
+const SCREENS: Record<string, (isMobile: boolean) => Preloadable[]> = {
+  dashboard: (isMobile) =>
+    isMobile ? [Overview] : [{ preload: () => Promise.all([Overview.preload(), DesktopOverview.preload()]) }],
+  transactions: (isMobile) => [isMobile ? Operations : DesktopOperations, Transaction],
+  inbox: () => [Receipts, Receipt],
+  statistics: () => [Statistics, StatDetail],
+  accounts: () => [Accounts, Account],
+  debts: () => [Debts, Debtor],
+  goals: () => [Goals, Goal],
+  budgets: () => [Budgets, Budget],
+  assets: () => [Assets, Asset],
+  reminders: () => [Reminders],
+  templates: () => [Templates],
+  shopping: () => [Shopping, ShoppingList],
+  wishlist: () => [Wishlist, WishlistItems],
+  utility: () => [Utility, Meter],
+  settings: () => [Settings],
+  more: (isMobile) => (isMobile ? [More] : []),
+};
+
+/** Завантажує файли екрана за адресою. Невдача не страшна: екран попросить їх сам. */
+// eslint-disable-next-line react-refresh/only-export-components
+export async function preloadScreen(pathname: string, isMobile: boolean) {
+  const [name = "", id] = pathname.split("/").filter(Boolean);
+  if (name === "investments") return preloadInvest(id);
+  const screens = SCREENS[name || "dashboard"]?.(isMobile) ?? [];
+  await Promise.allSettled((id ? screens : screens.slice(0, 1)).map((screen) => screen.preload()));
+}
+
+/** Коли перший екран уже готовий, тихо дозавантажує ті, куди йдуть найчастіше. */
+// eslint-disable-next-line react-refresh/only-export-components
+export async function preloadMainScreens(isMobile: boolean) {
+  for (const path of ["/dashboard", "/transactions/1", "/accounts/1", "/statistics", "/more", "/budgets", "/settings"]) {
+    await preloadScreen(path, isMobile);
+  }
+}
 
 /** Розділ «список + запис». Інший запис — новий екран, а не старий зі старим станом. */
 function section(base: string, List: Screen, Detail: Screen) {
@@ -86,10 +131,36 @@ export function OverviewPage() {
   );
 }
 
+export function TemplatesPage() {
+  return (
+    <BoardPage>
+      <Templates />
+    </BoardPage>
+  );
+}
+
+export function RemindersPage() {
+  return (
+    <BoardPage>
+      <Reminders />
+    </BoardPage>
+  );
+}
+
 export function StatisticsPage() {
   return (
     <BoardPage>
       <Statistics />
+    </BoardPage>
+  );
+}
+
+export function StatDetailPage() {
+  const { by, id } = useParams();
+  if (!by || !["category", "counterparty", "tag"].includes(by)) return <Navigate replace to="/statistics" />;
+  return (
+    <BoardPage>
+      <StatDetail key={`${by}/${id}`} />
     </BoardPage>
   );
 }

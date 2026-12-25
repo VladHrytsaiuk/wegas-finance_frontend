@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -18,12 +18,13 @@ import { categoryLabel } from "../mobile/categoryLabel";
 import { plural } from "../mobile/plural";
 import type { DisplayTransaction } from "../mobile/transfers";
 import { Chip, WrapRow } from "../mobile/ui/Chips";
-import { Empty } from "../mobile/ui/Empty";
+import { Empty, NothingFound } from "../mobile/ui/Empty";
 import { Amount, Meta, PaneLink } from "../mobile/ui/Group";
 import { LargeTitle, Screen } from "../mobile/ui/Screen";
 import { ScopeSwitch } from "../mobile/ui/ScopeSwitch";
 import { SearchField } from "../mobile/ui/SearchField";
 import { Segmented } from "../mobile/ui/Segmented";
+import { parseDecimal } from "../mobile/decimal";
 import { useTxRow } from "../mobile/ui/useTxRow";
 import { getAccountsApi } from "../services/apiAccounts";
 import { getCategoriesApi } from "../services/apiCategories";
@@ -34,6 +35,7 @@ import { signedMoney, useDayGroups } from "../views/mobile/Operations/useDayGrou
 import { SORTS, type OperationFilters, type OperationSort } from "./operationFilters";
 import { OperationsFilterSheet } from "./OperationsFilterSheet";
 import { DETAIL_WIDTH, FRAME_GAP, frame, panelSurface } from "./frame";
+import { Transaction } from "./lazyScreens";
 import { OpenTransactionContext, useOpenTransaction } from "./openTransaction";
 import { PaneContext } from "./pane";
 import { PeriodPicker } from "./PeriodPicker";
@@ -43,7 +45,6 @@ import { usePeriodParam } from "./usePeriodParam";
 // Операції на ПК: один рядок керування (тип, період, фільтри, пошук), стрічка по
 // днях і вибрана операція поруч. Усі фільтри — в адресі, тож «назад» повертає той самий вигляд.
 
-const Transaction = lazy(() => import("../views/mobile/Transaction/MobileTransaction"));
 
 type Kind = "all" | "expense" | "income" | "transfer";
 
@@ -162,6 +163,12 @@ const Cells = styled.span`
   gap: 20px;
   font-size: 14px;
 
+  @container (min-width: 760.02px) {
+    [data-inline-note] {
+      display: none;
+    }
+  }
+
   @container (max-width: 760px) {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(110px, auto);
 
@@ -237,6 +244,7 @@ function TableRow({ transaction, categories, accounts, withDate }: TableRowProps
   const when = withDate
     ? format(new Date(transaction.date), "d MMM yyyy, HH:mm", { locale: language === "uk" ? uk : enUS })
     : row.time;
+  const note = row.note === row.title ? "" : row.note;
   const hasPhoto = !!(transaction as { receipt_img?: string }).receipt_img;
   return (
     <PaneLink to={`/transactions/${transaction.id}`} $compact={false}>
@@ -244,12 +252,16 @@ function TableRow({ transaction, categories, accounts, withDate }: TableRowProps
       <Cells>
         <Name>
           <strong>{row.title}</strong>
-          <small>{[when, row.kind].filter(Boolean).join(" · ")}</small>
+          <small>
+            {[when, row.kind].filter(Boolean).join(" · ")}
+            {/* Колонки нотатки на вужчому списку немає, а саме в ній магазин операцій із банку. */}
+            {note && <span data-inline-note=""> · {note}</span>}
+          </small>
         </Name>
         <Clip data-account="">{transaction.displaySubtitle ?? row.account}</Clip>
         <Clip data-note="" title={row.note || undefined}>
           {hasPhoto && <HiOutlinePaperClip size={15} aria-label="Є фото чека" />}
-          {row.note === row.title ? "" : row.note}
+          {note}
         </Clip>
         <Sum>
           <Amount $tone={row.tone}>{row.amount}</Amount>
@@ -261,7 +273,7 @@ function TableRow({ transaction, categories, accounts, withDate }: TableRowProps
 
 const list = (value: string | null) => (value ? value.split(",") : []);
 const minor = (value: string) => {
-  const n = Number(value.replace(",", "."));
+  const n = parseDecimal(value);
   return value && Number.isFinite(n) ? Math.round(n * 100) : undefined;
 };
 
@@ -454,7 +466,7 @@ export default function DesktopOperations() {
               navigate("/settings/export", {
                 state: {
                   export: {
-                    initialFrom: period === "all" ? undefined : range.from,
+                    initialFrom: period === "all" ? 0 : range.from,
                     initialTo: period === "all" ? undefined : range.to,
                     initialAccountIds: filters.accounts.length || !owner ? filters.accounts : accounts.filter((a) => a.user_id === owner).map((a) => a.id),
                     initialTab: "transactions",
@@ -533,11 +545,13 @@ export default function DesktopOperations() {
           ))
         )}
         {!result.isLoading && rows.length === 0 && (
-          <Empty>
-            {filtered
-              ? "Нічого не знайдено. Змініть період або приберіть частину фільтрів."
-              : "Операцій поки немає. Додайте першу кнопкою «Нова операція» в меню: витрату, дохід, переказ або борг."}
-          </Empty>
+          filtered ? (
+            <NothingFound>Змініть період або приберіть частину фільтрів.</NothingFound>
+          ) : (
+            <Empty pose="moneta" title="Операцій поки немає">
+              Додайте першу кнопкою «Нова операція» в меню: витрату, дохід, переказ або борг.
+            </Empty>
+          )
         )}
         <Sentinel ref={sentinelRef} />
       </Days>

@@ -60,7 +60,6 @@ const BalanceAmount = styled.p<{ $positive: boolean }>`
   line-height: 1.1;
   font-weight: 650;
   letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   color: ${(p) => (p.$positive ? "var(--m-accent)" : "var(--m-label)")};
 
@@ -292,7 +291,7 @@ export default function MobileDebtor() {
           return (
             <BalanceCard key={b.currency}>
               <div>
-                <BalanceLabel>{positive ? "Мені винні" : "Я винен"}</BalanceLabel>
+                <BalanceLabel>{positive ? "Мені винні" : "Мій борг"}</BalanceLabel>
                 <BalanceAmount $positive={positive}>
                   <MoneyText value={money(Math.abs(b.balance), b.currency)} />
                 </BalanceAmount>
@@ -329,6 +328,11 @@ export default function MobileDebtor() {
           );
         })}
 
+        {/* Борги були й закриті. Гасик гасить лише погашене, над відкритим боргом не жартуємо. */}
+        {active.length === 0 && history.some((tx) => tx.type === "loan_repay" || tx.type === "debt_repay") && (
+          <Empty pose="borh" title="Погасили. Диму немає" />
+        )}
+
         {active.length === 0 && (
           <Actions>
             <ActionButton
@@ -358,7 +362,7 @@ export default function MobileDebtor() {
                   transaction={tx}
                   categories={categories}
                   accounts={accounts as unknown as Account[]}
-                  showTime
+                  showDay
                 />
               ))}
             </Group>
@@ -371,13 +375,8 @@ export default function MobileDebtor() {
       {operation && (
         <AddSheet
           open
-          onOpenChange={(open) => {
-            if (!open) {
-              setOperation(null);
-              refresh();
-            }
-          }}
-          onOpenReceiptImport={() => undefined}
+          onOpenChange={(open) => !open && setOperation(null)}
+          onUpload={() => undefined}
           title={cp.name}
           preferCurrency={operation.currency}
           prefill={{

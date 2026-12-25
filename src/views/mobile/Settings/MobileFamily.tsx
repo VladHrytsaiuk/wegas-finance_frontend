@@ -8,6 +8,7 @@ import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { useWebSocketAuth } from "../../../hooks/useWebSocketAuth";
 import { getUsersApi, type UserProfile } from "../../../services/apiUsers";
+import { AvatarFace } from "../../../mobile/ui/Avatar";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
@@ -75,7 +76,7 @@ export default function MobileFamily() {
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : members.length === 0 ? (
-        <Empty>Родина порожня</Empty>
+        <Empty pose="rodyna" title="Родина порожня" />
       ) : (
         <Section caption={`Учасники · ${members.length}`}>
           <Group>
@@ -88,7 +89,7 @@ export default function MobileFamily() {
                   onClick={canManageTeam ? () => setEditing(member) : undefined}
                   leading={
                     <Avatar $color={role.color} aria-hidden="true">
-                      {(member.name || "?").trim().charAt(0).toUpperCase()}
+                      <AvatarFace person={member} />
                     </Avatar>
                   }
                   title={self ? `${member.name} (ви)` : member.name}

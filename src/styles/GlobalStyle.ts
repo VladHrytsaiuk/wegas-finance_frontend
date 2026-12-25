@@ -12,18 +12,18 @@ export const GlobalStyle = createGlobalStyle`
 
   /* Та сама палітра, що й у мобільній версії (mobile/tokens.ts): одне спокійне
      тло, білі поверхні, зелений — лише дії, вибране й доходи. */
-  --color-bg-page: #f5f7f6;
+  --color-bg-page: #eef2f0;
   --color-bg-surface: #ffffff;
-  --color-bg-surface-secondary: #f5f7f6;
+  --color-bg-surface-secondary: #eef2f0;
   --color-bg-secondary: #edf0ee;
-  --color-bg-subtle: #f5f7f6;
+  --color-bg-subtle: #eef2f0;
   --color-bg-main: #ffffff;
   --color-bg-hover: #edf0ee;
   --color-bg-active: #e3e8e5;
-  --color-bg-inverse: #17201c;
-  --color-text-main: #17201c;
-  --color-text-secondary: #56625c;
-  --color-text-tertiary: #69746e;
+  --color-bg-inverse: #22223b;
+  --color-text-main: #22223b;
+  --color-text-secondary: #5c6372;
+  --color-text-tertiary: #666d7b;
   --color-text-light: #9aa59f;
   --color-text-inverse: #ffffff;
   --color-border: #e3e8e5;
@@ -33,23 +33,23 @@ export const GlobalStyle = createGlobalStyle`
   --color-brand-200: #b5dccb;
   --color-brand-300: #7cc3a5;
   --color-brand-400: #3aa27a;
-  --color-brand-500: #0f8a62;
-  --color-brand-600: #047857;
-  --color-brand-700: #03694c;
-  --color-brand-800: #07533e;
-  --color-brand-900: #083f30;
-  --color-success: #047857;
+  --color-brand-500: #00875f;
+  --color-brand-600: #006d4f;
+  --color-brand-700: #005c43;
+  --color-brand-800: #004a36;
+  --color-brand-900: #00382a;
+  --color-success: #006d4f;
   --color-success-50: #eef6f2;
   --color-success-100: #dcefe6;
   --color-success-200: #b5dccb;
-  --color-success-700: #03694c;
+  --color-success-700: #005c43;
   --color-green-50: #eef6f2;
   --color-green-100: #dcefe6;
   --color-green-200: #b5dccb;
-  --color-green-500: #0f8a62;
-  --color-green-600: #047857;
-  --color-green-700: #03694c;
-  --color-green-800: #07533e;
+  --color-green-500: #00875f;
+  --color-green-600: #006d4f;
+  --color-green-700: #005c43;
+  --color-green-800: #004a36;
   --color-red-50: #fdf1ef;
   --color-red-100: #fbe0dc;
   --color-red-200: #f4c2bb;
@@ -97,15 +97,15 @@ export const GlobalStyle = createGlobalStyle`
   --color-purple-600: #6440c4;
   --color-purple-700: #5132a6;
   --color-grey-0: #ffffff;
-  --color-grey-50: #f5f7f6;
+  --color-grey-50: #eef2f0;
   --color-grey-100: #edf0ee;
   --color-grey-200: #e3e8e5;
-  --color-grey-400: #87928c;
-  --color-grey-500: #69746e;
-  --color-grey-600: #56625c;
-  --color-grey-700: #3b4741;
-  --color-grey-800: #26302b;
-  --color-grey-900: #17201c;
+  --color-grey-400: #858b99;
+  --color-grey-500: #666d7b;
+  --color-grey-600: #5c6372;
+  --color-grey-700: #3d3f55;
+  --color-grey-800: #2c2d45;
+  --color-grey-900: #22223b;
   --color-transfer-out: #1d4ed8;
   --color-transfer-in: #1d6fae;
 
@@ -118,7 +118,7 @@ export const GlobalStyle = createGlobalStyle`
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-bg-page: #0f1311;
+  --color-bg-page: #0f1513;
   --color-bg-surface: #181e1b;
   --color-bg-surface-secondary: #141917;
   --color-bg-secondary: #222925;
@@ -131,20 +131,20 @@ export const GlobalStyle = createGlobalStyle`
   --color-text-secondary: #b3bdb8;
   --color-text-tertiary: #98a49d;
   --color-text-light: #6d7972;
-  --color-text-inverse: #17201c;
+  --color-text-inverse: #22223b;
   --color-border: #29312d;
   --color-border-light: #222925;
   --color-brand-50: #152620;
   --color-brand-100: #1a3329;
   --color-brand-200: #24493a;
   --color-brand-300: #2f6d53;
-  --color-brand-400: #5fd6a2;
-  --color-brand-500: #2fae7b;
-  --color-brand-600: #0f9468;
-  --color-brand-700: #5fd6a2;
+  --color-brand-400: #3ed9a6;
+  --color-brand-500: #08a874;
+  --color-brand-600: #008f65;
+  --color-brand-700: #3ed9a6;
   --color-brand-800: #8fe3bf;
   --color-brand-900: #c2f1dc;
-  --color-success: #46cf93;
+  --color-success: #0ac98c;
   --color-success-50: #152620;
   --color-success-100: #1a3329;
   --color-success-200: #24493a;
@@ -152,9 +152,9 @@ export const GlobalStyle = createGlobalStyle`
   --color-green-50: #152620;
   --color-green-100: #1a3329;
   --color-green-200: #24493a;
-  --color-green-500: #46cf93;
-  --color-green-600: #46cf93;
-  --color-green-700: #5fd6a2;
+  --color-green-500: #0ac98c;
+  --color-green-600: #0ac98c;
+  --color-green-700: #3ed9a6;
   --color-green-800: #8fe3bf;
   --color-red-50: #2a1715;
   --color-red-100: #3a1e1b;
@@ -226,7 +226,7 @@ margin: 0;
 }
 
 body {
-font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+font-family: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
 background-color: var(--color-bg-page);
 color: var(--color-text-main);
 min-height: 100vh;

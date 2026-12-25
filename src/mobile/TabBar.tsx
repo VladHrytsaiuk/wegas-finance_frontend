@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import { useQuery } from "@tanstack/react-query";
 import {
+  HiOutlineBriefcase,
   HiOutlineHome,
   HiOutlineQueueList,
   HiOutlineCreditCard,
@@ -10,8 +11,10 @@ import {
   HiPlus,
 } from "react-icons/hi2";
 
+import { useWorkspace } from "../context/WorkspaceContext";
 import { AddSheet } from "../views/mobile/AddSheet/AddSheet";
-import { ReceiptImportSheet } from "../views/mobile/Inbox/ReceiptImportSheet";
+import { UploadSheet } from "../views/mobile/Import/UploadSheet";
+import { InvestAdd, InvestUpload } from "../views/mobile/Invest/lazySheets";
 import { getInboxPendingCountApi } from "../services/apiInbox";
 
 // Розділи, які відкриваються з «Ще»: на них підсвічуємо вкладку «Ще».
@@ -23,10 +26,14 @@ const MORE_SECTIONS = [
   "/shopping",
   "/wishlist",
   "/assets",
+  "/reminders",
+  "/templates",
+  "/budgets",
   "/utility",
   "/settings",
   "/admin",
 ];
+const INVEST_MORE = ["more", "payouts", "analytics", "plan", "goals", "taxes", "sources", "settings"].map((name) => `/investments/${name}`);
 
 const Bar = styled.nav`
   position: fixed;
@@ -118,58 +125,85 @@ const PlusButton = styled.button`
   }
 `;
 
+interface TabItem {
+  to: string;
+  label: string;
+  icon: ReactNode;
+  active?: boolean;
+  badge?: ReactNode;
+}
+
+const TabLink = ({ to, label, icon, active, badge }: TabItem) => (
+  <Tab to={to} $forceActive={active}>
+    {icon}
+    <TabLabel>{label}</TabLabel>
+    {badge}
+  </Tab>
+);
+
 export function TabBar() {
   const { pathname } = useLocation();
+  const investing = useWorkspace().mode === "investments";
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isReceiptImportOpen, setIsReceiptImportOpen] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const { data: pendingInboxCount = 0 } = useQuery({
     queryKey: ["inbox", "pending-count"],
     queryFn: getInboxPendingCountApi,
     staleTime: 30 * 1000,
+    enabled: !investing,
   });
 
-  const isMoreSection = MORE_SECTIONS.some((path) => pathname.startsWith(path));
-  const isOperations = pathname.startsWith("/inbox");
+  const starts = (path: string) => pathname.startsWith(path);
+  const home = <HiOutlineHome aria-hidden="true" />;
+  const queue = <HiOutlineQueueList aria-hidden="true" />;
+  const more = <HiOutlineEllipsisHorizontalCircle aria-hidden="true" />;
+  const [first, second, third, fourth]: TabItem[] = investing
+    ? [
+        { to: "/investments/dashboard", label: "Огляд", icon: home },
+        { to: "/investments/portfolio", label: "Портфель", icon: <HiOutlineBriefcase aria-hidden="true" /> },
+        { to: "/investments/operations", label: "Операції", icon: queue },
+        { to: "/investments/more", label: "Ще", icon: more, active: starts("/settings") || INVEST_MORE.some(starts) },
+      ]
+    : [
+        { to: "/dashboard", label: "Огляд", icon: home },
+        {
+          to: "/transactions",
+          label: "Операції",
+          icon: queue,
+          active: starts("/inbox"),
+          badge: pendingInboxCount > 0 && (
+            <Badge aria-label={`Чеків до розбору: ${pendingInboxCount}`}>{pendingInboxCount > 99 ? "99+" : pendingInboxCount}</Badge>
+          ),
+        },
+        { to: "/accounts", label: "Рахунки", icon: <HiOutlineCreditCard aria-hidden="true" /> },
+        { to: "/more", label: "Ще", icon: more, active: MORE_SECTIONS.some(starts) },
+      ];
 
   return (
     <>
-      <Bar aria-label="Основне меню" data-m-tabbar="">
-        <Tab to="/dashboard">
-          <HiOutlineHome aria-hidden="true" />
-          <TabLabel>Огляд</TabLabel>
-        </Tab>
-        <Tab to="/transactions" $forceActive={isOperations}>
-          <HiOutlineQueueList aria-hidden="true" />
-          <TabLabel>Операції</TabLabel>
-          {pendingInboxCount > 0 && (
-            <Badge aria-label={`Чеків до розбору: ${pendingInboxCount}`}>
-              {pendingInboxCount > 99 ? "99+" : pendingInboxCount}
-            </Badge>
-          )}
-        </Tab>
+      <Bar aria-label={investing ? "Меню інвестицій" : "Основне меню"} data-m-tabbar="">
+        <TabLink {...first} />
+        <TabLink {...second} />
         <PlusSlot>
-          <PlusButton type="button" aria-label="Додати" onClick={() => setIsMenuOpen(true)}>
+          <PlusButton type="button" aria-label={investing ? "Нова операція" : "Додати"} onClick={() => setIsMenuOpen(true)}>
             <HiPlus aria-hidden="true" />
           </PlusButton>
         </PlusSlot>
-        <Tab to="/accounts">
-          <HiOutlineCreditCard aria-hidden="true" />
-          <TabLabel>Рахунки</TabLabel>
-        </Tab>
-        <Tab to="/more" $forceActive={isMoreSection}>
-          <HiOutlineEllipsisHorizontalCircle aria-hidden="true" />
-          <TabLabel>Ще</TabLabel>
-        </Tab>
+        <TabLink {...third} />
+        <TabLink {...fourth} />
       </Bar>
 
-      <AddSheet
-        open={isMenuOpen}
-        onOpenChange={setIsMenuOpen}
-        onOpenReceiptImport={() => setIsReceiptImportOpen(true)}
-      />
-      {isReceiptImportOpen && (
-        <ReceiptImportSheet open onOpenChange={setIsReceiptImportOpen} />
+      {investing ? (
+        <Suspense fallback={null}>
+          {isMenuOpen && <InvestAdd open onOpenChange={setIsMenuOpen} onUpload={() => setUploading(true)} />}
+          {uploading && <InvestUpload open onOpenChange={setUploading} />}
+        </Suspense>
+      ) : (
+        <>
+          <AddSheet open={isMenuOpen} onOpenChange={setIsMenuOpen} onUpload={() => setUploading(true)} />
+          {uploading && <UploadSheet open onOpenChange={setUploading} />}
+        </>
       )}
     </>
   );

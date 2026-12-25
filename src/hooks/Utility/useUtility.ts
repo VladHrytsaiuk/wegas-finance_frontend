@@ -87,6 +87,7 @@ export function useUtilityReadings(meterId: string | null) {
       queryClient.invalidateQueries({ queryKey: ["utilityReadings", meterId] });
       queryClient.invalidateQueries({ queryKey: ["utilityMeters"] });
       queryClient.invalidateQueries({ queryKey: ["utilityMeter"] });
+      queryClient.invalidateQueries({ queryKey: ["reminders"] });
       toast.success(t("stats_utility:utility.toast_reading_add_success"));
     },
     onError: (error: unknown) =>
@@ -102,6 +103,7 @@ export function useUtilityReadings(meterId: string | null) {
       queryClient.invalidateQueries({ queryKey: ["utilityReadings", meterId] });
       queryClient.invalidateQueries({ queryKey: ["utilityMeters"] });
       queryClient.invalidateQueries({ queryKey: ["utilityMeter"] });
+      queryClient.invalidateQueries({ queryKey: ["reminders"] });
       toast.success(t("stats_utility:utility.toast_reading_delete_success"));
     },
   });

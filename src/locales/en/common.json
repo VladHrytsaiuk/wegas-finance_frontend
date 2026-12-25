@@ -76,7 +76,7 @@
     "error_date_required": "Please select a date"
   },
   "shared": {
-    "app_name": "FERP",
+    "app_name": "WEGAS Finance",
     "page_title_template": "{{page}} | {{app}}",
     "save_changes": "Save Changes",
     "create": "Create",
@@ -183,7 +183,7 @@
     "mobile_in_dev": "Mobile version in development",
     "loading_finances": "Loading finances…",
     "not_found_utility": "Utility not found",
-    "mobile_desc": "Please log in from a computer or tablet for full access to WeGaS Finance."
+    "mobile_desc": "Please log in from a computer or tablet for full access to WEGAS Finance."
   },
   "sync_widget": {
     "status_done_short": "Done!",

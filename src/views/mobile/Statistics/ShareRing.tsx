@@ -52,7 +52,6 @@ const Center = styled.div`
     line-height: 1.2;
     font-weight: 650;
     letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 

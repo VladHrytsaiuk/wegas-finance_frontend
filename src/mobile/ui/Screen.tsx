@@ -24,16 +24,24 @@ export const Screen = styled.div.attrs<{ "data-m-screen"?: string }>({ "data-m-s
 
 const TitleRow = styled.header`
   display: flex;
+  /* Вузький екран: перемикач переходить під назву, а не ламає її посеред слова. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   min-height: 44px;
+
+  /* На ПК «+» стоїть на рівні першого рядка назви. */
+  ${desk} {
+    min-height: 30px;
+  }
 `;
 
 const TitleText = styled.div`
   display: flex;
   flex-direction: column;
   gap: 2px;
+  flex: 1 1 min-content;
   min-width: 0;
 `;
 
@@ -41,9 +49,9 @@ const Title = styled.h1`
   margin: 0;
   font-size: 30px;
   line-height: 36px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.025em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-wrap: balance;
 
   ${desk} {
@@ -75,7 +83,7 @@ interface LargeTitleProps {
 
 export function LargeTitle({ title, subtitle, trailing }: LargeTitleProps) {
   return (
-    <TitleRow>
+    <TitleRow data-head="">
       <TitleText>
         <Title>{title}</Title>
         {subtitle && <Subtitle>{subtitle}</Subtitle>}

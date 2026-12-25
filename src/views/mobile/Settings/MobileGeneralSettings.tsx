@@ -68,6 +68,8 @@ export default function MobileGeneralSettings() {
         <Group>
           <Row
             title="Перевіряти чеки вручну"
+            subtitle="Якщо вимкнути, однозначні чеки самі прив'язуватимуться до операцій Monobank."
+            wrapSubtitle
             trailing={
               <Switch
                 label="Перевіряти чеки вручну"
@@ -78,10 +80,6 @@ export default function MobileGeneralSettings() {
             }
           />
         </Group>
-        <Footnote>
-          Якщо вимкнути, однозначні чеки самі прив&apos;язуватимуться до операцій
-          Monobank.
-        </Footnote>
       </Section>
 
       {/* Лише під час локальної розробки: у зібраному застосунку кнопки немає. */}

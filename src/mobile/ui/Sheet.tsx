@@ -171,6 +171,8 @@ interface SheetProps {
   nested?: boolean;
   /** Кнопка «Скасувати»; без обробника просто закриває панель. */
   onCancel?: () => void;
+  /** Інший напис замість «Скасувати»: коли справу вже зроблено. */
+  cancelLabel?: string;
   /** Без «Скасувати» — коли зміни застосовуються одразу і скасовувати нічого. */
   hideCancel?: boolean;
   /** На ПК — ширший діалог (форми з таблицею товарів). */
@@ -179,7 +181,7 @@ interface SheetProps {
   onIncomplete?: () => void;
 }
 
-export function Sheet({ open, onOpenChange, title, children, trailing, footer, nested, onCancel, hideCancel, wide, onIncomplete }: SheetProps) {
+export function Sheet({ open, onOpenChange, title, children, trailing, footer, nested, onCancel, cancelLabel = "Скасувати", hideCancel, wide, onIncomplete }: SheetProps) {
   const isMobile = useIsMobile();
   const bodyRef = useRef<HTMLDivElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
@@ -231,7 +233,7 @@ export function Sheet({ open, onOpenChange, title, children, trailing, footer, n
               <span />
             ) : (
               <SheetTextButton type="button" onClick={onCancel ?? (() => onOpenChange(false))}>
-                Скасувати
+                {cancelLabel}
               </SheetTextButton>
             )}
             <Title>{title}</Title>

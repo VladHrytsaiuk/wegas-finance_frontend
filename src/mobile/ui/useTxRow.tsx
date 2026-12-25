@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { format, isSameYear, isToday, isYesterday } from "date-fns";
+import { enUS, uk } from "date-fns/locale";
 import {
   HiArrowsRightLeft,
   HiArrowUpRight,
@@ -37,12 +39,23 @@ function useUtilityProviders() {
   return data;
 }
 
+/** «Сьогодні», «Вчора», «4 грудня», а для інших років «4 груд. 2025». */
+function shortDay(date: number, language: string) {
+  const day = new Date(date);
+  const isUk = language !== "en";
+  if (isToday(day)) return isUk ? "Сьогодні" : "Today";
+  if (isYesterday(day)) return isUk ? "Вчора" : "Yesterday";
+  return format(day, isSameYear(day, new Date()) ? "d MMMM" : "d MMM yyyy", { locale: isUk ? uk : enUS });
+}
+
 export interface TxRowProps {
   transaction: TransactionListItem;
   categories: Category[];
   accounts: Account[];
   /** Показати час під сумою (у стрічці операцій). */
   showTime?: boolean;
+  /** Показати день: для списків, де операції не згруповано за днями. */
+  showDay?: boolean;
   /** Готовий підпис замість «категорія · рахунок» (напр. «Звідки → Куди»). */
   subtitle?: string;
   /** На екрані самого рахунку його назву в кожному рядку не повторюємо. */
@@ -86,6 +99,7 @@ export function useTxRow({ transaction, categories, accounts, hideAccount }: TxR
     amount,
     tone,
     time: view.timeFormatted,
+    day: shortDay(transaction.date, language),
     note: view.note,
     tile: (
       <Tile

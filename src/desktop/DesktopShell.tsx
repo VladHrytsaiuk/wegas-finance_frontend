@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 import styled from "styled-components";
 
 import { SkipLink } from "../components/ui/SkipLink";
+import { useWorkspace } from "../context/WorkspaceContext";
 import { SyncWidget } from "../components/ui/Feedback/SyncWidget";
 import { MobileTokens } from "../mobile/tokens";
 import { ConnectionNotice } from "../mobile/ui/ConnectionNotice";
 import { isModifierPressed } from "../utils/platform";
 import { AddSheet } from "../views/mobile/AddSheet/AddSheet";
-import { ReceiptImportSheet } from "../views/mobile/Inbox/ReceiptImportSheet";
+import { UploadSheet } from "../views/mobile/Import/UploadSheet";
+import { InvestAdd, InvestUpload } from "../views/mobile/Invest/lazySheets";
 import { DETAIL_WIDTH, FRAME_GAP } from "./frame";
 import { MENU_NARROW, MENU_WIDE } from "./menuWidth";
 import { useOpenTransaction } from "./openTransaction";
@@ -42,12 +44,14 @@ const NARROW_KEY = "sidebar-collapsed";
 const AUTO_NARROW = 1000;
 
 export default function DesktopShell() {
+  const investing = useWorkspace().mode === "investments";
   const panel = useOpenTransaction();
   const [narrow, setNarrow] = useState(
     () => localStorage.getItem(NARROW_KEY) === "true" || window.innerWidth < AUTO_NARROW,
   );
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [dropped, setDropped] = useState<File[]>();
 
   useEffect(() => {
     document.documentElement.style.setProperty("--menu-w", `${narrow ? MENU_NARROW : MENU_WIDE}px`);
@@ -81,6 +85,29 @@ export default function DesktopShell() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Файл, перетягнутий будь-куди у вікно, відкриває те саме завантаження.
+  useEffect(() => {
+    const allow = (e: globalThis.DragEvent) => e.dataTransfer?.types.includes("Files") && e.preventDefault();
+    const drop = (e: globalThis.DragEvent) => {
+      const files = Array.from(e.dataTransfer?.files ?? []);
+      if (files.length === 0) return;
+      e.preventDefault();
+      if (document.querySelector('[role="dialog"]')) return;
+      setDropped(files);
+      setImporting(true);
+    };
+    window.addEventListener("dragover", allow);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragover", allow);
+      window.removeEventListener("drop", drop);
+    };
+  }, []);
+  const closeUpload = (open: boolean) => {
+    setImporting(open);
+    if (!open) setDropped(undefined);
+  };
+
   return (
     <Shell>
       <MobileTokens />
@@ -91,8 +118,17 @@ export default function DesktopShell() {
       </Main>
       <SyncWidget />
       <ConnectionNotice />
-      <AddSheet open={adding} onOpenChange={setAdding} onOpenReceiptImport={() => setImporting(true)} />
-      {importing && <ReceiptImportSheet open onOpenChange={setImporting} />}
+      {investing ? (
+        <Suspense fallback={null}>
+          {adding && <InvestAdd open onOpenChange={setAdding} onUpload={() => setImporting(true)} />}
+          {importing && <InvestUpload open onOpenChange={closeUpload} dropped={dropped?.[0]} />}
+        </Suspense>
+      ) : (
+        <>
+          <AddSheet open={adding} onOpenChange={setAdding} onUpload={() => setImporting(true)} />
+          {importing && <UploadSheet open onOpenChange={closeUpload} dropped={dropped} />}
+        </>
+      )}
     </Shell>
   );
 }

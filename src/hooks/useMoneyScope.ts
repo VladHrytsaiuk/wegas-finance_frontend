@@ -4,15 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { getUsersApi } from "../services/apiUsers";
 import { useUserRole } from "./useUserRole";
 
-// Чиї гроші показуємо: усієї сімʼї чи лише свої. «Моє» — рахунки, де власник ви,
-// хто б не вносив операцію. Вибір один на Огляд, Операції, Рахунки й Статистику
-// і памʼятається на цьому пристрої.
+// Чиї гроші показуємо: усієї сімʼї, свої чи іншої людини з родини. Людина — це
+// її рахунки, хто б не вносив операцію. Вибір один на Огляд, Операції, Рахунки й
+// Статистику і памʼятається на цьому пристрої.
 
-export type MoneyScope = "family" | "mine";
+/** "family", "mine" або ID людини. */
+export type MoneyScope = string;
 
 const KEY = "money_scope";
 const listeners = new Set<() => void>();
-const read = (): MoneyScope => (localStorage.getItem(KEY) === "mine" ? "mine" : "family");
+const read = (): MoneyScope => localStorage.getItem(KEY) || "family";
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => void listeners.delete(listener);
@@ -29,12 +30,19 @@ export function useMoneyScope() {
   const { data: members = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   // Дитина й так бачить лише своє, а одному вибирати нема з чого.
   const canSwitch = !!user && role !== "child" && members.length > 1;
-  const isMine = saved === "mine" && canSwitch;
+  const people = canSwitch ? members.filter((m) => m.id !== user.id) : [];
+  const isMine = canSwitch && (saved === "mine" || saved === user.id);
+  // Людина могла вийти з родини: тоді знову вся сімʼя.
+  const person = people.find((m) => m.id === saved);
   return {
     canSwitch,
-    scope: (isMine ? "mine" : "family") as MoneyScope,
+    scope: (isMine ? "mine" : (person?.id ?? "family")) as MoneyScope,
     isMine,
+    /** Інша людина, чиї гроші показано. */
+    person,
+    /** Решта родини: на кого ще можна переключитись. */
+    people,
     /** ID для параметра owner; undefined — уся сімʼя. */
-    owner: isMine ? user.id : undefined,
+    owner: isMine ? user.id : person?.id,
   };
 }

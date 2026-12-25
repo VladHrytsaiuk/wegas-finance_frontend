@@ -193,7 +193,7 @@
     "mono_flow_step_selection_create_goal": "Create financial goal (Goal)",
     "mono_flow_step_selection_link_to": "Link to:",
     "mono_flow_step_selection_existing_accounts": "Existing accounts",
-    "mono_flow_step_selection_name_in_ferp": "Name in FERP",
+    "mono_flow_step_selection_name_in_ferp": "Name in WEGAS",
     "mono_flow_step_selection_import_from": "Import history from:",
     "mono_flow_step_selection_time_estimate": "1 month ≈ 1 min download",
     "mono_flow_btn_back": "Back",

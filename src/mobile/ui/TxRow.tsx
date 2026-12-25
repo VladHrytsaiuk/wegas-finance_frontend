@@ -17,7 +17,7 @@ export function TxRow(props: TxRowProps) {
       trailing={
         <>
           <Amount $tone={row.tone}>{row.amount}</Amount>
-          {props.showTime && <Meta>{row.time}</Meta>}
+          {(props.showTime || props.showDay) && <Meta>{props.showDay ? row.day : row.time}</Meta>}
         </>
       }
     />

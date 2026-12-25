@@ -50,6 +50,7 @@ export default function MobileRegister() {
 
   return (
     <AuthShell
+      pose="rodyna"
       title={t("auth:auth.register_title")}
       subtitle={t("auth:auth.register_subtitle")}
       footer={

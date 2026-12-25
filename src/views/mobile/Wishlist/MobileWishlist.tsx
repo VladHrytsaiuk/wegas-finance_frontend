@@ -34,8 +34,8 @@ import {
 } from "./wishlist";
 import { useUrlState } from "../../../mobile/useUrlState";
 import { plural } from "../../../mobile/plural";
-import { Page, Body, SortButton } from "../../../mobile/ui/Page";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Page, Body, SortPick } from "../../../mobile/ui/Page";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 
 // Вішліст: групи (папки) бажань, віртуальні «Мої» і «Спільні» для бажань без групи.
 
@@ -46,8 +46,8 @@ const Sub = styled.span`
 `;
 
 const FILTER_CHIPS: { key: keyof GroupFilters; value: string; label: string }[] = [
-  { key: "author", value: "me", label: "Мої папки" },
-  { key: "author", value: "others", label: "Спільні папки" },
+  { key: "author", value: "me", label: "Мої" },
+  { key: "author", value: "others", label: "Спільні" },
   { key: "visibility", value: "public", label: "Публічні" },
   { key: "visibility", value: "private", label: "Приватні" },
 ];
@@ -99,6 +99,14 @@ export default function MobileWishlist() {
   const anyFilter = !!query.trim() || filters.author.length > 0 || filters.visibility.length > 0;
   const shown = entries.length + (virtual.mine ? 1 : 0) + (virtual.shared ? 1 : 0);
 
+  // Вибирати є з чого, лише коли є обидва варіанти; вибраний фільтр не зникає.
+  const chips = FILTER_CHIPS.filter((c) => {
+    if (filters[c.key].length > 0) return true;
+    return c.key === "author"
+      ? new Set([...groups, ...items.filter((i) => !i.group_id)].map((x) => x.user_id === me)).size > 1
+      : new Set(groups.map((g) => g.visibility === "private")).size > 1;
+  });
+
   return (
     <Page>
       <NavBar
@@ -116,11 +124,11 @@ export default function MobileWishlist() {
         {(groups.length > 0 || items.length > 0) && (
           <>
             <SearchField value={query} onChange={setQuery} label="Пошук груп і бажань" />
-            <ChipRow role="group" aria-label="Фільтри груп">
+            {chips.length > 0 && <ChipRow role="group" aria-label="Фільтри груп">
               <Chip $active={!active} onClick={() => setActive("")}>
                 Усі
               </Chip>
-              {FILTER_CHIPS.map((c) => (
+              {chips.map((c) => (
                 <Chip
                   key={`${c.key}-${c.value}`}
                   type="button"
@@ -130,7 +138,7 @@ export default function MobileWishlist() {
                   {c.label}
                 </Chip>
               ))}
-            </ChipRow>
+            </ChipRow>}
           </>
         )}
 
@@ -140,9 +148,7 @@ export default function MobileWishlist() {
           <Section
             caption={`${shown} ${plural(shown, "група", "групи", "груп")}`}
             action={
-              <SortButton onClick={() => setSortOpen(true)}>
-                {GROUP_SORTS.find((s) => s.value === sort)?.label}
-              </SortButton>
+              <SortPick onClick={() => setSortOpen(true)} label={GROUP_SORTS.find((s) => s.value === sort)?.label} />
             }
           >
             <Group>
@@ -190,12 +196,12 @@ export default function MobileWishlist() {
         )}
 
         {!isLoading && groups.length === 0 && items.length === 0 && (
-          <Empty action={{ label: "Додати", onClick: () => setAddOpen(true) }}>
+          <Empty pose="sviata" title="Про що мрієте?" action={{ label: "Додати", onClick: () => setAddOpen(true) }}>
             Створіть першу групу або додайте бажання, щоб почати.
           </Empty>
         )}
         {!isLoading && (groups.length > 0 || items.length > 0) && anyFilter && shown === 0 && (
-          <Empty>Нічого не знайдено</Empty>
+          <NothingFound />
         )}
       </Body>
 

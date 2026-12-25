@@ -1,7 +1,12 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { uk, enUS } from "date-fns/locale";
-import { HiOutlineCamera, HiOutlineReceiptPercent } from "react-icons/hi2";
+import {
+  HiOutlineCamera,
+  HiOutlineLink,
+  HiOutlineReceiptPercent,
+} from "react-icons/hi2";
 
 import { useSettings } from "../../../context/SettingsContext";
 import { useIsMobile } from "../../../hooks/useIsMobile";
@@ -9,9 +14,15 @@ import { plural } from "../../../mobile/plural";
 import { Empty } from "../../../mobile/ui/Empty";
 import { Amount, Group, Row, Section } from "../../../mobile/ui/Group";
 import { Tile } from "../../../mobile/ui/Tile";
-import { getInboxApi, PENDING_INBOX_STATUSES, type InboxEntry } from "../../../services/apiInbox";
+import {
+  getInboxApi,
+  getInboxMatchesApi,
+  PENDING_INBOX_STATUSES,
+  type InboxEntry,
+} from "../../../services/apiInbox";
 import { formatMoney } from "../../../utils/helpers";
 import { INBOX_ACTION, receiptTitle } from "./inboxLabels";
+import { MatchesSheet } from "./MatchesSheet";
 
 // Черга чеків, які чекають на дію: вкладка «Чеки» на телефоні, колонка списку на ПК.
 
@@ -37,9 +48,19 @@ function ReceiptRow({ entry }: { entry: InboxEntry }) {
   const itemCount = entry.receipt_source?.items?.length ?? 0;
   const subtitle = [
     INBOX_ACTION[entry.status] ?? entry.status,
-    when ? format(new Date(when), new Date(when).getFullYear() === new Date().getFullYear() ? "d MMM, HH:mm" : "d MMM yyyy", { locale }) : null,
+    when
+      ? format(
+          new Date(when),
+          new Date(when).getFullYear() === new Date().getFullYear()
+            ? "d MMM"
+            : "d MMM yyyy",
+          { locale },
+        )
+      : null,
     entry.selected_account?.name,
-    itemCount ? `${itemCount} ${plural(itemCount, "товар", "товари", "товарів")}` : null,
+    itemCount
+      ? `${itemCount} ${plural(itemCount, "товар", "товари", "товарів")}`
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -71,31 +92,61 @@ function ReceiptRow({ entry }: { entry: InboxEntry }) {
       chevron
     />
   );
-  }
+}
 
 export function ReceiptList() {
   const isMobile = useIsMobile();
   const inbox = useQuery({
     queryKey: ["inbox", "mobile-pending"],
-    queryFn: () => getInboxApi({ status: [...PENDING_INBOX_STATUSES], limit: 100 }),
+    queryFn: () =>
+      getInboxApi({ status: [...PENDING_INBOX_STATUSES], limit: 100 }),
   });
   const entries = inbox.data?.data ?? [];
+  const { data: found = [] } = useQuery({
+    queryKey: ["inbox", "matches"],
+    queryFn: getInboxMatchesApi,
+    enabled: entries.length > 1,
+  });
+  // Показуємо лише те, що є в списку нижче.
+  const matches = found.filter((m) => entries.some((e) => e.id === m.inbox_id));
+  const [matching, setMatching] = useState(false);
 
   if (entries.length === 0)
     return inbox.isLoading ? null : (
-      <Empty>
+      <Empty pose="cheky" title="Усі чеки розібрано">
         {isMobile
-          ? "Усі чеки розібрано. Новий можна додати кнопкою «+»: сфотографувати або завантажити е-чек."
-          : "Усі чеки розібрано. Новий можна завантажити кнопкою вгорі або надіслати боту в Telegram."}
+          ? "Новий можна додати кнопкою «+»: сфотографувати або завантажити файл."
+          : "Новий можна завантажити кнопкою вгорі або надіслати боту в Telegram."}
       </Empty>
     );
   return (
-    <Section caption={inboxSummary(entries)}>
-      <Group>
-        {entries.map((entry) => (
-          <ReceiptRow key={entry.id} entry={entry} />
-        ))}
-      </Group>
-    </Section>
+    <>
+      {matches.length > 1 && (
+        <Group>
+          <Row
+            onClick={() => setMatching(true)}
+            leading={<Tile tint="green" icon={<HiOutlineLink size={20} />} />}
+            title={`Знайшлись операції для ${matches.length} ${plural(matches.length, "чека", "чеків", "чеків")}`}
+            subtitle="Перевірити й звʼязати разом"
+            wrapSubtitle
+            chevron
+          />
+        </Group>
+      )}
+      <Section caption={inboxSummary(entries)}>
+        <Group>
+          {entries.map((entry) => (
+            <ReceiptRow key={entry.id} entry={entry} />
+          ))}
+        </Group>
+      </Section>
+      {matching && (
+        <MatchesSheet
+          matches={matches}
+          entries={entries}
+          onClose={() => setMatching(false)}
+        />
+      )}
+    </>
   );
 }

@@ -9,6 +9,7 @@ import { useTheme } from "../../context/ThemeContext";
 import { loginApi } from "../../services/apiAuth";
 import { settingsService } from "../../services/apiSettings";
 import { useAuth } from "../../context/AuthContext";
+import { useSettings } from "../../context/SettingsContext";
 
 interface UseLoginProps {
   setToken: (token: string) => void;
@@ -16,6 +17,7 @@ interface UseLoginProps {
 
 interface LoginErrorResponse {
   error?: string;
+  code?: string;
 }
 
 export const useLogin = ({ setToken }: UseLoginProps) => {
@@ -23,10 +25,14 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const { unlock } = useAuth();
+  const { reloadSettings } = useSettings();
   const queryClient = useQueryClient();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Пароль правильний, але сервер чекає ще й код із застосунку.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
 
   const { mutate, isPending } = useMutation({
     mutationFn: loginApi,
@@ -58,6 +64,7 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
           theme: theme,
           base_currency: data.user.base_currency || "UAH",
         })
+        .then(reloadSettings)
         .catch((err) => {
           console.warn("Settings sync failed:", err);
           toast.error(t("common:errors.settings_sync_failed", "Не вдалося синхронізувати налаштування"));
@@ -68,6 +75,12 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
     },
     onError: (error: AxiosError<LoginErrorResponse>) => {
       // Якщо бекенд повертає конкретну помилку текстом
+      const reason = error.response?.data?.code;
+      if (reason === "otp_required") {
+        setNeedsCode(true);
+        return;
+      }
+      if (reason === "otp_invalid") setCode("");
       const msg = error.response?.data?.error || t("auth:auth.login_alert_error");
       toast.error(msg);
     },
@@ -75,8 +88,8 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!email || !password) return;
-    mutate({ email, password });
+    if (!email || !password || (needsCode && !code.trim())) return;
+    mutate({ email, password, otp: needsCode ? code.trim() : undefined });
   };
 
   return {
@@ -84,11 +97,18 @@ export const useLogin = ({ setToken }: UseLoginProps) => {
       email,
       password,
       isPending,
+      needsCode,
+      code,
     },
     actions: {
       setEmail,
       setPassword,
       handleSubmit,
+      setCode,
+      cancelCode: () => {
+        setNeedsCode(false);
+        setCode("");
+      },
       login: mutate,
     },
     t,

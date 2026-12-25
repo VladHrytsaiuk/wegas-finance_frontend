@@ -101,7 +101,7 @@ export default function MobileUtilityAnalytics() {
 
         {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
         {!isLoading && !hasData && (
-          <Empty>Даних для аналітики за цей період ще немає.</Empty>
+          <Empty pose="statystyka" title="Даних ще немає">За цей період рахувати нічого.</Empty>
         )}
 
         {hasData && (

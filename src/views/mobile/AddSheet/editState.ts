@@ -38,6 +38,9 @@ export interface SheetInitial {
   tagIds: string[];
   assetId: string;
   mileage: string;
+  isService: boolean;
+  /** Шаблон, з якого заповнено форму. */
+  templateId?: string;
 }
 
 export function emptyInitial(): SheetInitial {
@@ -59,6 +62,25 @@ export function emptyInitial(): SheetInitial {
     tagIds: [],
     assetId: "",
     mileage: "",
+    isService: false,
+  };
+}
+
+/** «Повторити»: та сама операція сьогоднішнім днем, без привʼязок до старого чека. */
+export function initialForRepeat(tx: TransactionFull, isSynced: (accountId: string) => boolean): SheetInitial {
+  const now = emptyInitial();
+  const past = initialFromTransaction(tx);
+  return {
+    ...past,
+    date: now.date,
+    time: now.time,
+    // Операції такої картки додає сам банк, тож рахунок обирають наново.
+    accountId: isSynced(past.accountId) ? "" : past.accountId,
+    targetAccountId: isSynced(past.targetAccountId) ? "" : past.targetAccountId,
+    items: past.items.map((item) => ({ ...item, receiptSourceId: undefined })),
+    discountSourceId: undefined,
+    mileage: "",
+    isService: false,
   };
 }
 
@@ -103,6 +125,8 @@ export function initialFromTransaction(tx: TransactionFull): SheetInitial {
     items: goods.map((i) => ({
       name: i.name,
       quantity: i.quantity || 1,
+      weight: i.weight,
+      unit: i.unit,
       price:
         i.price_per_unit ||
         (i.quantity ? Math.round(i.total_amount / i.quantity) : i.total_amount),
@@ -116,5 +140,6 @@ export function initialFromTransaction(tx: TransactionFull): SheetInitial {
     tagIds: (tx.tags || []).map((t) => t.id),
     assetId: tx.asset_id || "",
     mileage: tx.mileage ? String(tx.mileage) : "",
+    isService: !!tx.is_service,
   };
 }

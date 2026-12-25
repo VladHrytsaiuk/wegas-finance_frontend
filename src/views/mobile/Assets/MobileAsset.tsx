@@ -1,35 +1,44 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { HiOutlineDocumentText, HiOutlinePhoto } from "react-icons/hi2";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
+import { HiOutlineArrowUturnLeft, HiOutlineBanknotes, HiOutlineDocumentText, HiOutlinePhoto } from "react-icons/hi2";
 import styled from "styled-components";
 
 import type { Account, Transaction } from "../../../types";
 import { getAccountsApi } from "../../../services/apiAccounts";
-import { getAssetById } from "../../../services/apiAssets";
+import { cancelAssetSale, deleteAsset, getAssetById } from "../../../services/apiAssets";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { getTransactionsApi } from "../../../services/apiTransactions";
+import { getUsersApi } from "../../../services/apiUsers";
 import { useSettings } from "../../../context/SettingsContext";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
-import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
+import { MoreMenu } from "../../../mobile/ui/MoreMenu";
+import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
+import { NavBar } from "../../../mobile/ui/NavBar";
 import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { Tile } from "../../../mobile/ui/Tile";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { AssetFormSheet } from "./AssetFormSheet";
+import { SellSheet } from "./SellSheet";
 import {
+  ASSET_KEYS,
+  SALE_KEYS,
   assetPhotos,
   assetType,
   dateLabel,
   isCar,
   isRealEstate,
   isThing,
+  nextService,
+  valueNow,
   warranty,
 } from "./assets";
-import { daysText } from "../../../mobile/plural";
+import { daysText, plural } from "../../../mobile/plural";
 import { Body, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
 import { Empty } from "../../../mobile/ui/Empty";
 
@@ -88,12 +97,21 @@ const Mono = styled.span`
   word-break: break-all;
 `;
 
+const lifeText = (months: number) => {
+  const years = months / 12;
+  return Number.isInteger(years)
+    ? `${years} ${plural(years, "рік", "роки", "років")}`
+    : `${months} ${plural(months, "місяць", "місяці", "місяців")}`;
+};
+
 export default function MobileAsset() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const { language } = useSettings();
   const [editing, setEditing] = useState(false);
+  const [selling, setSelling] = useState(false);
   const [viewer, setViewer] = useState(false);
+  const queryClient = useQueryClient();
   const [now] = useState(() => Date.now());
 
   const { data: asset, isLoading } = useQuery({
@@ -115,7 +133,27 @@ export default function MobileAsset() {
     queryKey: ["accounts"],
     queryFn: getAccountsApi,
   });
+  const { data: members = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   usePageTitle(asset?.name ?? "Актив");
+
+  const refresh = (keys: string[]) => Promise.all(keys.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+  const remove = useMutation({
+    mutationFn: () => deleteAsset(id),
+    onSuccess: () => {
+      navigate("/assets", { replace: true });
+      queryClient.removeQueries({ queryKey: ["asset", id] });
+      void refresh(ASSET_KEYS.filter((key) => key !== "asset"));
+    },
+    onError: () => toast.error("Не вдалося видалити актив"),
+  });
+  const cancelSale = useMutation({
+    mutationFn: () => cancelAssetSale(id),
+    onSuccess: async () => {
+      await refresh(SALE_KEYS);
+      toast.success("Продаж скасовано");
+    },
+    onError: () => toast.error("Не вдалося скасувати продаж"),
+  });
 
   if (!asset) {
     return (
@@ -144,8 +182,16 @@ export default function MobileAsset() {
   const income =
     asset.stats?.total_income ??
     history.filter((t) => t.type === "income").reduce((n, t) => n + t.amount, 0);
-  const tco = asset.price + maintenance - income;
-  const current = asset.stats?.current_value || asset.current_price || asset.price;
+  const tco = asset.stats?.tco ?? asset.price + maintenance - income;
+  const owner = members.length > 1 ? members.find((m) => m.id === asset.user_id) : undefined;
+  const service = nextService(asset);
+  const valueNote = asset.is_sold
+    ? `Продано${asset.sold_date ? ` ${dateLabel(asset.sold_date)}` : ""}`
+    : asset.current_price
+      ? `Ваша оцінка${asset.current_price_at ? ` від ${dateLabel(asset.current_price_at)}` : ""}`
+      : asset.estimated_life
+        ? "Поточна вартість з урахуванням зносу"
+        : "Поточна вартість за ціною покупки";
   const guaranteeColor = guarantee?.expired
     ? "var(--m-warn)"
     : guarantee?.expiring
@@ -158,18 +204,39 @@ export default function MobileAsset() {
         backLabel="Активи"
         onBack={() => navigate("/assets")}
         trailing={
-          <NavButton type="button" onClick={() => setEditing(true)}>
-            Змінити
-          </NavButton>
+          <MoreMenu
+            label="Дії з активом"
+            disabled={remove.isPending || cancelSale.isPending}
+            actions={[
+              { label: "Змінити", icon: editIcon, onSelect: () => setEditing(true) },
+              asset.is_sold
+                ? {
+                    label: "Скасувати продаж",
+                    icon: <HiOutlineArrowUturnLeft size={20} aria-hidden="true" />,
+                    confirm: asset.sale_transaction_id
+                      ? "Актив повернеться до ваших, а записаний із продажу дохід буде видалено."
+                      : "Актив повернеться до ваших.",
+                    onSelect: () => cancelSale.mutate(),
+                  }
+                : { label: "Продано", icon: <HiOutlineBanknotes size={20} aria-hidden="true" />, onSelect: () => setSelling(true) },
+              {
+                label: "Видалити актив",
+                icon: deleteIcon,
+                destructive: true,
+                confirm: `Видалити «${asset.name}» разом із фото й документами? Операції залишаться.`,
+                onSelect: () => remove.mutate(),
+              },
+            ]}
+          />
         }
       />
       <Body>
         <DetailHero
           tile={<Tile icon={<type.Icon size={26} />} tint="gray" size={48} />}
           title={asset.name}
-          meta={asset.is_sold ? `${type.label}, продано` : type.label}
-          amount={money(current)}
-          note="Поточна вартість"
+          meta={asset.is_sold ? `${type.label}, продано` : asset.for_sale ? `${type.label}, можна продати` : type.label}
+          amount={money(valueNow(asset))}
+          note={valueNote}
         />
 
         {photos.length > 0 && (
@@ -186,6 +253,14 @@ export default function MobileAsset() {
         <Group>
           <Row title="Дата покупки" trailing={dateLabel(asset.purchase_date)} />
           <Row title="Ціна покупки" trailing={money(asset.price)} />
+          {!!asset.estimated_life && !asset.is_sold && (
+            <Row
+              title="З урахуванням зносу"
+              subtitle={`Строк служби ${lifeText(asset.estimated_life)}`}
+              trailing={money(asset.book_value ?? asset.price)}
+            />
+          )}
+          {owner && <Row title="Власник" trailing={owner.name} />}
           {isThing(asset.type) && (
             <Row title="Серійний номер" trailing={<Mono>{asset.serial_number || "—"}</Mono>} />
           )}
@@ -201,7 +276,15 @@ export default function MobileAsset() {
               />
               <Row title="VIN-код" trailing={<Mono>{asset.vin_code || "—"}</Mono>} />
               <Row title="Страховка до" trailing={dateLabel(asset.insurance_expiry)} />
-              <Row title="Останнє ТО" trailing={dateLabel(asset.last_service_date)} />
+              <Row
+                title="Останнє ТО"
+                trailing={
+                  asset.last_service_date && asset.last_service_mileage
+                    ? `${dateLabel(asset.last_service_date)}, ${asset.last_service_mileage.toLocaleString("uk-UA")}\u00a0км`
+                    : dateLabel(asset.last_service_date)
+                }
+              />
+              {service && !asset.is_sold && <Row title="Наступне ТО" trailing={service} />}
             </Group>
           </Section>
         )}
@@ -280,7 +363,7 @@ export default function MobileAsset() {
                   transaction={tx as unknown as TransactionListItem}
                   categories={categories}
                   accounts={accounts as unknown as Account[]}
-                  showTime
+                  showDay
                 />
               ))}
             </Group>
@@ -297,6 +380,7 @@ export default function MobileAsset() {
           asset={asset}
         />
       )}
+      {selling && <SellSheet asset={asset} onClose={() => setSelling(false)} />}
       {viewer && photos.length > 0 && (
         <PhotoViewer urls={photos} startIndex={0} onClose={() => setViewer(false)} />
       )}

@@ -13,9 +13,9 @@ const Box = styled.span<{ $size: number; $color: string }>`
   justify-content: center;
   box-sizing: border-box;
   border-radius: ${(p) => Math.round(p.$size * 0.28)}px;
-  background: ${(p) => p.$color};
-  /* Іконка завжди темна: пастельні кольори однакові в обох темах. */
-  color: ${(p) => (p.$color.startsWith("var") ? "var(--m-tint-gray-fg)" : "#2c332f")};
+  /* У темній темі стікер не світить: приглушений фон, а сама барва на іконці. */
+  background: ${(p) => (p.$color.startsWith("var") ? p.$color : `color-mix(in srgb, ${p.$color} var(--m-sticker-bg), var(--m-card))`)};
+  color: ${(p) => (p.$color.startsWith("var") ? "var(--m-tint-gray-fg)" : `color-mix(in srgb, ${p.$color} var(--m-sticker-fg), #2c332f)`)};
   box-shadow: ${(p) => (/^(#fff(fff)?|white)$/i.test(p.$color) ? "inset 0 0 0 1px var(--m-separator)" : "none")};
 `;
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { HiChevronUpDown } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { desk } from "../../desktop/pane";
@@ -27,9 +28,16 @@ export const Body = styled.div`
       padding-top: 20px;
     }
 
-    /* Дії екрана стоять у рядку з назвою: довга назва їх не накриває. */
-    [data-pane="detail"]:not([data-back]) & > header:first-child {
-      padding-right: 120px;
+    /* Дії екрана стоять у рядку з назвою: довга назва їх не накриває, а решта
+       шапки займає всю ширину. */
+    [data-pane="detail"] [data-floating] + & > header:first-child[data-head],
+    [data-pane="detail"] [data-floating] + & > header:first-child > [data-head] {
+      padding-right: 72px;
+    }
+
+    [data-pane="detail"] [data-floating]:has(button ~ button) + & > header:first-child[data-head],
+    [data-pane="detail"] [data-floating]:has(button ~ button) + & > header:first-child > [data-head] {
+      padding-right: 124px;
     }
   }
 `;
@@ -37,6 +45,7 @@ export const Body = styled.div`
 /** Сортування чи групування біля заголовка списку. */
 export const SortButton = styled.button.attrs({ type: "button" })`
   min-height: 44px;
+  white-space: nowrap;
   margin: -12px 0;
   padding: 0;
   border: none;
@@ -45,8 +54,22 @@ export const SortButton = styled.button.attrs({ type: "button" })`
   font-size: 15px;
   text-align: right;
   color: var(--m-accent);
+
+  svg {
+    margin: 0 -3px -3px 3px;
+  }
   cursor: pointer;
 `;
+
+/** Сортування чи групування: подвійна стрілка каже, що це вибір, а не дія. */
+export function SortPick({ label, onClick }: { label?: string; onClick: () => void }) {
+  return (
+    <SortButton onClick={onClick}>
+      {label}
+      <HiChevronUpDown size={16} aria-hidden="true" />
+    </SortButton>
+  );
+}
 
 export const Note = styled.p`
   margin: 0;
@@ -54,23 +77,6 @@ export const Note = styled.p`
   line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-`;
-
-export const DestructiveButton = styled.button.attrs({ type: "button" })`
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--m-danger);
-  cursor: pointer;
-
-  &:disabled {
-    color: var(--m-label-3);
-  }
 `;
 
 // --- Дії на екрані деталей: одна головна, решта тихі ---
@@ -83,6 +89,10 @@ export const Actions = styled.div`
 
   ${desk} {
     max-width: 520px;
+
+    & > :only-child {
+      max-width: 260px;
+    }
   }
 `;
 
@@ -132,6 +142,8 @@ const HeroBox = styled.header`
 `;
 
 const HeroHead = styled.div`
+  /* Сіра плитка лежить просто на тлі екрана: на телефоні вона біла, як картка. */
+  --m-tint-gray-bg: var(--m-field);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -148,9 +160,9 @@ const HeroName = styled.h1`
   margin: 0;
   font-size: 22px;
   line-height: 1.2;
-  font-weight: 650;
+  font-weight: 700;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-wrap: balance;
 `;
 
@@ -172,7 +184,6 @@ const HeroFigure = styled.p<{ $tone: "default" | "income" | "muted" | "warn" | "
   line-height: 1.05;
   font-weight: 650;
   letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   color: ${(p) =>
     p.$tone === "income"
@@ -212,7 +223,7 @@ interface DetailHeroProps {
 export function DetailHero({ tile, title, meta, amount, tone = "default", note }: DetailHeroProps) {
   return (
     <HeroBox>
-      <HeroHead>
+      <HeroHead data-head="">
         {tile}
         <HeroText>
           <HeroName>{title}</HeroName>

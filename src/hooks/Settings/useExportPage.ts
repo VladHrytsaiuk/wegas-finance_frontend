@@ -1,179 +1,85 @@
 import { useState } from "react";
-import axios from "axios";
-import { subDays, endOfDay, format } from "date-fns";
-import { uk, enGB } from "date-fns/locale";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { useTranslation } from "react-i18next";
 
-import { useStatsExport } from "../Stats/useStatsExport";
-import { getExportData, getExportBackup } from "../../services/apiExport";
-import {
-  generateXLSX,
-  generateCSV,
-  generatePDF,
-} from "../../utils/fileGenerators";
+import { categoryLabel } from "../../mobile/categoryLabel";
+import { getExportBackup, getExportData, type ExportParams } from "../../services/apiExport";
+import { getCategoriesApi } from "../../services/apiCategories";
+import { accountTitle, saveStatement, type StatementFormat } from "../../utils/statementFile";
+import { useStatsExport, type ReportOptions } from "../Stats/useStatsExport";
 
-interface UseExportPageProps {
-  initialFrom?: number;
-  initialTo?: number;
-  initialAccountIds?: string[];
-  initialTab?: "transactions" | "stats" | "backup";
-}
+export type ExportTab = "transactions" | "stats" | "backup";
 
-export const useExportPage = (props?: UseExportPageProps) => {
-  const { t, i18n } = useTranslation();
+const day = (ms: number) => format(ms, "dd.MM.yyyy");
+/** Імʼя файлу має читатись і відкриватись у будь-якій системі. */
+const safeName = (text: string) => text.replace(/[\\/:*?"<>|•]+/g, " ").trim().replace(/\s+/g, "-");
 
-  const {
-    initialFrom = subDays(new Date(), 30).getTime(),
-    initialTo = endOfDay(new Date()).getTime(),
-    initialAccountIds = [],
-    initialTab = "transactions",
-  } = props || {};
-
-  // --- UI State ---
-  const [activeTab, setActiveTab] = useState<"transactions" | "stats" | "backup">(
-    initialTab
-  );
-  const [loading, setLoading] = useState(false);
-
-  // --- Date Range ---
-  const [dateRange, setDateRange] = useState({
-    from: initialFrom,
-    to: initialTo,
-  });
-
-  // --- Transactions Filters & Format ---
-  const [transFilters, setTransFilters] = useState({
-    accountIds: initialAccountIds,
-    categoryIds: [] as string[],
-    counterpartyIds: [] as string[],
-    userIds: [] as string[],
-    type: [] as string[],
-  });
-  const [transFormat, setTransFormat] = useState<"xlsx" | "csv" | "pdf">(
-    "xlsx"
-  );
-
-  // --- Stats Filters & Options ---
-  const [statsAccountIds, setStatsAccountIds] = useState<string[]>(initialAccountIds);
-  const [statsOptions, setStatsOptions] = useState({
-    summary: true,
-    topTransactions: true,
-    categories: true,
-    counterparties: false,
-    tags: false,
-  });
-
-  // --- Hooks ---
+/** Що завантажити й чим: операції рахунків, звіт зі статистики або резервна копія. */
+export function useExportPage(tab: ExportTab, range: { from: number; to: number }, filters: Omit<ExportParams, "from" | "to">) {
+  const [saving, setSaving] = useState(false);
+  const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: getCategoriesApi });
   const { generateReport, loading: statsLoading } = useStatsExport();
 
-  // --- Handlers ---
-  const handleTransFilterChange = (key: string, val: string[]) => {
-    setTransFilters((prev) => ({ ...prev, [key]: val }));
-  };
+  const params: ExportParams = { ...range, ...filters };
+  // Те, що ввійде у файл, видно ще до завантаження.
+  const preview = useQuery({
+    queryKey: ["transactions", "export", params],
+    queryFn: () => getExportData(params),
+    enabled: tab === "transactions",
+    placeholderData: keepPreviousData,
+  });
 
-  const toggleStatsOption = (key: keyof typeof statsOptions) => {
-    setStatsOptions((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  // Для «Весь час» період — від першої операції до сьогодні.
+  const rows = preview.data?.rows ?? [];
+  const since = range.from > 0 ? range.from : (rows.at(-1)?.date ?? range.to);
+  const until = Math.min(range.to, Date.now());
 
-  // --- Action: Export Transactions ---
-  const handleExportTransactions = async () => {
-    setLoading(true);
-    const toastId = toast.loading(t("export_import:exportPage.status_generating"));
+  const period = `${day(since)} – ${day(until)}`;
+
+  const downloadOperations = async (kind: StatementFormat) => {
+    const data = preview.data;
+    if (!data) return;
+    setSaving(true);
     try {
-      const data = await getExportData({
-        from: dateRange.from,
-        to: dateRange.to,
-        ...transFilters,
+      const single = data.accounts.length === 1 ? data.accounts[0] : undefined;
+      await saveStatement(kind, {
+        data,
+        period,
+        fileName: `${single ? `Виписка_${safeName(accountTitle(single))}` : "Операції"}_${format(since, "yyyy-MM-dd")}_${format(until, "yyyy-MM-dd")}`,
+        categoryName: (id) => categoryLabel(categories, id),
       });
-
-      if (!data?.length) {
-        toast.error(t("export_import:exportPage.status_empty"), { id: toastId });
-        return;
-      }
-
-      const fileName = `Export_${new Date().toISOString().slice(0, 10)}`;
-
-      if (transFormat === "xlsx") await generateXLSX(data, fileName, t);
-      if (transFormat === "csv") generateCSV(data, fileName, t);
-      if (transFormat === "pdf") generatePDF(data, fileName, t);
-
-      toast.success(t("export_import:exportPage.status_ready", { count: data.length }), {
-        id: toastId,
-      });
+      toast.success("Файл завантажено");
     } catch {
-      toast.error(t("export_import:exportPage.status_error"), { id: toastId });
+      toast.error("Не вдалося створити файл. Спробуйте ще раз");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
-  // --- Action: Export Stats ---
-  const handleExportStats = async () => {
-    const currentLocale = i18n.language === "uk" ? uk : enGB;
-    const label = `${format(dateRange.from, "d MMM", {
-      locale: currentLocale,
-    })} - ${format(dateRange.to, "d MMM yyyy", { locale: currentLocale })}`;
+  const downloadReport = (options: ReportOptions) =>
+    generateReport({ ...range, accountIds: filters.accountIds ?? [] }, options, range.from > 0 ? period : "весь час");
 
-    await generateReport(
-      { from: dateRange.from, to: dateRange.to, accountIds: statsAccountIds },
-      statsOptions,
-      label
-    );
-  };
-
-  // --- Action: Export Backup ---
-  const handleExportBackup = async () => {
-    setLoading(true);
-    const toastId = toast.loading(t("export_import:exportPage.status_generating_backup"));
+  const downloadBackup = async () => {
+    setSaving(true);
     try {
-      const blob = await getExportBackup();
-      
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", `Backup_${new Date().toISOString().slice(0, 10)}.json`);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
-      
-      toast.success(t("export_import:exportPage.status_backup_ready"), { id: toastId });
-    } catch (error: unknown) {
-      const errorMessage = axios.isAxiosError(error)
-        ? error.message
-        : t("export_import:exportPage.status_error");
-      toast.error(errorMessage, { id: toastId });
+      const { saveAs } = await import("file-saver");
+      saveAs(await getExportBackup(), `Backup_${format(new Date(), "yyyy-MM-dd")}.json`);
+      toast.success("Резервну копію завантажено");
+    } catch {
+      toast.error("Не вдалося завантажити копію. Спробуйте ще раз");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
-
-  const handleExport =
-    activeTab === "transactions" 
-      ? handleExportTransactions 
-      : activeTab === "stats" 
-      ? handleExportStats
-      : handleExportBackup;
 
   return {
-    state: {
-      activeTab,
-      loading: loading || statsLoading,
-      dateRange,
-      transFilters,
-      transFormat,
-      statsAccountIds,
-      statsOptions,
-    },
-    actions: {
-      setActiveTab,
-      setDateRange,
-      handleTransFilterChange,
-      setTransFormat,
-      setStatsAccountIds,
-      toggleStatsOption,
-      handleExport,
-    },
-    t,
+    preview: preview.data,
+    refreshing: preview.isFetching,
+    failed: preview.isError,
+    busy: saving || statsLoading,
+    downloadOperations,
+    downloadReport,
+    downloadBackup,
   };
-};
+}

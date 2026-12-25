@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { HiPlus } from "react-icons/hi2";
+import { HiOutlinePencilSquare, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import type { Category } from "../../../types";
@@ -18,7 +18,7 @@ import { CATALOG_SORTS, copyOnWriteMessage, matches, sortByName, type CatalogSor
 import { SettingsScreen } from "./SettingsScreen";
 import { plural } from "../../../mobile/plural";
 import { SortBar } from "./SortBar";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 
 // Категорії: витрати й доходи, верхній рівень і підкатегорії; пошук і сортування.
 
@@ -40,6 +40,11 @@ export default function MobileCategories() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<CatalogSort>("default");
   const [sortOpen, setSortOpen] = useState(false);
+  // Підкатегорій десятки: показуємо ті, що розгорнули, а під час пошуку всі знайдені.
+  const [unfolded, setUnfolded] = useState<string[]>([]);
+  const toggle = (id: string) => setUnfolded((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  // Щойно збережений запис має бути на очах, а не в згорнутій категорії.
+  const reveal = (id: string) => setUnfolded((ids) => (ids.includes(id) ? ids : [...ids, id]));
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [systemItem, setSystemItem] = useState<Category | null>(null);
@@ -90,23 +95,41 @@ export default function MobileCategories() {
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : roots.length === 0 ? (
-        <Empty>{query ? "Нічого не знайдено" : `Ще немає категорій ${kind === "expense" ? "витрат" : "доходів"}`}</Empty>
+        query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="spokiy" title={`Ще немає категорій ${kind === "expense" ? "витрат" : "доходів"}`} />
       ) : (
         <Section
           caption={`${roots.length} ${plural(roots.length, "категорія", "категорії", "категорій")}`}
           action={roots.length > 1 && <SortBar sort={sort} onOpen={() => setSortOpen(true)} />}
         >
           <Group>
-            {roots.flatMap(({ root, children }) => [
+            {roots.flatMap(({ root, children }) => {
+              const folds = children.length > 0;
+              const isOpen = folds && (!!query.trim() || unfolded.includes(root.id));
+              return [
               <Row
                 key={root.id}
-                onClick={canManageStructure ? () => open(root) : undefined}
+                onClick={folds ? () => toggle(root.id) : canManageStructure ? () => open(root) : undefined}
+                expanded={folds ? isOpen : undefined}
                 leading={<Tile iconName={root.icon} color={root.color} size={34} />}
                 title={root.name}
                 trailing={children.length > 0 ? <Meta>{children.length}</Meta> : undefined}
                 chevron={canManageStructure}
               />,
-              ...children.map((child) => (
+              ...(isOpen && canManageStructure
+                ? [
+                    <Row
+                      key={`${root.id}-edit`}
+                      onClick={() => open(root)}
+                      leading={
+                        <Indent>
+                          <Tile icon={<HiOutlinePencilSquare size={16} />} tint="gray" size={28} />
+                        </Indent>
+                      }
+                      title={`Змінити «${root.name}»`}
+                    />,
+                  ]
+                : []),
+              ...(isOpen ? children : []).map((child) => (
                 <Row
                   key={child.id}
                   onClick={canManageStructure ? () => open(child) : undefined}
@@ -119,7 +142,8 @@ export default function MobileCategories() {
                   chevron={canManageStructure}
                 />
               )),
-            ])}
+              ];
+            })}
           </Group>
         </Section>
       )}
@@ -145,7 +169,7 @@ export default function MobileCategories() {
         ]}
       />
       {creating && (
-        <CategorySheet open={creating} onOpenChange={(o) => !o && setCreating(false)} categories={categories} defaultType={kind} />
+        <CategorySheet open={creating} onOpenChange={(o) => !o && setCreating(false)} categories={categories} defaultType={kind} onSaved={reveal} />
       )}
       {editing && (
         <CategorySheet
@@ -155,6 +179,7 @@ export default function MobileCategories() {
           category={editing}
           categories={categories}
           defaultType={kind}
+          onSaved={reveal}
         />
       )}
     </SettingsScreen>

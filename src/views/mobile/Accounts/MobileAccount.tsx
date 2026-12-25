@@ -15,19 +15,21 @@ import type { TransactionListItem } from "../../../hooks/Transactions/useTransac
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { monobankApi } from "../../../services/apiMonobank";
 import { formatMoney } from "../../../utils/helpers";
-import { BANK_GROUPS } from "../../../components/accounts/bankSkins";
+import { useBanks } from "../../../hooks/useBanks";
+import { findBank } from "../../../mobile/bankLogo";
 import { AccountTile } from "../../../mobile/accountTile";
-import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Footnote } from "../../../mobile/ui/Field";
 import { Amount, Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
-import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
+import { MoreMenu } from "../../../mobile/ui/MoreMenu";
+import { deleteIcon, downloadIcon, editIcon } from "../../../mobile/ui/menuIcons";
+import { NavBar } from "../../../mobile/ui/NavBar";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { emptyInitial, type Kind } from "../AddSheet/editState";
 import { ImportSheet } from "../Import/ImportSheet";
 import { AccountSheet } from "./AccountSheet";
-import { ActionButton, Actions, Body, DestructiveButton, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
+import { ActionButton, Actions, Body, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
 import { Empty } from "../../../mobile/ui/Empty";
 
 // Рахунок: сума, швидкі дії (дохід / витрата / переказ), місяць, ціль чи сховище,
@@ -54,11 +56,11 @@ export default function MobileAccount() {
   const { convert } = useExchangeRates();
   const { statusData, startPolling, stopPolling } = useSync();
   const details = useAccountDetails();
+  const banks = useBanks();
   const { account, accountId, linkedGoal, users, categories, recentTransactions, monthlyStats, isLoading, deleteAccount, isDeleting } = details;
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
   const [editing, setEditing] = useState(false);
   const [operation, setOperation] = useState<Kind | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [importing, setImporting] = useState(false);
   usePageTitle(account?.name ?? "Рахунок");
@@ -80,7 +82,7 @@ export default function MobileAccount() {
   const extraCards = Array.from(new Set(account.card_numbers ?? [])).filter((m) => m && m !== account.card_number);
   const recent = recentTransactions.slice(0, 5);
   const hasMore = recentTransactions.length > 5;
-  const bankLabel = account.bank_name ? (BANK_GROUPS[account.bank_name as keyof typeof BANK_GROUPS]?.label ?? account.bank_name) : "";
+  const bankLabel = account.bank_name === "other" ? "" : (findBank(banks, account.bank_name)?.name ?? account.bank_name);
   const meta = [TYPE_LABEL[account.type] ?? "Рахунок", bankLabel, lastDigits, owner].filter(Boolean).join(" · ");
   const pct = linkedGoal && linkedGoal.target_amount > 0 ? Math.min(100, (linkedGoal.current_amount / linkedGoal.target_amount) * 100) : 0;
   const isSyncingNow = syncing || statusData.is_running;
@@ -109,9 +111,31 @@ export default function MobileAccount() {
         backLabel="Рахунки"
         onBack={() => navigate("/accounts")}
         trailing={
-          <NavButton type="button" onClick={() => setEditing(true)}>
-            Змінити
-          </NavButton>
+          <MoreMenu
+            label="Дії з рахунком"
+            disabled={isDeleting}
+            actions={[
+              { label: "Змінити", icon: editIcon, onSelect: () => setEditing(true) },
+              {
+                label: "Завантажити виписку",
+                icon: downloadIcon,
+                onSelect: () =>
+                  navigate("/settings/export", {
+                    state: {
+                      export: { initialAccountIds: [account.id] },
+                      back: { backLabel: "Рахунок", backTo: `/accounts/${account.id}` },
+                    },
+                  }),
+              },
+              {
+                label: "Видалити рахунок",
+                icon: deleteIcon,
+                destructive: true,
+                confirm: `Видалити рахунок «${account.name}»?`,
+                onSelect: () => deleteAccount(account.id),
+              },
+            ]}
+          />
         }
       />
       <Body>
@@ -140,29 +164,27 @@ export default function MobileAccount() {
           </Actions>
         )}
 
-        {isImportable && (
-          <Group>
-            <Row onClick={() => setImporting(true)} title="Імпорт виписки" chevron />
-          </Group>
-        )}
-
         <Section caption="Цей місяць">
           <Group>
             <Row
-              to={`/transactions?filter=income&account=${accountId}`}
+              to={`/transactions?filter=income&period=month&account=${accountId}`}
               title="Доходи"
               trailing={<Amount $tone={monthlyStats.income ? "income" : undefined}>{monthlyStats.income ? "+" : ""}{money(monthlyStats.income)}</Amount>}
               chevron
             />
             <Row
-              to={`/transactions?filter=expense&account=${accountId}`}
+              to={`/transactions?filter=expense&period=month&account=${accountId}`}
               title="Витрати"
               trailing={<Amount>{monthlyStats.expense ? "−" : ""}{money(monthlyStats.expense)}</Amount>}
               chevron
             />
-            <Row title="Загальний оборот" trailing={<Meta>{money(monthlyStats.turnover)}</Meta>} />
           </Group>
         </Section>
+
+        <Group>
+          <Row title="Оборот за весь час" trailing={<Meta>{money(monthlyStats.turnover)}</Meta>} />
+          {isImportable && <Row onClick={() => setImporting(true)} title="Імпорт виписки" chevron />}
+        </Group>
 
         {linkedGoal && (
           <Section caption="Прив'язана ціль">
@@ -209,7 +231,7 @@ export default function MobileAccount() {
                   transaction={tx as unknown as TransactionListItem}
                   categories={categories}
                   accounts={accounts as unknown as StoreAccount[]}
-                  showTime
+                  showDay
                   hideAccount
                 />
               ))}
@@ -220,22 +242,7 @@ export default function MobileAccount() {
           )}
         </Section>
 
-        <Group>
-          <Row
-            onClick={() => navigate("/settings/export", {
-                state: {
-                  export: { initialAccountIds: [account.id] },
-                  back: { backLabel: "Рахунок", backTo: `/accounts/${account.id}` },
-                },
-              })}
-            title="Експорт операцій рахунку"
-            chevron
-          />
-        </Group>
 
-        <DestructiveButton disabled={isDeleting} onClick={() => setConfirmDelete(true)}>
-          {isDeleting ? "Видаляємо…" : "Видалити рахунок"}
-        </DestructiveButton>
       </Body>
 
       {editing && <AccountSheet open={editing} onOpenChange={(open) => !open && setEditing(false)} account={account} />}
@@ -243,16 +250,10 @@ export default function MobileAccount() {
         <AddSheet
           open
           onOpenChange={(open) => !open && setOperation(null)}
-          onOpenReceiptImport={() => undefined}
+          onUpload={() => undefined}
           prefill={{ ...emptyInitial(), kind: operation, accountId: account.id }}
         />
       )}
-      <ConfirmSheet
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        message={`Видалити рахунок «${account.name}»?`}
-        actions={[{ label: "Видалити", destructive: true, onSelect: () => deleteAccount(account.id) }]}
-      />
       {importing && <ImportSheet open={importing} onOpenChange={(open) => !open && setImporting(false)} account={account as unknown as import("../../../services/apiAccounts").Account} />}
     </Page>
   );

@@ -27,6 +27,8 @@ import {
   StartSteps,
   TotalBalance,
 } from "../views/mobile/Overview/blocks";
+import { HasykCard } from "../views/mobile/Overview/HasykCard";
+import type { HasykTip } from "../views/mobile/Overview/hasykTip";
 import type { useMobileOverview } from "../views/mobile/Overview/useMobileOverview";
 import { TrendChart } from "../views/mobile/Statistics/TrendChart";
 import { buildRows, percentLabel, trendPoints } from "../views/mobile/Statistics/statistics";
@@ -71,6 +73,7 @@ const Share = styled.span`
 
 const BLOCKS = [
   { key: "month", label: "Витрати й доходи місяця" },
+  { key: "hasyk", label: "Порада Гасика" },
   { key: "trend", label: "Динаміка витрат" },
   { key: "recent", label: "Останні операції" },
   { key: "attention", label: "Потребує уваги" },
@@ -175,10 +178,19 @@ function AccountsBlock({ data }: { data: Data }) {
   );
 }
 
-export function DesktopOverview({ data, today, onAddAccount }: { data: Data; today: string; onAddAccount: () => void }) {
+interface DesktopOverviewProps {
+  data: Data;
+  tip?: HasykTip;
+  onHideTip: () => void;
+  today: string;
+  onAddAccount: () => void;
+}
+
+export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount }: DesktopOverviewProps) {
   const [hidden, setHidden] = useState(readHidden);
   const [choosing, setChoosing] = useState(false);
   const shown = (key: BlockKey) => !hidden.includes(key);
+  const shownTip = shown("hasyk") ? tip : undefined;
   const toggle = (key: BlockKey, on: boolean) => {
     const next = on ? hidden.filter((k) => k !== key) : [...hidden, key];
     setHidden(next);
@@ -212,9 +224,10 @@ export function DesktopOverview({ data, today, onAddAccount }: { data: Data; tod
             {head}
             <Money>
               <TotalBalance data={data} />
-              {!data.isNew && shown("month") && data.monthReady && <MonthCard data={data} />}
+              {!data.isNew && shown("month") && data.monthReady && <MonthCard data={data} compared={shownTip?.key.startsWith("compare-")} />}
             </Money>
           </Block>
+          {shownTip && <HasykCard key={shownTip.key} tip={shownTip} onHide={onHideTip} />}
           {data.isNew ? (
             <Block>
               <StartSteps data={data} onAddAccount={onAddAccount} />
@@ -226,7 +239,7 @@ export function DesktopOverview({ data, today, onAddAccount }: { data: Data; tod
               {data.noOperations && (
                 <Block>
                   <Section title="Останні операції">
-                    <Empty>{data.isMine ? "На ваших рахунках операцій ще немає." : "Операцій ще немає. Додайте першу кнопкою «Нова операція» в меню: витрату, дохід, переказ або борг."}</Empty>
+                    <Empty>{data.isMine ? "На ваших рахунках операцій ще немає." : data.person ? `На рахунках (${data.person.name}) операцій ще немає.` : "Операцій ще немає. Додайте першу кнопкою «Нова операція» в меню: витрату, дохід, переказ або борг."}</Empty>
                   </Section>
                 </Block>
               )}

@@ -11,6 +11,7 @@ import { Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { Tile } from "../../../mobile/ui/Tile";
 import { categoryLabel } from "../../../mobile/categoryLabel";
+import { lineText } from "../../../mobile/lineText";
 import { CategoryPicker } from "./Pickers";
 import {
   findKnown,
@@ -249,6 +250,7 @@ export function ItemsSheet({
       price: priceMinor,
       categoryId: draftCategory,
       total: keepTotal,
+      ...(original?.weight && quantity === 1 ? { weight: original.weight, unit: original.unit } : {}),
       receiptSourceId: original?.receiptSourceId,
     };
     const next =
@@ -430,7 +432,7 @@ export function ItemsSheet({
             >
               <strong>{s.name}</strong>
               <span>
-                {[money(s.price), categoryName(s.categoryId)]
+                {[s.price ? money(s.price) : "", categoryName(s.categoryId)]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
@@ -473,9 +475,7 @@ export function ItemsSheet({
                   title={item.name}
                   subtitle={[
                     categoryName(category?.id ?? ""),
-                    item.quantity > 1
-                      ? `${item.quantity} × ${money(item.price)}`
-                      : "",
+                    lineText({ ...item, total: itemTotal(item) }, currency, language),
                   ]
                     .filter(Boolean)
                     .join(" · ")}

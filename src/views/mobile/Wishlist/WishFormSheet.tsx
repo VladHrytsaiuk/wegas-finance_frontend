@@ -1,5 +1,6 @@
+import { CURRENCY_CHOICES } from "../../../utils/currency";
 import { useMemo, useRef, useState } from "react";
-import { decimalInput } from "../../../mobile/decimal";
+import { moneyInput, parseDecimal } from "../../../mobile/decimal";
 import toast from "react-hot-toast";
 import { HiCheck, HiOutlinePhoto, HiOutlineTrash } from "react-icons/hi2";
 import styled from "styled-components";
@@ -16,7 +17,6 @@ import { useWishlistActions } from "./useWishlistActions";
 // Створення й зміна бажання: назва, посилання, ціна й валюта, група, пріоритет
 // і фото. Статус і видимість наявного бажання не чіпаємо (стара форма скидала їх).
 
-const CURRENCIES = ["UAH", "USD", "EUR"] as const;
 
 const Field = styled.input<{ $align?: "left" | "right" }>`
   flex: 1;
@@ -57,7 +57,7 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
   const photoInput = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(item?.name ?? "");
   const [url, setUrl] = useState(item?.url ?? "");
-  const [price, setPrice] = useState(item?.price ? decimalInput(item.price / 100) : "");
+  const [price, setPrice] = useState(item?.price ? moneyInput(item.price) : "");
   const [currency, setCurrency] = useState(item?.currency || "UAH");
   const [priority, setPriority] = useState(item?.priority || 1);
   const [groupId, setGroupId] = useState(item?.group_id || defaultGroupId || "");
@@ -76,7 +76,7 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
     [photoFile, photoRemoved, item?.photo_url],
   );
   const group = groups.find((g) => g.id === groupId);
-  const priceNumber = Number(price.replace(",", "."));
+  const priceNumber = parseDecimal(price);
   const pending = createItem.isPending || updateItem.isPending;
   const canSave =
     name.trim().length > 0 &&
@@ -128,7 +128,7 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={item ? "Бажання" : "Нове бажання"}
+      title={item ? "Змінити бажання" : "Нове бажання"}
       footer={
         <PrimaryButton type="button" disabled={!canSave} onClick={save}>
           {item ? "Зберегти" : "Додати"}
@@ -184,7 +184,7 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
         label="Валюта"
         value={currency}
         onChange={setCurrency}
-        options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+        options={CURRENCY_CHOICES}
       />
 
       <Section caption="Пріоритет">

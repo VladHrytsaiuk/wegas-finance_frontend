@@ -1,7 +1,8 @@
 import styled from "styled-components";
 
 import { MobileTokens } from "./tokens";
-import { AppMark } from "./ui/AppMark";
+import { Hasyk, type HasykPose } from "./ui/Hasyk";
+import { TextAction } from "./ui/Field";
 import { PrimaryButton } from "./ui/Sheet";
 
 // Повноекранне повідомлення: «Система в режимі обслуговування», «Сторінку не знайдено».
@@ -25,10 +26,10 @@ const Page = styled.div.attrs<{ "data-m-screen"?: string }>({
   -webkit-font-smoothing: antialiased;
 
   h1 {
-    margin: 16px 0 0;
+    margin: 4px 0 0;
     font-size: 24px;
     line-height: 30px;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: -0.02em;
   }
 
@@ -47,23 +48,33 @@ const Action = styled.div`
   margin-top: 20px;
 `;
 
+const More = styled.div`
+  display: flex;
+  gap: 24px;
+`;
+
 interface StatusScreenProps {
+  pose: HasykPose;
   title: string;
   message: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** Тихіші дії під головною. */
+  more?: { label: string; onAction: () => void }[];
 }
 
 export function StatusScreen({
+  pose,
   title,
   message,
   actionLabel,
   onAction,
+  more = [],
 }: StatusScreenProps) {
   return (
     <Page role="alert">
       <MobileTokens />
-      <AppMark size={64} />
+      <Hasyk pose={pose} width={200} />
       <h1>{title}</h1>
       <p>{message}</p>
       {actionLabel && onAction && (
@@ -72,6 +83,15 @@ export function StatusScreen({
             {actionLabel}
           </PrimaryButton>
         </Action>
+      )}
+      {more.length > 0 && (
+        <More>
+          {more.map((a) => (
+            <TextAction key={a.label} type="button" onClick={a.onAction}>
+              {a.label}
+            </TextAction>
+          ))}
+        </More>
       )}
     </Page>
   );

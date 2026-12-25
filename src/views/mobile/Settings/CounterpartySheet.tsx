@@ -29,9 +29,11 @@ interface CounterpartySheetProps {
   counterparty?: Counterparty;
   categories: CounterpartyCategory[];
   defaultType: CpKind;
+  /** Збережено: у якій категорії шукати запис. */
+  onSaved?: (categoryId: string) => void;
 }
 
-export function CounterpartySheet({ open, onOpenChange, counterparty, categories, defaultType }: CounterpartySheetProps) {
+export function CounterpartySheet({ open, onOpenChange, counterparty, categories, defaultType, onSaved }: CounterpartySheetProps) {
   const navigate = useNavigate();
   const { actions } = useCounterpartyData();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -80,7 +82,12 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
       logo: isPerson ? "" : logo,
       category_id: categoryId || null,
     };
-    const opts = { onSuccess: () => onOpenChange(false) };
+    const opts = {
+      onSuccess: () => {
+        if (categoryId) onSaved?.(categoryId);
+        onOpenChange(false);
+      },
+    };
     if (counterparty) actions.updateCp.mutate({ ...data, id: counterparty.id }, opts);
     else actions.createCp.mutate(data, opts);
   };

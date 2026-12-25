@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addMonths, format } from "date-fns";
 import { uk } from "date-fns/locale";
 import toast from "react-hot-toast";
 import styled from "styled-components";
-import { HiOutlineArrowTopRightOnSquare } from "react-icons/hi2";
+import { HiOutlineArrowTopRightOnSquare, HiOutlinePause } from "react-icons/hi2";
 
 import type { Account } from "../../../types";
 import {
@@ -19,10 +19,12 @@ import { useUserRole } from "../../../hooks/useUserRole";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { safeExternalUrl } from "../../../utils/safeUrl";
 import { AccountTile } from "../../../mobile/accountTile";
-import { RowInput } from "../../../mobile/ui/Field";
+import { RowInput, TextAction } from "../../../mobile/ui/Field";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
-import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
+import { MoreMenu } from "../../../mobile/ui/MoreMenu";
+import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
+import { NavBar } from "../../../mobile/ui/NavBar";
 import {
   ConfirmSheet,
   type ConfirmAction,
@@ -32,14 +34,17 @@ import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { emptyInitial } from "../AddSheet/editState";
+import { minorToInput } from "../AddSheet/items";
+import { markCelebrated, wasCelebrated } from "./celebrated";
+import { GoalAccountSheet } from "./GoalAccountSheet";
 import { GoalFormSheet } from "./GoalFormSheet";
+import { GoalReached } from "./GoalReached";
 import { goalStats } from "./goals";
 import { daysText } from "../../../mobile/plural";
 import {
   ActionButton,
   Actions,
   Body,
-  DestructiveButton,
   DetailHero,
   Note,
   Page,
@@ -100,7 +105,14 @@ export default function MobileGoal() {
     actions: ConfirmAction[];
   }>(null);
   const [viewer, setViewer] = useState(false);
-  const [toppingUp, setToppingUp] = useState(false);
+  // З Огляду («Відкласти») приходять уже з наміром поповнити.
+  const location = useLocation();
+  const from = location.state as { topUp?: boolean; party?: boolean } | null;
+  const [toppingUp, setToppingUp] = useState(!!from?.topUp);
+  const [taking, setTaking] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [party, setParty] = useState(!!from?.party);
+  const [linking, setLinking] = useState(false);
 
   const {
     data: goal,
@@ -111,6 +123,23 @@ export default function MobileGoal() {
     queryFn: () => getGoalApi(id) as Promise<GoalWithDoneStatus>,
     enabled: !!id,
   });
+
+  // Свято — коли ціль закрилась просто зараз або за порадою Гасика з Огляду. Давно
+  // закриті відкриваються тихо.
+  const reached = goal && goalStats(goal).isCompleted;
+  const collecting = useRef("");
+  useEffect(() => {
+    if (reached === false) collecting.current = id;
+    else if (reached && collecting.current === id && !wasCelebrated(id)) setParty(true);
+  }, [reached, id]);
+  useEffect(() => {
+    if (party) markCelebrated(id);
+  }, [party, id]);
+  // Після перезавантаження сторінки поповнення саме не відкривається.
+  useEffect(() => {
+    if (location.state) navigate(".", { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["goal", id] });
@@ -172,6 +201,14 @@ export default function MobileGoal() {
   // Гроші на ціль — це переказ на її рахунок; банківський рахунок поповнює лише банк.
   const topUpAccount = accounts.find((a) => !a.is_synced && !a.is_archived);
   const canTopUp = !!topUpAccount && !stats.isCompleted && !stats.isPaused;
+  // Закрита ціль: гроші йдуть з її рахунку туди, звідки платитимуть за покупку.
+  const takeFrom = stats.isCompleted ? accounts.find((a) => !a.is_synced && !a.is_archived && (a.balance ?? 0) > 0) : undefined;
+  const take = () => {
+    setParty(false);
+    // Без цієї позначки ціль, з якої забрали гроші, знову вважалася б незібраною.
+    if (canEdit && goal.status === "active") updateGoalApi({ id, status: "reached" }).then(refresh, () => undefined);
+    setTaking(true);
+  };
   const canExtend = stats.isOverdue || goal.status === "failed";
   const statusText = stats.isCompleted
     ? "Ціль досягнута"
@@ -188,9 +225,23 @@ export default function MobileGoal() {
         onBack={back}
         trailing={
           canEdit && (
-            <NavButton type="button" onClick={() => setEditing(true)}>
-              Змінити
-            </NavButton>
+            <MoreMenu
+              label="Дії з ціллю"
+              disabled={remove.isPending}
+              actions={[
+                { label: "Змінити", icon: editIcon, onSelect: () => setEditing(true) },
+                ...(canPause && !stats.isPaused
+                  ? [{ label: "Поставити на паузу", icon: <HiOutlinePause size={20} aria-hidden="true" />, onSelect: () => update.mutate({ status: "paused" }) }]
+                  : []),
+                {
+                  label: "Видалити ціль",
+                  icon: deleteIcon,
+                  destructive: true,
+                  confirm: "Ціль буде видалено. Прив'язані рахунки залишаться.",
+                  onSelect: () => remove.mutate(),
+                },
+              ]}
+            />
           )
         }
       />
@@ -222,24 +273,26 @@ export default function MobileGoal() {
           }
         />
 
-        {(canTopUp || (canEdit && (canPause || canExtend))) && (
+        {(canTopUp || takeFrom || (canEdit && (stats.isPaused || canExtend || !accounts.length))) && (
           <Actions>
             {canTopUp && (
               <ActionButton type="button" $primary={!canExtend} onClick={() => setToppingUp(true)}>
                 Поповнити
               </ActionButton>
             )}
-            {canEdit && canPause && (
-              <ActionButton
-                type="button"
-                disabled={update.isPending}
-                onClick={() =>
-                  update.mutate({
-                    status: stats.isPaused ? "active" : "paused",
-                  })
-                }
-              >
-                {stats.isPaused ? "Відновити" : "Пауза"}
+            {takeFrom && (
+              <ActionButton $primary onClick={take}>
+                Забрати на покупку
+              </ActionButton>
+            )}
+            {canEdit && !accounts.length && !stats.isPaused && (
+              <ActionButton type="button" $primary={!canExtend} onClick={() => setLinking(true)}>
+                Привʼязати рахунок
+              </ActionButton>
+            )}
+            {canEdit && stats.isPaused && (
+              <ActionButton $primary disabled={update.isPending} onClick={() => update.mutate({ status: "active" })}>
+                Відновити
               </ActionButton>
             )}
             {canEdit && canExtend && (
@@ -293,7 +346,7 @@ export default function MobileGoal() {
           )}
         </Group>
 
-        <Section caption="Рахунки">
+        <Section caption="Рахунки" action={canEdit && accounts.length > 0 && <TextAction type="button" onClick={() => setLinking(true)}>Прив'язати ще</TextAction>}>
           <Group>
             {accounts.map((acc) => (
               <Row
@@ -336,26 +389,9 @@ export default function MobileGoal() {
           </Group>
         )}
 
-        {canEdit && (
-          <DestructiveButton
-            type="button"
-            onClick={() =>
-              setConfirm({
-                message: "Ціль буде видалено. Прив'язані рахунки залишаться.",
-                actions: [
-                  {
-                    label: "Видалити ціль",
-                    destructive: true,
-                    onSelect: () => remove.mutate(),
-                  },
-                ],
-              })
-            }
-          >
-            Видалити ціль
-          </DestructiveButton>
-        )}
       </Body>
+
+      {linking && <GoalAccountSheet open={linking} onOpenChange={setLinking} goal={goal} />}
 
       {viewer && photo && (
         <PhotoViewer
@@ -407,17 +443,35 @@ export default function MobileGoal() {
       {toppingUp && topUpAccount && (
         <AddSheet
           open
-          onOpenChange={(open) => {
-            if (!open) {
-              setToppingUp(false);
-              refresh();
-            }
-          }}
-          onOpenReceiptImport={() => undefined}
+          onOpenChange={(open) => !open && setToppingUp(false)}
+          onUpload={() => undefined}
           title="Поповнити ціль"
           prefill={{ ...emptyInitial(), kind: "transfer", targetAccountId: topUpAccount.id }}
         />
       )}
+      {taking && takeFrom && (
+        <AddSheet
+          open
+          onOpenChange={(open) => !open && setTaking(false)}
+          onUpload={() => undefined}
+          title="Забрати на покупку"
+          preferCurrency={takeFrom.currency}
+          prefill={{ ...emptyInitial(), kind: "transfer", accountId: takeFrom.id, amount: minorToInput(Math.min(takeFrom.balance ?? 0, goal.target_amount)) }}
+        />
+      )}
+      {party && stats.isCompleted && (
+        <GoalReached
+          name={goal.name}
+          amount={formatMoney(goal.target_amount, goal.currency, language, goal.target_amount % 100 !== 0)}
+          onClose={() => setParty(false)}
+          onTake={takeFrom ? take : undefined}
+          onNewGoal={() => {
+            setParty(false);
+            setCreating(true);
+          }}
+        />
+      )}
+      {creating && <GoalFormSheet open onOpenChange={(open) => !open && setCreating(false)} />}
       {editing && (
         <GoalFormSheet
           open={editing}

@@ -1,12 +1,12 @@
-import { lazy, Suspense, useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 
 import { DETAIL_WIDTH, FRAME_GAP, FRAME_MAX, panelSurface } from "./frame";
+import { Transaction } from "./lazyScreens";
 import { closeTransaction } from "./openTransaction";
 import { PaneContext, type Pane } from "./pane";
 
-const MobileTransaction = lazy(() => import("../views/mobile/Transaction/MobileTransaction"));
 
 // Операція праворуч поверх екрана: список під нею лишається живим, тож можна
 // клацати рядки один за одним. Esc закриває.
@@ -57,7 +57,7 @@ export function TransactionPanel() {
     <Aside aria-label="Операція">
       <PaneContext.Provider value={PANEL}>
         <Suspense fallback={null}>
-          <MobileTransaction key={transactionId} />
+          <Transaction key={transactionId} />
         </Suspense>
       </PaneContext.Provider>
     </Aside>

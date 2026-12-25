@@ -1,4 +1,5 @@
 import {
+  HiOutlineArrowsRightLeft,
   HiOutlineBuildingLibrary,
   HiOutlineBuildingStorefront,
   HiOutlineClipboardDocumentCheck,
@@ -34,11 +35,12 @@ const ITEMS = [
   { to: "/admin/users", label: "Користувачі", icon: HiOutlineUsers },
   { to: "/admin/categories", label: "Категорії", icon: HiOutlineFolder },
   { to: "/admin/counterparties", label: "Контрагенти", icon: HiOutlineBuildingStorefront },
+  { to: "/admin/banks", label: "Банки", icon: HiOutlineBuildingLibrary },
+  { to: "/admin/places", label: "Біржі й брокери", icon: HiOutlineArrowsRightLeft },
   { to: "/admin/audit", label: "Журнал", icon: HiOutlineClipboardDocumentCheck },
 ];
 
 const LATER = [
-  { label: "Банки", icon: HiOutlineBuildingLibrary },
   { label: "Одиниці виміру", icon: HiOutlineScale },
 ];
 

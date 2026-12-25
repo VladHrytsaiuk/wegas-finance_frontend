@@ -10,7 +10,7 @@ const Field = styled.label`
   height: 44px;
   padding: 0 0 0 12px;
   border-radius: 12px;
-  background: var(--m-fill);
+  background: var(--m-field);
   color: var(--m-label-2);
 
   &:focus-within {

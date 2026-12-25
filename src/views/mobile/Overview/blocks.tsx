@@ -16,6 +16,7 @@ import {
 
 import { desk } from "../../../desktop/pane";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { AvatarFace } from "../../../mobile/ui/Avatar";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { formatMoney } from "../../../utils/helpers";
 import { Section, SectionAction, Group, Row, Meta } from "../../../mobile/ui/Group";
@@ -24,18 +25,20 @@ import { Tile } from "../../../mobile/ui/Tile";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { BudgetRow } from "../Budgets/BudgetRow";
 import { byFullness } from "../Budgets/budgets";
+import { REMINDER_ICONS } from "../Reminders/reminders";
 import type { AttentionItem, useMobileOverview } from "./useMobileOverview";
 
 // Блоки Огляду: на телефоні один під одним, на ПК у дві колонки.
 
-const ATTENTION_ICONS: Record<AttentionItem["icon"], ReactNode> = {
+const ATTENTION_ICONS: Record<Extract<AttentionItem["icon"], string>, ReactNode> = {
   inbox: <HiOutlineInboxArrowDown size={20} />,
   owed: <HiOutlineUsers size={20} />,
   utility: <HiOutlineBolt size={20} />,
   debt: <HiOutlineArrowUpRight size={20} />,
 };
 
-const AVATAR_COLORS = ["#047857", "#a14708", "#1d4ed8", "#0f766e", "#9f1239"];
+// Перші чотири — хустки родини Гасика (public/OurBranding/tokens.css), жовта темніша, щоб читалась літера.
+const AVATAR_COLORS = ["#006d4f", "#a8431a", "#2347d9", "#8f5c00", "#9f1239"];
 
 const Balance = styled(Link)`
   display: block;
@@ -59,16 +62,15 @@ const BalanceHead = styled.div`
 
 const Big = styled.p`
   margin: 2px 0 0;
-  min-height: 52px;
-  font-size: clamp(38px, 13.2vw, 56px);
-  line-height: 1.08;
-  font-weight: 650;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
+  min-height: 44px;
+  font-size: clamp(32px, 11.4vw, 48px);
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   white-space: nowrap;
 
   ${desk} {
-    font-size: 48px;
+    font-size: 44px;
   }
 
   & small {
@@ -82,23 +84,18 @@ const Month = styled(Link)`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 18px;
-  border-radius: var(--m-radius-card);
-  background: var(--m-surface);
+  /* Блок уже лежить на власній картці: видно лише підсвітку. */
+  margin: -12px;
+  padding: 12px;
+  border-radius: 12px;
   color: inherit;
   text-decoration: none;
 
   &:active {
-    background: var(--m-surface-2);
+    background: color-mix(in srgb, var(--m-label) 6%, transparent);
   }
 
-  /* На ПК блок уже лежить на власній панелі: друга рамка всередині зайва. */
   ${desk} {
-    margin: -12px;
-    padding: 12px;
-    border-radius: 12px;
-    background: none;
-
     &:hover {
       background: var(--m-surface);
     }
@@ -122,7 +119,6 @@ const FlowHead = styled.span`
     font-size: 20px;
     font-weight: 650;
     letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 `;
@@ -139,6 +135,10 @@ const Compare = styled.p`
     color: var(--m-label);
     white-space: nowrap;
   }
+`;
+
+const NoWrap = styled.span`
+  white-space: nowrap;
 `;
 
 const Avatars = styled(Link)`
@@ -172,6 +172,23 @@ const GoalLine = styled.span`
   padding-top: 2px;
 `;
 
+/** Картка Огляду на телефоні: заголовок усередині, список розкривається до її країв. */
+export const Card = styled.section`
+  --group-bg: transparent;
+  --group-radius: 0;
+  --group-margin: 0 -16px -6px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px;
+  border-radius: var(--m-radius-card);
+  background: var(--m-card);
+
+  &:empty {
+    display: none;
+  }
+`;
+
 interface BlockProps {
   data: ReturnType<typeof useMobileOverview>;
 }
@@ -182,7 +199,7 @@ export function MemberAvatars({ data }: BlockProps) {
   <Avatars to="/settings/users" aria-label={`Сімʼя: ${data.members.length}`}>
     {data.members.slice(0, 4).map((m, i) => (
       <Avatar key={m.id} $color={AVATAR_COLORS[i % AVATAR_COLORS.length]} aria-hidden="true">
-        {(m.name || "?").charAt(0).toUpperCase()}
+        <AvatarFace person={m} />
       </Avatar>
     ))}
   </Avatars>
@@ -194,10 +211,10 @@ export function TotalBalance({ data }: BlockProps) {
   return (
     <div>
       <BalanceHead>
-        <Label>{data.isMine ? "На моїх рахунках" : "Усього на рахунках"}</Label>
+        <Label>{data.isMine ? "На моїх рахунках" : data.person ? `На рахунках: ${data.person.name}` : "Усього на рахунках"}</Label>
         {isMobile && <ScopeSwitch />}
       </BalanceHead>
-      <Balance to="/accounts" aria-label={data.isMine ? "Мої рахунки" : "Усі рахунки"}>
+      <Balance to="/accounts" aria-label={data.isMine ? "Мої рахунки" : data.person ? `Рахунки: ${data.person.name}` : "Усі рахунки"}>
       <Big>{data.balance === undefined ? "…" : <MoneyText value={formatMoney(data.balance, data.currency, data.language)} />}</Big>
       </Balance>
     </div>
@@ -236,10 +253,10 @@ export function StartSteps({ data, onAddAccount }: BlockProps & { onAddAccount: 
   );
 }
 
-export function MonthCard({ data }: BlockProps) {
+export function MonthCard({ data, compared }: BlockProps & { /** Порівняння з минулим місяцем уже сказав Гасик. */ compared?: boolean }) {
   const month = format(new Date(), "LLLL", { locale: data.language === "uk" ? uk : enUS });
-  // «1–24 листопада»: ті самі дні минулого місяця, з якими порівнюємо.
-  const prevDays = format(data.prevMonthEnd, "d MMMM", { locale: data.language === "uk" ? uk : enUS });
+  // «1–24 листопада»: ті самі дні минулого місяця, з якими порівнюємо. Цілим словом, щоб не рвалось на тире.
+  const prevDays = <NoWrap>1–{format(data.prevMonthEnd, "d MMMM", { locale: data.language === "uk" ? uk : enUS })}</NoWrap>;
   const money = (minor: number) => formatMoney(minor, data.currency, data.language, false);
   // Витрати й доходи місяця на одній шкалі, щоб довжини смуг можна було порівняти.
   const scale = Math.max(data.monthExpense, data.monthIncome, 1);
@@ -260,14 +277,13 @@ export function MonthCard({ data }: BlockProps) {
         </FlowHead>
         <ProgressBar pct={(data.monthIncome / scale) * 100} color="var(--m-chart-income)" height={8} />
       </Flow>
-      {data.prevMonthExpense > 0 && (
+      {data.prevMonthExpense > 0 && !compared && (
         <Compare>
           {Math.abs(diff) < 100 ? (
-            <>Витрати такі самі, як за 1–{prevDays}.</>
+            <>Витрати такі самі, як за {prevDays}.</>
           ) : (
             <>
-              Витратили на <strong>{money(Math.abs(diff))}</strong> {diff > 0 ? "більше" : "менше"}, ніж за
-              1–{prevDays}.
+              Витратили на <strong>{money(Math.abs(diff))}</strong> {diff > 0 ? "більше" : "менше"}, ніж за {prevDays}.
             </>
           )}
         </Compare>
@@ -285,7 +301,7 @@ export function AttentionList({ data }: BlockProps) {
           <Row
             key={item.key}
             to={item.to}
-            leading={<Tile icon={ATTENTION_ICONS[item.icon]} tint={item.tint} />}
+            leading={<Tile icon={typeof item.icon === "string" ? ATTENTION_ICONS[item.icon] : REMINDER_ICONS[item.icon.reminder]} tint={item.tint} />}
             title={item.title}
             subtitle={item.subtitle}
             chevron
@@ -359,6 +375,7 @@ export function RecentList({ data }: BlockProps) {
             categories={data.categories}
             accounts={data.accounts}
             subtitle={tx.displaySubtitle}
+            showDay
           />
         ))}
       </Group>

@@ -14,6 +14,8 @@ export function initialFromReceipt(entry: InboxEntry): SheetInitial {
   const items = (source?.items ?? []).map((item) => ({
     name: item.name,
     quantity: item.quantity || 1,
+    weight: item.weight,
+    unit: item.unit,
     price: item.price_per_unit,
     categoryId: item.category_id || "",
     total: item.total_amount,

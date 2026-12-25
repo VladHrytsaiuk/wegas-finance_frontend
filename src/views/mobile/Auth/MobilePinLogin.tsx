@@ -120,6 +120,7 @@ export default function MobilePinLogin() {
 
   return (
     <AuthShell
+      pose="zakhyst"
       title={t("auth:auth.pin_login_title", "Вхід за ПІН-кодом")}
       subtitle={t(
         "auth:auth.pin_login_subtitle",

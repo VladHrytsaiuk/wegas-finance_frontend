@@ -2,6 +2,7 @@ import {
   DISCOUNT_ITEM_NAME,
   isDiscountItem,
 } from "../../../components/transactions/form/itemUtils";
+import { moneyInput } from "../../../mobile/decimal";
 
 // Товари ручного чека: чернетка в панелі «+» і перетворення для API.
 
@@ -14,6 +15,9 @@ export interface DraftItem {
   categoryId: string;
   /** Сума з чека, якщо вона не дорівнює кількість × ціна (вага, округлення). */
   total?: number;
+  /** Вага чи обʼєм у тисячних («734» — 0,734 кг) та одиниця; кількість тоді 1. */
+  weight?: number;
+  unit?: string;
   /** Товар з прив'язаного чека — зв'язок зберігається при редагуванні. */
   receiptSourceId?: string;
 }
@@ -31,9 +35,7 @@ export interface KnownItem {
 /** Копійки → текст для поля: 140, 42,5 → «42,50». */
 export function minorToInput(minor: number) {
   if (!minor) return "";
-  return minor % 100 === 0
-    ? String(minor / 100)
-    : (minor / 100).toFixed(2).replace(".", ",");
+  return moneyInput(minor);
 }
 
 export function itemsTotal(items: DraftItem[], discount: number) {
@@ -68,6 +70,8 @@ export function toApiItems(
   const rows = items.map((item) => ({
     name: item.name,
     quantity: item.quantity,
+    weight: item.weight,
+    unit: item.unit,
     price_per_unit: item.price,
     total_amount: itemTotal(item),
     category_id: item.categoryId || fallbackCategoryId || null,
@@ -77,6 +81,8 @@ export function toApiItems(
     rows.push({
       name: discountName,
       quantity: 1,
+      weight: undefined,
+      unit: undefined,
       price_per_unit: -discount,
       total_amount: -discount,
       category_id: null,
@@ -94,6 +100,7 @@ export function knownItemsFrom(
     items?: {
       name: string;
       price_per_unit: number;
+      weight?: number;
       category_id?: string | null;
     }[];
   }[],
@@ -105,7 +112,8 @@ export function knownItemsFrom(
       if (!key || isDiscountItem(item) || known.has(key)) continue;
       known.set(key, {
         name: item.name.trim(),
-        price: item.price_per_unit,
+        // Вага щоразу інша, тож минула сума вагового товару — не підказка.
+        price: item.weight ? 0 : item.price_per_unit,
         categoryId: item.category_id || "",
       });
     }

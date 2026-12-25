@@ -37,6 +37,8 @@ export interface CreateAssetOnFlyInput {
 export interface CreateTxItem {
   name?: string;
   quantity?: number;
+  weight?: number;
+  unit?: string;
   price_per_unit?: number;
   total_amount?: number;
   comment?: string;
@@ -64,6 +66,7 @@ export interface CreateTxData {
   // 🔥 ДОДАНО: поля для активів
   asset_id?: string | null; // Якщо вибрали існуючий
   mileage?: number;
+  is_service?: boolean;
   new_asset?: CreateAssetOnFlyInput | null; // Якщо створюємо новий
 }
 

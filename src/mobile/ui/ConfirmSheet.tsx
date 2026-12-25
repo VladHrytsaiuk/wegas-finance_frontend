@@ -38,7 +38,7 @@ const Content = styled(Drawer.Content)`
     gap: 0;
     border-radius: 16px;
     overflow: hidden;
-    background: var(--m-bg);
+    background: var(--m-card);
     box-shadow: 0 24px 64px rgba(12, 20, 16, 0.22);
 
     &::after {
@@ -59,7 +59,7 @@ const Card = styled.div`
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: var(--m-radius-group);
-  background: var(--m-bg);
+  background: var(--m-card);
 
   ${desk} {
     border-radius: 0;

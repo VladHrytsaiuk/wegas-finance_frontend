@@ -2,6 +2,7 @@ import { addDays, differenceInCalendarDays } from "date-fns";
 
 import { daysText } from "../../../mobile/plural";
 import type { GoalWithDoneStatus } from "../../../services/apiGoals";
+import type { Account } from "../../../services/apiAccounts";
 
 // Розрахунки цілі — ті самі, що в старих useGoalsPage / useGoalDetails.
 
@@ -45,12 +46,13 @@ export function goalStats(
 ): GoalStats {
   const target = Number(goal.target_amount) || 0;
   const current = Number(goal.current_amount) || 0;
+  const reached = goal.status === "reached" || (goal.status as string) === "done";
+  // Гроші з закритої цілі вже могли забрати на покупку: вона лишається закритою.
   const percentage =
-    target > 0 ? Math.min(100, Math.max(0, (current / target) * 100)) : 0;
+    reached ? 100 : target > 0 ? Math.min(100, Math.max(0, (current / target) * 100)) : 0;
   const remaining = Math.max(0, target - current);
   const isCompleted =
-    goal.status === "reached" ||
-    (goal.status as string) === "done" ||
+    reached ||
     (target > 0 && remaining === 0);
 
   const daysLeft = goal.date_deadline
@@ -163,3 +165,7 @@ export function deadlineLabel(goal: GoalWithDoneStatus, stats: GoalStats) {
   if (stats.daysLeft === 0) return "Сьогодні";
   return `лишилось ${daysText(stats.daysLeft)}`;
 }
+
+/** Гроші цілі лежать у скарбничці чи готівці, ще не зайнятій іншою ціллю. */
+export const freeGoalAccounts = (accounts: Account[]) =>
+  accounts.filter((a) => !a.is_group && !a.is_archived && (a.type === "piggy_bank" || a.type === "cash") && !a.goal_id);

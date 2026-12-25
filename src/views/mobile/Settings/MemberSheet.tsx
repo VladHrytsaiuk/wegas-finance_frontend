@@ -4,13 +4,15 @@ import toast from "react-hot-toast";
 import { HiCheck } from "react-icons/hi2";
 
 import { addUserApi, deleteUserApi, updateUserApi, type UserProfile } from "../../../services/apiUsers";
+import { AvatarPicker } from "../../../mobile/ui/Avatar";
+import { avatarOf } from "../../../mobile/ui/avatarKeys";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { MIN_PASSWORD, ROLES, errorText, isEmail } from "./family";
 
-// Учасник родини: додати вручну або змінити (імʼя, email, новий пароль, роль) / вилучити.
+// Учасник родини: додати вручну або змінити (імʼя, email, новий пароль, роль, аватар) / вилучити.
 
 interface MemberSheetProps {
   open: boolean;
@@ -27,6 +29,7 @@ export function MemberSheet({ open, onOpenChange, member, isSelf }: MemberSheetP
   const [email, setEmail] = useState(member?.email ?? "");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState(member?.role_id === "parent" ? "admin" : (member?.role_id ?? "member"));
+  const [avatar, setAvatar] = useState(member?.avatar_url ?? "");
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   const done = (message: string) => {
@@ -36,11 +39,14 @@ export function MemberSheet({ open, onOpenChange, member, isSelf }: MemberSheetP
     onOpenChange(false);
   };
 
+  // Дитячий аватар не пасує дорослій ролі й навпаки: тоді знову літера.
+  const face = { avatar_url: avatarOf(avatar, role) ?? "" };
+
   const save = useMutation({
     mutationFn: () =>
       editing
-        ? updateUserApi({ id: member!.id, name: name.trim(), email: email.trim(), role_id: role, ...(password ? { password } : {}) })
-        : addUserApi({ name: name.trim(), email: email.trim(), password, role_id: role }),
+        ? updateUserApi({ id: member!.id, name: name.trim(), email: email.trim(), role_id: role, ...face, ...(password ? { password } : {}) })
+        : addUserApi({ name: name.trim(), email: email.trim(), password, role_id: role, ...face }),
     onSuccess: () => done(editing ? "Дані оновлено" : "Учасника додано"),
     onError: (err) => toast.error(errorText(err, editing ? "Не вдалося оновити" : "Не вдалося додати")),
   });
@@ -118,6 +124,10 @@ export function MemberSheet({ open, onOpenChange, member, isSelf }: MemberSheetP
             />
           ))}
         </Group>
+      </Section>
+
+      <Section>
+        <AvatarPicker roleId={role} value={avatar} onChange={setAvatar} />
       </Section>
 
       {editing && !isSelf && (

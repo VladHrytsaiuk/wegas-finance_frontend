@@ -1,3 +1,4 @@
+import { useId, type InputHTMLAttributes } from "react";
 import styled from "styled-components";
 
 import { desk } from "../../desktop/pane";
@@ -124,3 +125,89 @@ export const TextAction = styled.button.attrs({ type: "button" })`
   color: var(--m-accent);
   cursor: pointer;
 `;
+
+// --- Поле форми: підпис зверху, значення в рамці під ним ---
+
+const FieldBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--m-label-2);
+  }
+
+  ${desk} label {
+    font-size: 14px;
+  }
+`;
+
+const FieldInput = styled.input`
+  width: 100%;
+  height: 50px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 12px;
+  outline: none;
+  background: var(--m-field);
+  font: inherit;
+  font-size: 16px;
+  color: var(--m-label);
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--m-accent);
+  }
+
+  &[aria-invalid="true"] {
+    box-shadow: inset 0 0 0 2px var(--m-danger);
+  }
+
+  &:disabled {
+    color: var(--m-label-2);
+  }
+
+  ${desk} {
+    height: 44px;
+    font-size: 15px;
+    border-radius: 11px;
+  }
+`;
+
+const FieldError = styled.p`
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--m-danger);
+`;
+
+type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> & {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+};
+
+export function TextField({ label, value, onChange, error, ...rest }: TextFieldProps) {
+  const id = useId();
+  return (
+    <FieldBox>
+      <label htmlFor={id}>{label}</label>
+      <FieldInput
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...rest}
+      />
+      {error && (
+        <FieldError id={`${id}-error`} role="alert">
+          {error}
+        </FieldError>
+      )}
+    </FieldBox>
+  );
+}

@@ -7,6 +7,9 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
   EUR: "€",
 };
 
+/** Перемикач валюти у формах: «₴ UAH». */
+export const CURRENCY_CHOICES = Object.entries(CURRENCY_SYMBOLS).map(([value, symbol]) => ({ value, label: `${symbol} ${value}` }));
+
 export const getCurrencyOptions = (currencies: string[] = ["UAH", "USD", "EUR"]) => {
   return currencies.map((code) => ({
     value: code,

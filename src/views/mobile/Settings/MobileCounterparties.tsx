@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { HiPlus } from "react-icons/hi2";
+import { HiOutlinePencilSquare, HiPlus } from "react-icons/hi2";
+import styled from "styled-components";
 
 import type { Counterparty, CounterpartyCategory } from "../../../types";
 import { useCounterpartyData } from "../../../hooks/Counterparties/useCounterpartyData";
@@ -7,20 +8,25 @@ import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { CounterpartyTile } from "../../../mobile/counterpartyTile";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
-import { TextAction } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavButton } from "../../../mobile/ui/NavBar";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Segmented } from "../../../mobile/ui/Segmented";
+import { Tile } from "../../../mobile/ui/Tile";
 import { CATALOG_SORTS, copyOnWriteMessage, matches, sortByName, type CatalogSort, type CpKind } from "./catalog";
 import { CpCategorySheet } from "./CpCategorySheet";
 import { CounterpartySheet } from "./CounterpartySheet";
 import { SettingsScreen } from "./SettingsScreen";
 import { SortBar } from "./SortBar";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 
 // Контрагенти: магазини, люди, інші; групи за категоріями; пошук і сортування.
+
+const Indent = styled.span`
+  display: flex;
+  padding-left: 22px;
+`;
 
 type Filter = "all" | CpKind;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -33,9 +39,15 @@ const TYPE_PLURAL: Record<CpKind, string> = { shop: "Магазини", person: 
 
 interface Block {
   key: string;
-  caption: string;
-  category?: CounterpartyCategory;
+  category: CounterpartyCategory;
   items: Counterparty[];
+}
+
+interface TypeSection {
+  type: CpKind;
+  blocks: Block[];
+  /** Без категорії: показуємо одразу, без згортання. */
+  loose: Counterparty[];
 }
 
 export default function MobileCounterparties() {
@@ -53,33 +65,30 @@ export default function MobileCounterparties() {
   const [editCat, setEditCat] = useState<CounterpartyCategory | null>(null);
   const [system, setSystem] = useState<{ cp?: Counterparty; cat?: CounterpartyCategory } | null>(null);
 
-  const blocks = useMemo<Block[]>(() => {
+  // Контрагентів сотні: категорії згорнуті, під час пошуку видно все знайдене.
+  const [unfolded, setUnfolded] = useState<string[]>([]);
+  const toggle = (id: string) => setUnfolded((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  // Щойно збережений запис має бути на очах, а не в згорнутій категорії.
+  const reveal = (id: string) => setUnfolded((ids) => (ids.includes(id) ? ids : [...ids, id]));
+
+  const sections = useMemo<TypeSection[]>(() => {
     const list = Array.isArray(counterparties) ? counterparties : [];
     const cats = Array.isArray(categories) ? categories : [];
     const types = filter === "all" ? (["shop", "person", "other"] as CpKind[]) : [filter];
     const q = query.trim();
-    const result: Block[] = [];
-    for (const type of types) {
-      const ofType = list.filter((cp) => cp.type === type);
-      const knownIds = new Set(cats.map((c) => c.id));
-      for (const cat of sortByName(cats.filter((c) => c.type === type), sort)) {
-        const own = matches(cat.name, q);
-        const items = sortByName(
-          ofType.filter((cp) => cp.category_id === cat.id && (own || matches(cp.name, q))),
-          sort,
-        );
-        if (q && !own && items.length === 0) continue;
-        result.push({ key: cat.id, caption: filter === "all" ? `${cat.name} · ${TYPE_PLURAL[type]}` : cat.name, category: cat, items });
-      }
-      const loose = sortByName(
-        ofType.filter((cp) => (!cp.category_id || !knownIds.has(cp.category_id)) && matches(cp.name, q)),
-        sort,
-      );
-      if (loose.length > 0) {
-        result.push({ key: `none-${type}`, caption: filter === "all" ? `Без категорії · ${TYPE_PLURAL[type]}` : "Без категорії", items: loose });
-      }
-    }
-    return result;
+    const knownIds = new Set(cats.map((c) => c.id));
+    return types
+      .map((type) => {
+        const ofType = list.filter((cp) => cp.type === type);
+        const blocks = sortByName(cats.filter((c) => c.type === type), sort).flatMap((category) => {
+          const own = matches(category.name, q);
+          const items = sortByName(ofType.filter((cp) => cp.category_id === category.id && (own || matches(cp.name, q))), sort);
+          return q && !own && items.length === 0 ? [] : [{ key: category.id, category, items }];
+        });
+        const loose = sortByName(ofType.filter((cp) => (!cp.category_id || !knownIds.has(cp.category_id)) && matches(cp.name, q)), sort);
+        return { type, blocks, loose };
+      })
+      .filter((section) => section.blocks.length > 0 || section.loose.length > 0);
   }, [counterparties, categories, filter, query, sort]);
 
   const openCp = (cp: Counterparty) => {
@@ -96,6 +105,19 @@ export default function MobileCounterparties() {
   const defaultType: CpKind = filter === "all" ? "shop" : filter;
   const categoryOf = (cp: Counterparty) => categories.find((c) => c.id === cp.category_id);
 
+  const row = (cp: Counterparty, nested: boolean) => {
+    const tile = <CounterpartyTile cp={cp} category={categoryOf(cp)} size={nested ? 28 : 34} />;
+    return (
+      <Row
+        key={cp.id}
+        onClick={canManageStructure ? () => openCp(cp) : undefined}
+        leading={nested ? <Indent>{tile}</Indent> : tile}
+        title={cp.name}
+        chevron={canManageStructure}
+      />
+    );
+  };
+
   return (
     <SettingsScreen
       title="Контрагенти"
@@ -109,37 +131,48 @@ export default function MobileCounterparties() {
     >
       <Segmented label="Тип контрагентів" options={FILTERS} value={filter} onChange={setFilter} />
       <SearchField value={query} onChange={setQuery} label="Пошук контрагентів" />
-      {blocks.length > 0 && <SortBar sort={sort} onOpen={() => setSortOpen(true)} />}
 
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
-      ) : blocks.length === 0 ? (
-        <Empty>{query ? "Нічого не знайдено" : "Контрагентів ще немає. Натисніть «+», щоб додати."}</Empty>
+      ) : sections.length === 0 ? (
+        query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="spokiy" title="Контрагентів ще немає">Натисніть «+», щоб додати.</Empty>
       ) : (
-        blocks.map((block) => (
+        sections.map((section, index) => (
           <Section
-            key={block.key}
-            caption={block.caption}
-            action={
-              block.category && canManageStructure ? (
-                <TextAction onClick={() => openCat(block.category!)}>Змінити</TextAction>
-              ) : undefined
-            }
+            key={section.type}
+            caption={TYPE_PLURAL[section.type]}
+            action={index === 0 && <SortBar sort={sort} onOpen={() => setSortOpen(true)} />}
           >
             <Group>
-              {block.items.length === 0 ? (
-                <Row title={<Meta>Порожньо</Meta>} />
-              ) : (
-                block.items.map((cp) => (
+              {section.blocks.flatMap(({ key, category, items }) => {
+                const isOpen = !!query.trim() || unfolded.includes(key);
+                return [
                   <Row
-                    key={cp.id}
-                    onClick={canManageStructure ? () => openCp(cp) : undefined}
-                    leading={<CounterpartyTile cp={cp} category={categoryOf(cp)} size={34} />}
-                    title={cp.name}
-                    chevron={canManageStructure}
-                  />
-                ))
-              )}
+                    key={key}
+                    onClick={() => toggle(key)}
+                    expanded={isOpen}
+                    leading={<Tile iconName={category.icon} color={category.color} size={34} />}
+                    title={category.name}
+                    trailing={<Meta>{items.length}</Meta>}
+                  />,
+                  ...(isOpen && canManageStructure
+                    ? [
+                        <Row
+                          key={`${key}-edit`}
+                          onClick={() => openCat(category)}
+                          leading={
+                            <Indent>
+                              <Tile icon={<HiOutlinePencilSquare size={16} />} tint="gray" size={28} />
+                            </Indent>
+                          }
+                          title={`Змінити «${category.name}»`}
+                        />,
+                      ]
+                    : []),
+                  ...(isOpen ? items : []).map((cp) => row(cp, true)),
+                ];
+              })}
+              {section.loose.map((cp) => row(cp, false))}
             </Group>
           </Section>
         ))
@@ -176,7 +209,7 @@ export default function MobileCounterparties() {
         ]}
       />
       {newCp && (
-        <CounterpartySheet open={newCp} onOpenChange={(o) => !o && setNewCp(false)} categories={categories} defaultType={defaultType} />
+        <CounterpartySheet open={newCp} onOpenChange={(o) => !o && setNewCp(false)} categories={categories} defaultType={defaultType} onSaved={reveal} />
       )}
       {editCp && (
         <CounterpartySheet
@@ -186,6 +219,7 @@ export default function MobileCounterparties() {
           counterparty={editCp}
           categories={categories}
           defaultType={defaultType}
+          onSaved={reveal}
         />
       )}
       {newCat && <CpCategorySheet open={newCat} onOpenChange={(o) => !o && setNewCat(false)} defaultType={defaultType} />}

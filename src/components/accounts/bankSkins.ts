@@ -411,18 +411,6 @@ export const BANK_SKINS: Record<string, BankSkin> = {
   },
 };
 
-// Групи для табів у селекторі
-export const BANK_GROUPS = {
-  monobank: { label: "Monobank", id: "monobank" },
-  privat: { label: "PrivatBank", id: "privat" },
-  raiffeisen: { label: "Raiffeisen", id: "raiffeisen" },
-  ukrsib: { label: "Ukrsibbank", id: "ukrsib" },
-  pumb: { label: "PUMB", id: "pumb" },
-  sense: { label: "Sense", id: "sense" },
-  oschad: { label: "Oschad", id: "oschad" },
-  other: { label: "Інші", id: "other" },
-};
-
 export const PAYMENT_SYSTEMS = [
   { value: "mastercard", label: "Mastercard" },
   { value: "visa", label: "Visa" },

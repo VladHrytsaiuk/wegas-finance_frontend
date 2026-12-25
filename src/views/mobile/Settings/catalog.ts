@@ -3,7 +3,7 @@
 export type CatalogSort = "default" | "name-asc" | "name-desc";
 
 export const CATALOG_SORTS: { value: CatalogSort; label: string }[] = [
-  { value: "default", label: "Як у списку" },
+  { value: "default", label: "Звичний порядок" },
   { value: "name-asc", label: "Назва (А–Я)" },
   { value: "name-desc", label: "Назва (Я–А)" },
 ];

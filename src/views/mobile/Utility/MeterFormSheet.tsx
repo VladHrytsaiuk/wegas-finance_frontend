@@ -10,7 +10,7 @@ import {
   getCounterpartiesApi,
 } from "../../../services/apiCounterparties";
 import { useUtilityMeters } from "../../../hooks/Utility/useUtility";
-import { decimalInput } from "../../../mobile/decimal";
+import { decimalInput, parseDecimal } from "../../../mobile/decimal";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
@@ -76,7 +76,7 @@ export function MeterFormSheet({
     queryFn: getCounterpartiesApi,
   });
 
-  const tariffNumber = Number(tariff.replace(",", "."));
+  const tariffNumber = parseDecimal(tariff);
   // Кнопка каже, чого бракує, а не просто сіріє.
   const saveLabel = !name.trim()
     ? "Введіть назву"

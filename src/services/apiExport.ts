@@ -1,5 +1,5 @@
-import api from "./Axios"; // Твій налаштований axios instance
-import type { Transaction } from "./apiStats";
+import api from "./Axios";
+import type { TransactionListItem } from "../hooks/Transactions/useTransactionItem";
 
 export interface ExportParams {
   from: number;
@@ -8,24 +8,35 @@ export interface ExportParams {
   categoryIds?: string[];
   counterpartyIds?: string[];
   userIds?: string[];
-  type?: string[]; // income, expense
+  /** expense, income, transfer (обидва напрямки), debt (усі борги). */
+  type?: string[];
 }
 
-export const getExportData = async (
-  params: ExportParams,
-): Promise<Transaction[]> => {
-  // Axios автоматично серіалізує масиви як accountIds[]=1&accountIds[]=2
-  // Якщо твій бек чекає через кому, треба буде викориstatи paramsSerializer,
-  // але твій новий бекенд підтримує обидва варіанти.
-  const { data } = await api.get<Transaction[]>("/export/transactions", {
-    params,
-  });
+export interface ExportAccount {
+  id: string;
+  name: string;
+  currency: string;
+  bank_name?: string;
+  card_number?: string;
+  /** Залишки є лише в повній виписці, без фільтрів за категорією, людиною тощо. */
+  opening?: number;
+  closing?: number;
+}
+
+export type ExportRow = TransactionListItem & { user_name?: string };
+
+export interface ExportData {
+  accounts: ExportAccount[];
+  /** Від нових до старих. */
+  rows: (Omit<ExportRow, "tags"> & { tags?: string[] })[];
+}
+
+export const getExportData = async (params: ExportParams): Promise<ExportData> => {
+  const { data } = await api.get<ExportData>("/export/transactions", { params });
   return data;
 };
 
 export const getExportBackup = async (): Promise<Blob> => {
-	const response = await api.get("/export/backup", {
-		responseType: 'blob',
-	});
-	return response.data;
+  const response = await api.get("/export/backup", { responseType: "blob" });
+  return response.data;
 };

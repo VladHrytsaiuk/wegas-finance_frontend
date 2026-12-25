@@ -6,6 +6,7 @@ export interface UserProfile {
   id: string;
   name: string;
   email: string;
+  /** tato, mama, syn, donka; порожній — літера імені. */
   avatar_url?: string;
   role_id?: string;
   family_id?: string;
@@ -21,6 +22,7 @@ export interface UpdateUserData {
   name?: string;
   email?: string;
   role_id?: string;
+  avatar_url?: string;
   /** Новий пароль; порожнє — лишити як є. */
   password?: string;
 }
@@ -39,6 +41,7 @@ export const getFamilyMembers = async (): Promise<UserProfile[]> => {
 export const updateProfileApi = async (data: {
   name: string;
   email: string;
+  avatar_url?: string;
 }): Promise<UserProfile> => {
   const response = await api.put<UserProfile>("/users/me", data);
   return response.data;
@@ -78,6 +81,7 @@ export interface CreateUserData {
   email: string;
   password?: string;
   role_id: string;
+  avatar_url?: string;
 }
 
 // ... (other functions remain the same)

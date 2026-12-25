@@ -6,13 +6,18 @@ import { HiChevronRight } from "react-icons/hi2";
 import { desk, usePane } from "../../desktop/pane";
 import { openTransaction, useOpenTransaction } from "../../desktop/openTransaction";
 
-// Список рядків. На екрані лежить просто на тлі, від краю до краю; у нижній
-// панелі (або з $filled) — на відтінку, бо там це поля форми, які треба бачити.
+// Список рядків. На телефоні це біла картка на тлі екрана, на ПК лежить просто на
+// панелі. У картці Огляду (--in-card) друга рамка зайва, тож список розкривається
+// до її країв.
 
 const SectionWrap = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
+
+  ${desk} {
+    gap: 4px;
+  }
 `;
 
 const SectionHead = styled.div`
@@ -88,14 +93,25 @@ const filled = css`
 `;
 
 export const Group = styled.div<{ $filled?: boolean }>`
-  --row-x: var(--m-gutter);
-  margin: 0 calc(-1 * var(--m-gutter));
+  --row-x: 16px;
+  margin: var(--group-margin, 0);
+  background: var(--group-bg, var(--m-card));
+  border-radius: var(--group-radius, 18px);
+  overflow: hidden;
+
+  /* Найвужчі телефони: місце потрібніше назвам. */
+  @media (max-width: 359px) {
+    --row-x: 12px;
+  }
 
   /* На ПК рядок підсвічується під курсором, тож він має власні краї. */
   ${desk} {
     --row-x: 12px;
     --row-end: var(--m-bg);
     margin: 0 -12px;
+    background: none;
+    border-radius: 0;
+    overflow: visible;
   }
 
   ${(p) => p.$filled && filled}
@@ -131,6 +147,11 @@ const rowBase = css<{ $compact: boolean }>`
   padding: 9px var(--row-x, 16px);
   box-sizing: border-box;
   overflow: hidden;
+
+  @media (max-width: 359px) {
+    gap: 9px;
+  }
+
   border: none;
   background: none;
   font: inherit;
@@ -261,6 +282,10 @@ export const Amount = styled.span<{ $tone?: "income" | "default" | "muted" }>`
   font-size: 16px;
   font-weight: 550;
   white-space: nowrap;
+  @media (max-width: 359px) {
+    font-size: 15px;
+  }
+
   color: ${(p) =>
     p.$tone === "income"
       ? "var(--m-accent)"
@@ -293,6 +318,8 @@ const RowTrailing = styled.span.attrs<{ "data-trailing"?: string }>({ "data-trai
   text-align: right;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
+  /* Однакові за шириною цифри Onest стоять зарідко. */
+  letter-spacing: -0.02em;
 
   /* Поле вводу займає все місце після назви: і назва не переноситься,
      і влучити пальцем легше. */
@@ -316,7 +343,14 @@ const RowTrailing = styled.span.attrs<{ "data-trailing"?: string }>({ "data-trai
   }
 `;
 
-const Chevron = styled(HiChevronRight)`
+const Chevron = styled(HiChevronRight)<{ $open?: boolean }>`
+  transform: ${(p) => (p.$open ? "rotate(90deg)" : "none")};
+  transition: transform 0.18s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   flex-shrink: 0;
   width: 16px;
   height: 16px;
@@ -392,11 +426,15 @@ interface RowProps {
   disabled?: boolean;
   /** Вибраний рядок: його вміст видно поруч. */
   current?: boolean;
+  /** Рядок розгортає те, що під ним: true — розгорнуто. */
+  expanded?: boolean;
   /** Підпис у кілька рядків, коли в ньому важливі деталі. */
   wrapSubtitle?: boolean;
+  /** Рядок із позначкою: дотик вмикає або знімає її. */
+  checked?: boolean;
 }
 
-export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, disabled, current, wrapSubtitle }: RowProps) {
+export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, disabled, current, expanded, wrapSubtitle, checked }: RowProps) {
   const compact = !subtitle;
   const content = (
     <>
@@ -406,7 +444,7 @@ export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, 
         {subtitle && <RowSubtitle $wrap={wrapSubtitle}>{subtitle}</RowSubtitle>}
       </RowText>
       {trailing && <RowTrailing>{trailing}</RowTrailing>}
-      {chevron && <Chevron aria-hidden="true" />}
+      {(chevron || expanded !== undefined) && <Chevron aria-hidden="true" $open={expanded} />}
     </>
   );
 
@@ -428,8 +466,11 @@ export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, 
           if (window.innerWidth >= 768) e.currentTarget.focus({ preventScroll: true });
           onClick();
         }}
+        role={checked === undefined ? undefined : "checkbox"}
+        aria-checked={checked}
         disabled={disabled}
         aria-current={current ? "page" : undefined}
+        aria-expanded={expanded}
         $compact={compact}
       >
         {content}

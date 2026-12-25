@@ -99,7 +99,7 @@ export function NavBar({ backLabel, onBack, trailing }: NavBarProps) {
   const pane = usePane();
   if (pane.kind === "list" || pane.kind === "page" || (pane.kind === "detail" && !pane.back))
     return trailing ? (
-      <Floating>
+      <Floating data-floating="">
         <Trailing>{trailing}</Trailing>
       </Floating>
     ) : null;

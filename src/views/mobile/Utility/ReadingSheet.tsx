@@ -6,7 +6,7 @@ import type { UtilityMeter } from "../../../types";
 import { useUtilityReadings } from "../../../hooks/Utility/useUtility";
 import { useSettings } from "../../../context/SettingsContext";
 import { formatMoney } from "../../../utils/helpers";
-import { decimalInput } from "../../../mobile/decimal";
+import { decimalInput, parseDecimal } from "../../../mobile/decimal";
 import { RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
@@ -20,8 +20,6 @@ const ErrorText = styled.p`
   font-size: 15px;
   color: var(--m-danger);
 `;
-
-const toNumber = (value: string) => Number(value.replace(",", "."));
 
 interface Props {
   open: boolean;
@@ -39,8 +37,8 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
 
   const previous = meter.last_reading_value ?? 0;
   const hasPrevious = !!meter.last_reading_date;
-  const valueNumber = toNumber(value);
-  const tariffNumber = toNumber(tariff);
+  const valueNumber = parseDecimal(value);
+  const tariffNumber = parseDecimal(tariff);
 
   const lower =
     value.trim() !== "" &&

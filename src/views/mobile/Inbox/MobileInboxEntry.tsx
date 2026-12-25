@@ -24,11 +24,15 @@ import { getCategoriesApi } from "../../../services/apiCategories";
 import { getTransactionsApi } from "../../../services/apiTransactions";
 import type { Transaction } from "../../../types";
 import { useSettings } from "../../../context/SettingsContext";
+import { useBanks } from "../../../hooks/useBanks";
+import { findBank } from "../../../mobile/bankLogo";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { safeExternalUrl } from "../../../utils/safeUrl";
+import { lineText } from "../../../mobile/lineText";
 import { categoryLabel } from "../../../mobile/categoryLabel";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
+import { MoreMenu } from "../../../mobile/ui/MoreMenu";
 import { NavBar } from "../../../mobile/ui/NavBar";
 import {
   ConfirmSheet,
@@ -41,7 +45,7 @@ import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { initialFromReceipt } from "./receiptPrefill";
 import { INBOX_STATUS, isAutoNote, receiptTitle } from "./inboxLabels";
-import { Page, Body, DestructiveButton, DetailHero, Note, StatusBadge } from "../../../mobile/ui/Page";
+import { Page, Body, DetailHero, Note, StatusBadge } from "../../../mobile/ui/Page";
 import { Empty } from "../../../mobile/ui/Empty";
 
 // Розбір чека: підтвердити рахунок, зв'язати з операцією або створити її з чека.
@@ -152,6 +156,7 @@ export default function MobileInboxEntry() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { language } = useSettings();
+  const banks = useBanks();
 
   const [showLowConfidence, setShowLowConfidence] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -322,14 +327,33 @@ export default function MobileInboxEntry() {
       ],
     });
 
-  const accountName = (c: { bank_name: string; account_name: string }) =>
-    c.bank_name && c.account_name !== c.bank_name
-      ? `${c.bank_name} · ${c.account_name}`
-      : c.bank_name || c.account_name;
+  const accountName = (c: { bank_name: string; account_name: string }) => {
+    const bank = c.bank_name === "other" ? "" : (findBank(banks, c.bank_name)?.name ?? c.bank_name);
+    return bank && c.account_name !== bank ? `${bank} · ${c.account_name}` : bank || c.account_name;
+  };
 
   return (
     <Page>
-      <NavBar backLabel="Чеки" onBack={back} />
+      <NavBar
+        backLabel="Чеки"
+        onBack={back}
+        trailing={
+          !linked && (
+            <MoreMenu
+              label="Дії з чеком"
+              disabled={remove.isPending}
+              actions={[
+                {
+                  label: "Видалити чек",
+                  destructive: true,
+                  confirm: "Чек буде видалено з «Чеків». Цю дію не можна скасувати.",
+                  onSelect: () => remove.mutate(),
+                },
+              ]}
+            />
+          )
+        }
+      />
       <Body>
         <DetailHero
           tile={
@@ -567,25 +591,17 @@ export default function MobileInboxEntry() {
           <Row
             title="Магазин"
             trailing={
-              <Meta>{source?.counterparty?.name || "Не визначено"}</Meta>
+              <Meta>{source?.counterparty?.name || "Немає в довіднику"}</Meta>
             }
           />
-          <Row
-            title="Категорія"
-            trailing={<Meta>{source?.category?.name || "Не визначено"}</Meta>}
-          />
+          {source?.category?.name && <Row title="Категорія" trailing={<Meta>{source.category.name}</Meta>} />}
           {entry.selected_account && (
             <Row
               title="Рахунок"
               trailing={<Meta>{entry.selected_account.name}</Meta>}
             />
           )}
-          <Row
-            title="Оплата"
-            trailing={
-              <Meta>{source?.payment_provider?.trim() || "Не визначено"}</Meta>
-            }
-          />
+          {source?.payment_provider?.trim() && <Row title="Оплата" trailing={<Meta>{source.payment_provider.trim()}</Meta>} />}
           {maskDigits.length === 4 && (
             <Row
               title="Картка (ЕПЗ)"
@@ -600,8 +616,8 @@ export default function MobileInboxEntry() {
               trailing={<Meta>{source.receipt_number}</Meta>}
             />
           )}
-          {source?.origin && (
-            <Row title="Походження" trailing={<Meta>{ORIGIN_LABELS[source.origin] ?? source.origin}</Meta>} />
+          {source?.origin && ORIGIN_LABELS[source.origin] && (
+            <Row title="Походження" trailing={<Meta>{ORIGIN_LABELS[source.origin]}</Meta>} />
           )}
           {sourceUrl && (
             <Row
@@ -639,7 +655,7 @@ export default function MobileInboxEntry() {
                   subtitle={
                     [
                       itemCategory,
-                      `${item.quantity} × ${money(item.price_per_unit)}`,
+                      lineText({ ...item, price: item.price_per_unit, total: item.total_amount }, currency, language),
                     ]
                       .filter(Boolean)
                       .join(" · ") || undefined
@@ -671,27 +687,6 @@ export default function MobileInboxEntry() {
           </Group>
         </Section>
 
-        {!linked && (
-          <DestructiveButton
-            type="button"
-            disabled={remove.isPending}
-            onClick={() =>
-              setConfirm({
-                message:
-                  "Чек буде видалено з «Чеків». Цю дію не можна скасувати.",
-                actions: [
-                  {
-                    label: "Видалити чек",
-                    destructive: true,
-                    onSelect: () => remove.mutate(),
-                  },
-                ],
-              })
-            }
-          >
-            Видалити чек
-          </DestructiveButton>
-        )}
       </Body>
 
       {viewerOpen && (
@@ -711,7 +706,7 @@ export default function MobileInboxEntry() {
         <AddSheet
           open={creating}
           onOpenChange={(open) => !open && setCreating(false)}
-          onOpenReceiptImport={() => undefined}
+          onUpload={() => undefined}
           title="Операція з чека"
           prefill={initialFromReceipt(entry)}
           receiptPhoto={photoUrls[0]}

@@ -29,9 +29,11 @@ interface CategorySheetProps {
   category?: Category;
   categories: Category[];
   defaultType: Kind;
+  /** Збережено: у якій верхній категорії шукати запис. */
+  onSaved?: (parentId: string) => void;
 }
 
-export function CategorySheet({ open, onOpenChange, category, categories, defaultType }: CategorySheetProps) {
+export function CategorySheet({ open, onOpenChange, category, categories, defaultType, onSaved }: CategorySheetProps) {
   const { actions } = useCategoryData();
   const editing = !!category;
   const [type, setType] = useState<Kind>((category?.type as Kind) ?? defaultType);
@@ -60,7 +62,12 @@ export function CategorySheet({ open, onOpenChange, category, categories, defaul
 
   const save = () => {
     const data = { name: name.trim(), type, icon, color, parent_id: (parentId || null) as string };
-    const options = { onSuccess: () => onOpenChange(false) };
+    const options = {
+      onSuccess: () => {
+        if (parentId) onSaved?.(parentId);
+        onOpenChange(false);
+      },
+    };
     if (category) actions.update.mutate({ ...data, id: category.id }, options);
     else actions.create.mutate(data, options);
   };

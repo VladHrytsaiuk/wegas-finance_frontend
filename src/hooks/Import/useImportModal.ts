@@ -72,6 +72,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   );
 
   const [isLoading, setIsLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [detectedBank, setDetectedBank] = useState<{ bank: string; corrected: boolean } | null>(null);
   const [transactions, setTransactions] = useState<ExtendedTransaction[]>([]);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(
@@ -91,12 +92,12 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   const [roundUpTargetId, setRoundUpTargetId] = useState(account.round_up_target_account_id || "");
 
   // --- Data Fetching ---
-  const { data: categories = [] } = useQuery({
+  const { data: categories = [], isFetched: categoriesReady } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategoriesApi,
   });
 
-  const { data: counterparties = [] } = useQuery({
+  const { data: counterparties = [], isFetched: counterpartiesReady } = useQuery({
     queryKey: ["counterparties"],
     queryFn: getCounterpartiesApi,
   });
@@ -120,6 +121,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
 
   const processFile = async (file: File) => {
     setIsLoading(true);
+    setFailed(false);
     try {
       await waitForNextPaint();
 
@@ -153,6 +155,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
 
       setStep("preview");
     } catch (err: unknown) {
+      setFailed(true);
       const errorMessage = axios.isAxiosError<ImportErrorResponse>(err)
         ? err.response?.data?.error
         : undefined;
@@ -273,6 +276,8 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
       bankType,
       detectedBank,
       isLoading,
+      failed,
+      ready: categoriesReady && counterpartiesReady,
       transactions,
       selectedIndices,
       editingTx,

@@ -31,7 +31,9 @@ const MONTHS = 3;
 
 /** Витрати категорії (з підкатегоріями) за три попередні місяці, новіші спершу. */
 export function usePastMonths(categoryId: string, currency: string, categories: Category[]) {
-  const { owner } = useMoneyScope();
+  // Ліміти бувають сімейні або свої: гроші іншої людини тут ні до чого.
+  const { isMine, owner: scopeOwner } = useMoneyScope();
+  const owner = isMine ? scopeOwner : undefined;
   const now = new Date();
   const branch = new Set(categoryBranch(categories, categoryId));
   return useQueries({

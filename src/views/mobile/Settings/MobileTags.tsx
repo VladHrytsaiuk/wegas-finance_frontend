@@ -20,7 +20,7 @@ import { CATALOG_SORTS, matches, sortByName, type CatalogSort } from "./catalog"
 import { SettingsScreen } from "./SettingsScreen";
 import { plural } from "../../../mobile/plural";
 import { SortBar } from "./SortBar";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 
 // Теги: список, пошук, сортування, новий тег (назва й колір), видалення.
 
@@ -100,7 +100,7 @@ export default function MobileTags() {
       {isLoading ? (
         <ScreenState loading>Завантаження…</ScreenState>
       ) : visible.length === 0 ? (
-        <Empty>{tags.length === 0 ? "Тегів ще немає. Натисніть «+», щоб додати." : "Нічого не знайдено"}</Empty>
+        tags.length > 0 ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="spokiy" title="Тегів ще немає">Натисніть «+», щоб додати.</Empty>
       ) : (
         <Section
           caption={`${visible.length} ${plural(visible.length, "тег", "теги", "тегів")}`}

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 import { HiXMark } from "react-icons/hi2";
 
+import { usePeriodParam } from "../../../desktop/usePeriodParam";
 import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useDebounce } from "../../../hooks/useDebounce";
@@ -21,8 +22,10 @@ import { Segmented } from "../../../mobile/ui/Segmented";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
-import { Empty } from "../../../mobile/ui/Empty";
+import { ScreenState } from "../../../mobile/ui/Loader";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { ReceiptList } from "../Inbox/ReceiptList";
+import { periodLabel } from "../Statistics/statistics";
 import { signedMoney, useDayGroups } from "./useDayGroups";
 
 type Filter = "all" | "expense" | "income" | "inbox";
@@ -61,6 +64,8 @@ function MobileOperations() {
   };
   const setFilter = (value: Filter) => setParam("filter", value === "all" ? "" : value);
   const clearAccount = () => setParam("account", "");
+  // Період приходить з екрана рахунку: ?period=month
+  const { period, setPeriod, range } = usePeriodParam("all");
 
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const debouncedSearch = useDebounce(search.trim(), 300);
@@ -94,6 +99,8 @@ function MobileOperations() {
     type: filter === "expense" || filter === "income" ? filter : undefined,
     search: debouncedSearch || undefined,
     account_id: accountId,
+    date_from: period === "all" ? undefined : range.from,
+    date_to: period === "all" ? undefined : range.to,
   });
   const groups = useDayGroups(list.transactions as TransactionListItem[], accounts as unknown as Account[]);
 
@@ -142,9 +149,15 @@ function MobileOperations() {
         />
       </Controls>
 
-      {accountId && !isInbox && (
+      {(accountId || period !== "all") && !isInbox && (
         <WrapRow>
-          <Chip
+          {period !== "all" && (
+            <Chip $active aria-pressed={undefined} aria-label={`Прибрати період: ${periodLabel(period, range)}`} onClick={() => setPeriod("all")}>
+              {periodLabel(period, range)}
+              <HiXMark size={16} aria-hidden="true" />
+            </Chip>
+          )}
+          {accountId && <Chip
             $active
             aria-pressed={undefined}
             aria-label="Прибрати фільтр за рахунком"
@@ -152,7 +165,7 @@ function MobileOperations() {
           >
             {(accounts as unknown as Account[]).find((a) => a.id === accountId)?.name ?? "Рахунок"}
             <HiXMark size={16} aria-hidden="true" />
-          </Chip>
+          </Chip>}
         </WrapRow>
       )}
 
@@ -190,14 +203,15 @@ function MobileOperations() {
               </Group>
             </Section>
           ))}
+{list.isLoading && <ScreenState loading>Завантаження…</ScreenState>}
           {!list.isLoading && groups.length === 0 && (
-            <Empty>
-              {debouncedSearch
-                ? "Нічого не знайдено"
-                : accountId || filter !== "all"
-                  ? "Таких операцій поки немає"
-                  : "Операцій поки немає. Додайте першу кнопкою «+» унизу: витрату, дохід, переказ або борг."}
-            </Empty>
+            debouncedSearch || accountId || period !== "all" || filter !== "all" ? (
+              <NothingFound title={debouncedSearch ? undefined : "Таких операцій поки немає"} />
+            ) : (
+              <Empty pose="moneta" title="Операцій поки немає">
+                Додайте першу кнопкою «+» унизу: витрату, дохід, переказ або борг.
+              </Empty>
+            )
           )}
           <Sentinel ref={sentinelRef} />
         </>

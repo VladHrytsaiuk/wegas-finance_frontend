@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { isAxiosError } from "axios";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -62,6 +63,12 @@ export function usePinLogin() {
       toast.success(t("auth:auth.login_alert_success", { name: user?.name || "" }));
       navigate("/dashboard", { replace: true, state: { unlocked: true } });
     } catch (err: unknown) {
+      // З увімкненим кодом заходять паролем: там є поле для другого кроку.
+      if (isAxiosError(err) && err.response?.data?.code === "otp_required") {
+        toast(t("auth:auth.otp_use_password", "Увімкнено вхід із кодом. Увійдіть паролем."));
+        navigate("/login");
+        return;
+      }
       console.error("PIN login ERROR detail:", err);
       setError(t("auth:auth.login_alert_error"));
       

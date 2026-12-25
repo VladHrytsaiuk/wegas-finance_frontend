@@ -84,7 +84,7 @@ export function CategoryPicker({
                 leading={<Tile iconName={c.icon} color={c.color} size={30} />}
                 title={
                   c.id === parent.id && items.length > 1
-                    ? `${c.name} — загалом`
+                    ? `${c.name} загалом`
                     : c.name
                 }
                 trailing={

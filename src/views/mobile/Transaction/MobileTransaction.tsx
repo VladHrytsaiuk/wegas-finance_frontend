@@ -10,6 +10,9 @@ import axios from "axios";
 import styled from "styled-components";
 import {
   HiArrowsRightLeft,
+  HiOutlineArrowPath,
+  HiOutlineBookmark,
+  HiOutlineBriefcase,
   HiExclamationTriangle,
   HiOutlineArrowTopRightOnSquare,
   HiOutlineCamera,
@@ -20,8 +23,10 @@ import {
 import type { Account } from "../../../types";
 import type { TransactionFull } from "./transactionFull";
 import { useSettings } from "../../../context/SettingsContext";
+import { useUserRole } from "../../../hooks/useUserRole";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
+import { getTransactionLinkApi } from "../../../services/apiInvest";
 import {
   deleteReceiptApi,
   deleteTransactionApi,
@@ -37,14 +42,19 @@ import {
 } from "../../../hooks/Transactions/useTransactionItem";
 import { compressImage } from "../../../utils/compressor";
 import { safeExternalUrl } from "../../../utils/safeUrl";
+import { AvatarBadge, AvatarFace } from "../../../mobile/ui/Avatar";
+import { avatarOf } from "../../../mobile/ui/avatarKeys";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { isDiscountItem } from "../../../components/transactions/form/itemUtils";
 import { AccountTile } from "../../../mobile/accountTile";
 import { plural } from "../../../mobile/plural";
+import { lineText } from "../../../mobile/lineText";
 import { categoryLabel } from "../../../mobile/categoryLabel";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
-import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
+import { MoreMenu } from "../../../mobile/ui/MoreMenu";
+import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
+import { NavBar } from "../../../mobile/ui/NavBar";
 import {
   ConfirmSheet,
   type ConfirmAction,
@@ -52,7 +62,10 @@ import {
 import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
-import { Page, Body, DestructiveButton, DetailHero, Note } from "../../../mobile/ui/Page";
+import { initialForRepeat } from "../AddSheet/editState";
+import { templateFromTransaction } from "../Templates/templates";
+import { TemplateSheet } from "../Templates/TemplateSheet";
+import { Page, Body, DetailHero, Note } from "../../../mobile/ui/Page";
 
 // Операція в стилі iOS: шапка із сумою, фото, деталі, товари, чек.
 // Усе, що вміла стара сторінка (TransactionPage + TransactionDetails), — тут.
@@ -161,19 +174,6 @@ const TagChip = styled.span<{ $color: string }>`
   background: color-mix(in srgb, ${(p) => p.$color} 14%, transparent);
 `;
 
-const Avatar = styled.img`
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  object-fit: cover;
-`;
-
-const Footnote = styled.p`
-  margin: -24px 0 0;
-  font-size: 14px;
-  color: var(--m-label-2);
-`;
-
 // Курс у звичному напрямку: «1 USD ≈ 41,0000 UAH», а не «1 UAH ≈ 0,0244 USD».
 function rateText(
   fromAmount: number,
@@ -210,6 +210,8 @@ export default function MobileTransaction({ id }: { id?: string }) {
     actions: ConfirmAction[];
   }>(null);
   const [editing, setEditing] = useState(false);
+  const [repeating, setRepeating] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const {
     data: tx,
@@ -232,6 +234,14 @@ export default function MobileTransaction({ id }: { id?: string }) {
     queryKey: ["transaction", transactionId, "receipt-sources"],
     queryFn: () => getLinkedReceiptSourcesApi(transactionId),
     enabled: !!tx,
+  });
+
+  // Переказ в інвестиції: замість рахунку-партнера показуємо, яка це операція там.
+  const { isStartupper } = useUserRole();
+  const { data: invested } = useQuery({
+    queryKey: ["invest", "transaction", transactionId],
+    queryFn: () => getTransactionLinkApi(transactionId),
+    enabled: !isStartupper && !!tx?.type?.toLowerCase().startsWith("transfer") && !tx.related_transaction,
   });
 
   // Ті самі назва, іконка й логотип, що й у рядку списку операцій.
@@ -257,6 +267,9 @@ export default function MobileTransaction({ id }: { id?: string }) {
       "account",
       "stats",
       "inbox",
+      "assets",
+      "asset",
+      "reminders",
     ]) {
       queryClient.invalidateQueries({ queryKey: [key] });
     }
@@ -423,9 +436,24 @@ export default function MobileTransaction({ id }: { id?: string }) {
         backLabel="Операції"
         onBack={back}
         trailing={
-          <NavButton type="button" onClick={() => setEditing(true)}>
-            Змінити
-          </NavButton>
+          <MoreMenu
+            label="Дії з операцією"
+            disabled={remove.isPending}
+            actions={[
+              { label: "Змінити", icon: editIcon, onSelect: () => setEditing(true) },
+              // Прощений борг повторно не «прощають».
+              ...(tx.is_forgiveness ? [] : [{ label: "Повторити", icon: <HiOutlineArrowPath size={20} aria-hidden="true" />, onSelect: () => setRepeating(true) }]),
+              ...(isDebt ? [] : [{ label: "Зберегти як шаблон", icon: <HiOutlineBookmark size={20} aria-hidden="true" />, onSelect: () => setSaving(true) }]),
+              {
+                label: "Видалити операцію",
+                icon: deleteIcon,
+                destructive: true,
+                blocked: isBank ? "Її завантажив банк" : undefined,
+                confirm: isTransfer ? "Переказ буде видалено з обох рахунків." : "Операцію буде видалено, баланс рахунку повернеться.",
+                onSelect: () => remove.mutate(),
+              },
+            ]}
+          />
         }
       />
       <Body>
@@ -474,51 +502,6 @@ export default function MobileTransaction({ id }: { id?: string }) {
           </>
         )}
 
-        {photoUrls.length === 0 ? (
-          <Group>
-            <Row
-              onClick={() => photoInput.current?.click()}
-              leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
-              title={addPhotos.isPending ? "Завантаження…" : "Додати фото чека"}
-            />
-          </Group>
-        ) : (
-          <Section caption={`Фото · ${photoUrls.length}`}>
-            <Photos>
-              {photoUrls.map((url, index) => (
-                <PhotoThumb
-                  key={url}
-                  type="button"
-                  aria-label={`Фото ${index + 1}`}
-                  onClick={() => setViewerIndex(index)}
-                >
-                  <img src={url} alt="" width={88} height={88} loading="lazy" />
-                </PhotoThumb>
-              ))}
-              <AddPhoto
-                type="button"
-                aria-label="Додати фото"
-                disabled={addPhotos.isPending}
-                onClick={() => photoInput.current?.click()}
-              >
-                <HiPlus size={26} />
-              </AddPhoto>
-            </Photos>
-          </Section>
-        )}
-        <input
-          ref={photoInput}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => {
-            const files = Array.from(e.target.files || []);
-            e.target.value = "";
-            if (files.length) addPhotos.mutate(files);
-          }}
-        />
-
         <Group>
           {!isTransfer && !isDebt && (
             <Row
@@ -553,7 +536,22 @@ export default function MobileTransaction({ id }: { id?: string }) {
           {bankDescription && (
             <Row title="Опис банку" subtitle={bankDescription} />
           )}
-          {isTransfer ? (
+          {isTransfer && invested ? (
+            <>
+              <Row
+                leading={account ? <AccountTile account={account} size={30} /> : undefined}
+                title={type === "transfer_in" ? "Куди" : "Звідки"}
+                trailing={<Meta>{account?.name ?? "Видалений рахунок"}</Meta>}
+              />
+              <Row
+                to={`/investments/operations/${invested.operation_id}`}
+                leading={<Tile icon={<HiOutlineBriefcase size={18} />} tint="gray" size={30} />}
+                title="Інвестиції"
+                subtitle={invested.title}
+                chevron
+              />
+            </>
+          ) : isTransfer ? (
             <>
               <Row
                 leading={
@@ -606,6 +604,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
                   {tx.mileage
                     ? ` · ${tx.mileage.toLocaleString("uk-UA")} км`
                     : ""}
+                  {tx.is_service && " · планове ТО"}
                 </Meta>
               }
             />
@@ -613,8 +612,10 @@ export default function MobileTransaction({ id }: { id?: string }) {
           {tx.user && (
             <Row
               leading={
-                tx.user.avatar_url ? (
-                  <Avatar src={getUploadedFileUrl(tx.user.avatar_url)} alt="" width={30} height={30} />
+                avatarOf(tx.user.avatar_url, tx.user.role_id) ? (
+                  <AvatarBadge aria-hidden="true">
+                    <AvatarFace person={tx.user} />
+                  </AvatarBadge>
                 ) : (
                   <Tile icon={<HiOutlineUser size={18} />} size={30} />
                 )
@@ -625,7 +626,56 @@ export default function MobileTransaction({ id }: { id?: string }) {
           )}
         </Group>
 
-        {tx.note && !bankDescription && <Note>{tx.note}</Note>}
+        {tx.note && !bankDescription && (
+          <Section caption="Нотатка">
+            <Note>{tx.note}</Note>
+          </Section>
+        )}
+
+        {photoUrls.length === 0 ? (
+          <Group>
+            <Row
+              onClick={() => photoInput.current?.click()}
+              leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
+              title={addPhotos.isPending ? "Завантаження…" : "Додати фото чека"}
+            />
+          </Group>
+        ) : (
+          <Section caption={`Фото · ${photoUrls.length}`}>
+            <Photos>
+              {photoUrls.map((url, index) => (
+                <PhotoThumb
+                  key={url}
+                  type="button"
+                  aria-label={`Фото ${index + 1}`}
+                  onClick={() => setViewerIndex(index)}
+                >
+                  <img src={url} alt="" width={88} height={88} loading="lazy" />
+                </PhotoThumb>
+              ))}
+              <AddPhoto
+                type="button"
+                aria-label="Додати фото"
+                disabled={addPhotos.isPending}
+                onClick={() => photoInput.current?.click()}
+              >
+                <HiPlus size={26} />
+              </AddPhoto>
+            </Photos>
+          </Section>
+        )}
+        <input
+          ref={photoInput}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = Array.from(e.target.files || []);
+            e.target.value = "";
+            if (files.length) addPhotos.mutate(files);
+          }}
+        />
 
         {items.length > 0 && (
           <Section caption={`Товари · ${items.length}`}>
@@ -642,9 +692,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
                     subtitle={
                       [
                         itemCategory,
-                        item.quantity > 1
-                          ? `${item.quantity} × ${money(item.price_per_unit)}`
-                          : "",
+                        lineText({ ...item, price: item.price_per_unit, total: item.total_amount }, currency, language),
                       ]
                         .filter(Boolean)
                         .join(" · ") || undefined
@@ -729,29 +777,6 @@ export default function MobileTransaction({ id }: { id?: string }) {
           </Section>
         )}
 
-        <DestructiveButton
-          type="button"
-          disabled={isBank || remove.isPending}
-          onClick={() =>
-            setConfirm({
-              message: isTransfer
-                ? "Переказ буде видалено з обох рахунків."
-                : "Операцію буде видалено, баланс рахунку повернеться.",
-              actions: [
-                {
-                  label: "Видалити операцію",
-                  destructive: true,
-                  onSelect: () => remove.mutate(),
-                },
-              ],
-            })
-          }
-        >
-          Видалити операцію
-        </DestructiveButton>
-        {isBank && (
-          <Footnote>Операцію завантажив банк, тому видалити її не можна.</Footnote>
-        )}
       </Body>
 
       {viewerIndex !== null && (
@@ -771,16 +796,21 @@ export default function MobileTransaction({ id }: { id?: string }) {
       {editing && (
         <AddSheet
           open={editing}
-          onOpenChange={(open) => {
-            if (!open) {
-              setEditing(false);
-              refresh();
-            }
-          }}
-          onOpenReceiptImport={() => undefined}
+          onOpenChange={(open) => !open && setEditing(false)}
+          onUpload={() => undefined}
           transaction={tx}
         />
       )}
+      {repeating && (
+        <AddSheet
+          open
+          onOpenChange={(open) => !open && setRepeating(false)}
+          onUpload={() => undefined}
+          prefill={initialForRepeat(tx, (accountId) => !!accounts.find((a) => a.id === accountId)?.is_synced)}
+          title="Повторити"
+        />
+      )}
+      {saving && <TemplateSheet initial={templateFromTransaction(tx, view.title)} onClose={() => setSaving(false)} />}
     </Page>
   );
 }

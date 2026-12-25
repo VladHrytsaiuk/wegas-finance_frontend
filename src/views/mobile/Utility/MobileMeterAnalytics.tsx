@@ -85,7 +85,9 @@ export default function MobileMeterAnalytics() {
   const peak = Math.max(1, ...stats.map((s) => s.total_consumption));
   const totalCost = stats.reduce((n, s) => n + s.total_cost, 0);
   const totalConsumption = stats.reduce((n, s) => n + s.total_consumption, 0);
-  const ordered = [...stats].reverse();
+  // Перший показник лише задає початок відліку, споживання в тому місяці немає.
+  const start = stats.findIndex((s) => s.total_consumption > 0);
+  const ordered = stats.slice(Math.max(0, start)).reverse();
 
   return (
     <Page>
@@ -93,11 +95,11 @@ export default function MobileMeterAnalytics() {
       <Body>
         <LargeTitle
           title="Аналітика"
-          subtitle={`${meter.name} · ${unitLabel(meter.unit)} / ${meter.currency}`}
+          subtitle={`${meter.name} · ${unitLabel(meter.unit)}`}
         />
 
         {!hasData && (
-          <Empty>Даних ще немає. Внесіть хоча б два показники.</Empty>
+          <Empty pose="statystyka" title="Даних ще немає">Внесіть хоча б два показники.</Empty>
         )}
 
         {hasData && (

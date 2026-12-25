@@ -7,7 +7,7 @@ import styled from "styled-components";
 import { getShoppingListsApi } from "../../../services/apiShopping";
 import { useUsers } from "../../../hooks/Settings/useUsers";
 import { useUserRole } from "../../../hooks/useUserRole";
-import { Amount, Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
@@ -26,8 +26,8 @@ import {
 } from "./shopping";
 import { useUrlState } from "../../../mobile/useUrlState";
 import { plural } from "../../../mobile/plural";
-import { Page, Body, SortButton } from "../../../mobile/ui/Page";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Page, Body, SortPick } from "../../../mobile/ui/Page";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { Chip, ChipRow } from "../../../mobile/ui/Chips";
 
 // Покупки: списки як у «Нагадуваннях» — колір, скільки лишилось купити, чий список.
@@ -60,6 +60,11 @@ export default function MobileShopping() {
     [lists, query, filter, sort],
   );
 
+  // Лише ті фільтри, за якими щось знайдеться; вибраний не зникає.
+  const filterOptions = SHOPPING_FILTERS.filter(
+    (f) => f.value === "all" || f.value === filter || lists.some((l) => l.visibility === f.value),
+  );
+
   const authorOf = (userId: string) =>
     String(userId) === String(user?.id)
       ? null
@@ -90,8 +95,8 @@ export default function MobileShopping() {
               onChange={setQuery}
               label="Пошук списків і товарів"
             />
-            <ChipRow role="group" aria-label="Хто бачить">
-              {SHOPPING_FILTERS.map((f) => (
+            {filterOptions.length > 2 && <ChipRow role="group" aria-label="Хто бачить">
+              {filterOptions.map((f) => (
                 <Chip
                   key={f.value}
                   type="button"
@@ -101,7 +106,7 @@ export default function MobileShopping() {
                   {f.label}
                 </Chip>
               ))}
-            </ChipRow>
+            </ChipRow>}
           </>
         )}
 
@@ -111,9 +116,7 @@ export default function MobileShopping() {
           <Section
             caption={`${visible.length} ${plural(visible.length, "список", "списки", "списків")}`}
             action={
-              <SortButton onClick={() => setSortOpen(true)}>
-                {SHOPPING_SORTS.find((s) => s.value === sort)?.label}
-              </SortButton>
+              <SortPick onClick={() => setSortOpen(true)} label={SHOPPING_SORTS.find((s) => s.value === sort)?.label} />
             }
           >
             <Group>
@@ -145,12 +148,7 @@ export default function MobileShopping() {
                               : `Куплено ${bought} з ${list.items.length}`}
                       </Sub>
                     }
-                    trailing={
-                      <>
-                        {left > 0 && <Amount>{left}</Amount>}
-                        {author && <Meta>{author}</Meta>}
-                      </>
-                    }
+                    trailing={author ? <Meta>{author}</Meta> : undefined}
                     chevron
                   />
                 );
@@ -160,12 +158,12 @@ export default function MobileShopping() {
         )}
 
         {!isLoading && lists.length === 0 && (
-          <Empty action={{ label: "Створити список", onClick: () => setCreating(true) }}>
-            Створіть перший список покупок — і додавайте в нього товари.
+          <Empty pose="pokupky" title="Кошик порожній" action={{ label: "Створити список", onClick: () => setCreating(true) }}>
+            Створіть список, і вся сімʼя бачитиме, що купити.
           </Empty>
         )}
         {!isLoading && lists.length > 0 && visible.length === 0 && (
-          <Empty>Нічого не знайдено</Empty>
+          <NothingFound />
         )}
       </Body>
 

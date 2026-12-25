@@ -14,6 +14,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
+import { useWorkspace } from "../../../context/WorkspaceContext";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useSettingsLayout } from "../../../hooks/Settings/useSettingsLayout";
 import { getMeApi, getUsersApi } from "../../../services/apiUsers";
@@ -21,6 +22,7 @@ import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { NavBar } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
+import { AvatarFace } from "../../../mobile/ui/Avatar";
 import { Tile } from "../../../mobile/ui/Tile";
 import { Page, Body } from "../../../mobile/ui/Page";
 
@@ -50,6 +52,7 @@ const ROLE_LABEL: Record<string, string> = {
 function MobileSettings() {
   usePageTitle("Налаштування");
   const navigate = useNavigate();
+  const { mode } = useWorkspace();
   const { actions } = useSettingsLayout();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
@@ -59,14 +62,14 @@ function MobileSettings() {
 
   return (
     <Page>
-      <NavBar backLabel="Ще" onBack={() => navigate("/more")} />
+      <NavBar backLabel="Ще" onBack={() => navigate(mode === "investments" ? "/investments/more" : "/more")} />
       <Body>
         <LargeTitle title="Налаштування" />
 
         <Group>
           <Row
             to="/settings/profile"
-            leading={<Avatar aria-hidden="true">{(me?.name || "?").trim().charAt(0).toUpperCase()}</Avatar>}
+            leading={<Avatar aria-hidden="true"><AvatarFace person={me} /></Avatar>}
             title={me?.name || "Профіль"}
             subtitle={me?.email ? `${me.email}${me.role_id ? ` · ${ROLE_LABEL[me.role_id] ?? ""}` : ""}` : undefined}
             chevron
@@ -85,7 +88,7 @@ function MobileSettings() {
             to="/settings/integrations"
             leading={icon(<HiOutlinePuzzlePiece size={18} />)}
             title="Інтеграції"
-            trailing={<Meta>Monobank, Telegram</Meta>}
+            trailing={<Meta>Банк, Telegram</Meta>}
             chevron
           />
         </Group>

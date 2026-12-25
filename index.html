@@ -2,16 +2,62 @@
 <html lang="uk">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=1" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>FERP</title>
-    
-    <!-- PWA & iOS Tags -->
-    <meta name="theme-color" content="#ffffff">
-    <link rel="apple-touch-icon" href="/apple-icon-180.png?v=2">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="FERP">
+    <title>WEGAS Finance</title>
+    <meta name="description" content="Сімейний бюджет: рахунки, витрати, чеки, борги й цілі в одному місці." />
+
+    <!-- Бренд: файли й правила в public/OurBranding/README.md. Маніфест додає збірка (vite.config.ts). -->
+    <meta name="application-name" content="WEGAS Finance" />
+    <meta name="apple-mobile-web-app-title" content="WEGAS" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#eef2f0" />
+    <link rel="icon" href="/OurBranding/icons/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/OurBranding/icons/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="mask-icon" href="/OurBranding/icons/safari-pinned-tab.svg" color="#006D4F" />
+    <link rel="apple-touch-icon" sizes="120x120" href="/OurBranding/icons/apple-touch-icon-120.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/OurBranding/icons/apple-touch-icon-152.png" />
+    <link rel="apple-touch-icon" sizes="167x167" href="/OurBranding/icons/apple-touch-icon-167.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/OurBranding/icons/apple-touch-icon.png" />
+
+    <!-- Текст українською починається одразу фірмовим шрифтом, без перемальовування. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/onest/files/onest-cyrillic-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2" />
+
+    <!-- Прев'ю посилання в месенджерах: тут потрібна повна адреса. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="WEGAS Finance" />
+    <meta property="og:title" content="WEGAS Finance" />
+    <meta property="og:description" content="Одна сімʼя. Один бюджет." />
+    <meta property="og:image" content="https://wegas-finance.vercel.app/OurBranding/social/og-rodyna-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Заставки під час запуску з домашнього екрана iPhone та iPad. -->
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1320x2868.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1260x2736.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1206x2622.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1290x2796.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1179x2556.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1284x2778.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1170x2532.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1125x2436.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1242x2688.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-828x1792.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/OurBranding/splash/splash-1242x2208.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-750x1334.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-2064x2752.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-2048x2732.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-1668x2420.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-1668x2388.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-1640x2360.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-1668x2224.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-1620x2160.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-1536x2048.png">
+    <link rel="apple-touch-startup-image" media="screen and (device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/OurBranding/splash/splash-1488x2266.png">
+
     <script>
       (function () {
         try {
@@ -30,7 +76,7 @@
           if (themeColorMeta) {
             themeColorMeta.setAttribute(
               "content",
-              theme === "dark" ? "#0f1311" : "#ffffff",
+              theme === "dark" ? "#0b0d0d" : "#eef2f0",
             );
           }
         } catch (error) {
@@ -39,19 +85,21 @@
       })();
     </script>
     <style>
-      /* Екран запуску в стилі iOS: плитка застосунку, індикатор активності,
-         підпис етапу з'являється лише якщо завантаження затягнулось. */
+      /* Екран запуску. На телефоні він повторює заставку iOS (той самий знак на
+         тому самому місці), тож застосунок відкривається без стрибка. На ПК, де
+         сторінку часто оновлюють, тло спокійне: зелений спалах заважав би. */
       :root {
-        --boot-bg: #ffffff;
-        --boot-label: #6c6c70;
-        --boot-tile: #ffffff;
-        --boot-tile-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 10px 28px rgba(0, 0, 0, 0.1);
+        --boot-bg: #eef2f0;
+        --boot-label: #5c6372;
+        --boot-mark: #22223b;
+        --boot-coin: #00a070;
       }
 
       html[data-theme="dark"] {
-        --boot-bg: #0f1311;
-        --boot-label: #aeaeb2;
-        --boot-tile-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 28px rgba(0, 0, 0, 0.6);
+        --boot-bg: #0b0d0d;
+        --boot-label: #a5b0aa;
+        --boot-mark: #ebebeb;
+        --boot-coin: #0ac98c;
       }
 
       * {
@@ -68,12 +116,9 @@
       body {
         background: var(--boot-bg);
         font-family:
-          -apple-system,
-          BlinkMacSystemFont,
-          "SF Pro Text",
-          Inter,
-          ui-sans-serif,
+          Onest,
           system-ui,
+          -apple-system,
           "Segoe UI",
           sans-serif;
         -webkit-font-smoothing: antialiased;
@@ -88,7 +133,17 @@
         justify-content: center;
         padding: 24px;
         background: var(--boot-bg);
+        color: var(--boot-label);
         transition: opacity 220ms ease, visibility 220ms ease;
+      }
+
+      @media (max-width: 767px) {
+        #app-bootstrap {
+          --boot-bg: #006d4f;
+          --boot-label: #d5ebe3;
+          --boot-mark: #ffffff;
+          --boot-coin: #0ac98c;
+        }
       }
 
       #app-bootstrap.is-hidden {
@@ -97,35 +152,92 @@
         pointer-events: none;
       }
 
-      .bootstrap-stack {
+      .bootstrap-mark {
+        position: absolute;
+        top: 45%;
+        left: 50%;
+        width: 84px;
+        transform: translate(-50%, -50%);
+      }
+
+      .bootstrap-name {
+        display: none;
+      }
+
+      @media (max-width: 767px) {
+        .bootstrap-mark {
+          width: min(36vw, 160px);
+        }
+
+        .bootstrap-name {
+          display: block;
+          position: absolute;
+          top: 88.7%;
+          left: 50%;
+          width: min(42vw, 190px);
+          height: auto;
+          transform: translate(-50%, -50%);
+        }
+      }
+
+      .bootstrap-wait {
+        position: absolute;
+        top: calc(45% + 84px);
+        left: 24px;
+        right: 24px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        /* Трохи вище середини — як на екрані запуску iOS. */
-        transform: translateY(-4vh);
+        opacity: 0;
+        animation: boot-late 300ms ease 700ms forwards;
       }
 
-      .bootstrap-tile {
-        display: grid;
-        place-items: center;
-        width: 88px;
-        height: 88px;
-        border-radius: 22%;
-        background: var(--boot-tile);
-        box-shadow: var(--boot-tile-shadow);
-        animation: boot-pop 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+      /* Запуск не вдався: пояснення й кнопки (main.tsx). */
+      .bootstrap-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        max-width: 340px;
+        text-align: center;
+        font-size: 16px;
+        line-height: 1.45;
       }
 
-      .bootstrap-tile svg {
-        width: 52px;
-        height: 52px;
+      .bootstrap-card h1 {
+        margin: 8px 0 0;
+        font-size: 24px;
+        line-height: 1.2;
+        color: var(--boot-mark);
+      }
+
+      .bootstrap-card p {
+        margin: 0;
+      }
+
+      .bootstrap-card button {
+        width: 100%;
+        min-height: 48px;
+        margin-top: 8px;
+        border: none;
+        border-radius: 14px;
+        background: #0ac98c;
+        color: #04170e;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .bootstrap-card button + button {
+        margin-top: 0;
+        background: none;
+        color: inherit;
       }
 
       .ios-spinner {
         position: relative;
         width: 22px;
         height: 22px;
-        margin-top: 40px;
         color: var(--boot-label);
       }
 
@@ -155,20 +267,12 @@
       .ios-spinner i:nth-child(11) { transform: rotate(300deg); animation-delay: -0.2s; }
       .ios-spinner i:nth-child(12) { transform: rotate(330deg); animation-delay: -0.1s; }
 
-      /* Підпис етапу: лише якщо завантаження триває довше за секунду. */
       .bootstrap-title {
         margin-top: 14px;
         min-height: 18px;
-        font-size: 13px;
+        font-size: 14px;
         line-height: 18px;
-        color: var(--boot-label);
         text-align: center;
-        opacity: 0;
-        animation: boot-late 300ms ease 1100ms forwards;
-      }
-
-      .bootstrap-subtitle {
-        display: none;
       }
 
       @keyframes boot-fade {
@@ -176,36 +280,25 @@
         to { opacity: 0.15; }
       }
 
-      @keyframes boot-pop {
-        from { opacity: 0; transform: scale(0.92); }
-        to { opacity: 1; transform: scale(1); }
-      }
-
       @keyframes boot-late {
         to { opacity: 1; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .bootstrap-tile { animation: none; }
         .ios-spinner i { animation: none; opacity: 0.5; }
-        .bootstrap-title { animation: none; opacity: 1; }
       }
     </style>
   </head>
   <body>
     <div id="app-bootstrap" role="status" aria-live="polite" aria-busy="true">
-      <div class="bootstrap-stack">
-        <div class="bootstrap-tile" aria-hidden="true">
-          <svg viewBox="2.5 1.5 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 6.98103L4.68196 12.5255L5.53415 9.61091L4.92864 7.42838C4.86884 7.27926 4.6685 6.98103 4.34557 6.98103H3Z" fill="#16BE8C"/>
-            <path d="M4.83894 12.9999L6.72273 6.60145L7.61978 9.61091L6.7788 12.539C6.70031 12.7288 6.52987 12.9349 6.20693 12.9999H4.83894Z" fill="#16BE8C"/>
-            <path d="M6.91335 6.11343L8.83079 12.5255L9.68298 9.61091L8.88685 6.66924C8.83826 6.54271 8.77472 6.22189 8.34862 6.11343L8.25049 6.11344C7.93856 6.11344 7.23174 6.11344 6.91335 6.11343Z" fill="#0B5C45"/>
-            <path d="M8.99898 12.9999L12.0265 2.54823C12.0788 2.37006 12.2732 2.01096 12.632 2C12.9908 1.98904 13.6935 1.99543 14 2L10.9949 12.3357C10.9239 12.5571 10.6966 13 10.3558 13L8.99898 12.9999Z" fill="#0B5C45"/>
-          </svg>
-        </div>
+      <svg class="bootstrap-mark" viewBox="0 0 616 472" fill="none" aria-hidden="true">
+        <path d="M56 68L181 416L308 284L435 416L560 68" stroke="var(--boot-mark)" stroke-width="112" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="308" cy="88" r="88" fill="var(--boot-coin)" />
+      </svg>
+      <img class="bootstrap-name" src="/OurBranding/logo/row-on-green.svg" alt="WEGAS Finance" width="3731" height="476" />
+      <div class="bootstrap-wait">
         <div class="ios-spinner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="bootstrap-title">Запускаємо застосунок…</div>
-        <div class="bootstrap-subtitle"></div>
       </div>
     </div>
     <div id="root"></div>

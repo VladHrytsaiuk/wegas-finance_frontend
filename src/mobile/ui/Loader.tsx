@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
 import styled, { keyframes } from "styled-components";
+
+import { useConnectionProblem } from "../useConnectionProblem";
+import { Empty, Offline } from "./Empty";
 
 // Індикатор активності iOS (12 променів) і стан екрана «завантаження / повідомлення».
 
@@ -56,6 +58,11 @@ export function ActivityIndicator({
   );
 }
 
+const appear = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+
 const Center = styled.div`
   display: flex;
   flex-direction: column;
@@ -67,6 +74,16 @@ const Center = styled.div`
   color: var(--m-label-2);
   font-size: 15px;
   line-height: 1.4;
+
+  /* Швидка відповідь не блимає індикатором. */
+  &[data-loading] {
+    animation: ${appear} 150ms 250ms ease-out backwards;
+  }
+`;
+
+/** Повідомлення замість усього екрана. */
+export const ScreenMessage = styled.div`
+  padding: 12vh var(--m-gutter) 0;
 `;
 
 /** Порожній екран із індикатором або повідомленням («Не знайдено»). */
@@ -75,11 +92,17 @@ export function ScreenState({
   children,
 }: {
   loading?: boolean;
-  children?: ReactNode;
+  children?: string;
 }) {
+  const { failed } = useConnectionProblem();
+  // Без звʼязку не кажемо «не знайдено»: запис на місці, не відповів сервер.
+  if (!loading)
+    return (
+      <ScreenMessage>{failed ? <Offline /> : <Empty pose="poshuk" title={children} />}</ScreenMessage>
+    );
   return (
-    <Center>
-      {loading ? <ActivityIndicator size={24} /> : null}
+    <Center data-loading>
+      <ActivityIndicator size={24} />
       {children}
     </Center>
   );

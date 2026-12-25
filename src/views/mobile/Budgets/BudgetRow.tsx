@@ -41,6 +41,7 @@ export function BudgetRow({ budget, categories, language }: BudgetRowProps) {
           </span>
         </Sub>
       }
+      wrapSubtitle
       trailing={
         <>
           <Amount style={level ? { color: LEVEL_COLOR[level] } : undefined}>{money(Math.abs(left))}</Amount>

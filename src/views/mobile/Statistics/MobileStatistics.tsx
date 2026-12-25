@@ -1,225 +1,84 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { HiChevronDown, HiOutlineArrowDownTray } from "react-icons/hi2";
+import { HiOutlineArrowDownTray } from "react-icons/hi2";
 import { format } from "date-fns";
-import styled from "styled-components";
 
-import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { getCounterpartiesApi } from "../../../services/apiCounterparties";
 import { statsService } from "../../../services/apiStats";
-import { getUsersApi } from "../../../services/apiUsers";
-import { useSettings } from "../../../context/SettingsContext";
-import { useMoneyScope } from "../../../hooks/useMoneyScope";
+import { setMoneyScope, useMoneyScope } from "../../../hooks/useMoneyScope";
+import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePageTitle } from "../../../hooks/usePageTitle";
-import { useUserRole } from "../../../hooks/useUserRole";
-import { formatMoney } from "../../../utils/helpers";
 import { Amount, Group, Row } from "../../../mobile/ui/Group";
+import { Empty } from "../../../mobile/ui/Empty";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
+import { Body, MoneyText, Page } from "../../../mobile/ui/Page";
 import { LargeTitle } from "../../../mobile/ui/Screen";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { Tile } from "../../../mobile/ui/Tile";
-import { Block, Columns } from "../../../desktop/Board";
-import { PeriodPicker } from "../../../desktop/PeriodPicker";
+import { useUrlState } from "../../../mobile/useUrlState";
+import { Block, Column, Columns } from "../../../desktop/Board";
 import { QuietButton } from "../../../desktop/QuietButton";
-import { desk } from "../../../desktop/pane";
-import { usePeriodParam } from "../../../desktop/usePeriodParam";
-import { useIsMobile } from "../../../hooks/useIsMobile";
-import { AccountsFilterSheet } from "./AccountsFilterSheet";
-import { PeriodSheet } from "./PeriodSheet";
+import { LargestList, SpanSheet } from "./LargestList";
+import { NetView } from "./NetView";
+import { Breakdown, ChartHead, Controls, Figure, HeadActions, Legend, MoreLabel, Summary, Total } from "./parts";
 import { ShareRing } from "./ShareRing";
+import { StatFilterBar } from "./StatFilterBar";
 import { PaceChart, TrendChart } from "./TrendChart";
 import {
+  PEOPLE_TAB,
   PER,
   REST,
   STAT_TABS,
   buildRows,
-  comparisonFor,
   donutSlices,
+  groupByParent,
   percentLabel,
-  periodLabel,
   pointLabel,
   trendPoints,
   type StatRow,
   type StatTab,
+  type TrendPoint,
 } from "./statistics";
-import { plural } from "../../../mobile/plural";
-import { Chip } from "../../../mobile/ui/Chips";
-import { Body, MoneyText, Page } from "../../../mobile/ui/Page";
-import { useUrlState } from "../../../mobile/useUrlState";
-import { Empty } from "../../../mobile/ui/Empty";
+import { useStatFilters } from "./useStatFilters";
 
-// Статистика: де йдуть гроші й звідки приходять — динаміка, категорії,
-// контрагенти й теги за обраний період та рахунки.
-
-const Controls = styled.div`
-  display: contents;
-
-  ${desk} {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-  }
-`;
-
-const Filters = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: -16px;
-
-  ${desk} {
-    margin-top: 0;
-    align-items: center;
-  }
-`;
-
-const FilterButton = styled(Chip)`
-  max-width: 100%;
-  min-width: 0;
-
-  ${desk} {
-    height: 36px;
-  }
-
-  span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-`;
-
-const HeadActions = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
-const Figure = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-`;
-
-const Total = styled.p`
-  margin: 0;
-  font-size: 44px;
-  line-height: 1.05;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-
-  small {
-    font-size: 0.56em;
-    color: var(--m-label-2);
-  }
-`;
-
-const Breakdown = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-`;
-
-const Summary = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  p:not(:first-child) {
-    margin: 0;
-    font-size: 15px;
-    line-height: 1.4;
-    color: var(--m-label-2);
-    font-variant-numeric: tabular-nums;
-    text-wrap: pretty;
-  }
-
-  strong {
-    font-weight: 600;
-    color: var(--m-label);
-  }
-`;
-
-const ChartHead = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 20px;
-`;
-
-const Legend = styled.p`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 0;
-  font-size: 13px;
-  color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
-
-  span {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-
-  i {
-    width: 16px;
-    border-top: 2px solid currentColor;
-  }
-
-  i[data-dashed] {
-    border-top-style: dashed;
-  }
-`;
-
-const MoreLabel = styled.span`
-  color: var(--m-accent);
-`;
+// Статистика: куди йдуть гроші, звідки приходять і що лишається. Будь-який рядок
+// веде глибше: група — у підкатегорії й операції, місяць — у витрати місяця.
 
 /** Скільки рядків показуємо одразу; решта — за кнопкою. */
 const TOP_ROWS = 8;
 
-const FLOWS = ["expense", "income"] as const;
+type Flow = "expense" | "income" | "net";
+const FLOWS: readonly Flow[] = ["expense", "income", "net"];
 const VIEWS = ["bars", "pace"] as const;
-const TABS = STAT_TABS.map((t) => t.value);
+const TABS: StatTab[] = [...STAT_TABS.map((t) => t.value), PEOPLE_TAB.value];
 
 export default function MobileStatistics() {
   usePageTitle("Статистика");
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const { currency, language } = useSettings();
-  const { user } = useUserRole();
+  const filters = useStatFilters();
+  const { range, accounts, accountIds, setAccountIds, filter, scopeKey, compare, owner, currency, language, money } = filters;
+  const { canSwitch } = useMoneyScope();
 
-  // Усі фільтри — в адресі: повернення з експорту не скидає вибране.
-  const [flow, setFlow] = useUrlState<"expense" | "income">("flow", "expense", FLOWS);
-  const [tab, setTab] = useUrlState<StatTab>("by", "category", TABS);
-  const { period, setPeriod, custom, setCustom, range } = usePeriodParam("30d");
-  const [accountsParam, setAccountsParam] = useUrlState<string>("accounts", "");
-  const accountIds = useMemo(
-    () => (accountsParam ? accountsParam.split(",") : []),
-    [accountsParam],
-  );
-  const setAccountIds = (ids: string[]) => setAccountsParam(ids.join(","));
-
-  const [view, setView] = useUrlState<"bars" | "pace">("chart", "bars", VIEWS);
+  const [view, setFlow] = useUrlState<Flow>("flow", "expense", FLOWS);
+  // «Підсумок» має власні запити; решта екрана тоді лишається на витратах.
+  const isNet = view === "net";
+  const flow = isNet ? "expense" : view;
+  const [tabParam, setTab] = useUrlState<StatTab>("by", "category", TABS);
+  // Коли показано одну людину, ділити за людьми нема чого.
+  const byPeople = canSwitch && !owner;
+  const tabs = byPeople ? [...STAT_TABS, PEOPLE_TAB] : STAT_TABS;
+  const tab = tabParam === "person" && !byPeople ? "category" : tabParam;
+  const [chart, setChart] = useUrlState<"bars" | "pace">("chart", "bars", VIEWS);
 
   const [allRows, setAllRows] = useState(false);
   const [active, setActive] = useState<string | null>(null);
-  const [periodOpen, setPeriodOpen] = useState(false);
-  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [span, setSpan] = useState<TrendPoint | null>(null);
 
-  const { owner } = useMoneyScope();
-  const filter = { from: range.from, to: range.to, accountIds, currency, owner };
-  const idsKey = accountIds.join(",");
-
-  const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
-  const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategoriesApi,
@@ -232,32 +91,37 @@ export default function MobileStatistics() {
   });
 
   const { data: topData, isLoading: topLoading } = useQuery({
-    queryKey: ["stats", "mobile-top", flow, tab, range.from, range.to, idsKey, owner ?? "", currency],
+    queryKey: ["stats", "mobile-top", flow, tab, range.from, range.to, ...scopeKey],
     queryFn: () => statsService.getTopStats(flow, tab, filter, 0),
     placeholderData: (prev) => prev,
+    enabled: !isNet,
   });
   const { data: trendData, isLoading: trendLoading } = useQuery({
-    queryKey: ["stats", "mobile-trend", flow, range.from, range.to, idsKey, owner ?? "", currency],
+    queryKey: ["stats", "mobile-trend", flow, range.from, range.to, ...scopeKey],
     queryFn: () => statsService.getTrend(flow, filter),
     placeholderData: (prev) => prev,
+    enabled: !isNet,
   });
 
-  // Той самий відрізок раніше: з ним порівнюємо підсумок, графік і кожен рядок.
-  const compare = useMemo(() => comparisonFor(period, range), [period, range]);
   const before = compare?.range ?? { from: 0, to: 0 };
   const { data: beforeTrend } = useQuery({
-    queryKey: ["stats", "mobile-trend", flow, before.from, before.to, idsKey, owner ?? "", currency],
+    queryKey: ["stats", "mobile-trend", flow, before.from, before.to, ...scopeKey],
     queryFn: () => statsService.getTrend(flow, { ...filter, ...before }),
-    enabled: !!compare,
+    enabled: !!compare && !isNet,
   });
   const { data: beforeTop } = useQuery({
-    queryKey: ["stats", "mobile-top", flow, tab, before.from, before.to, idsKey, owner ?? "", currency],
+    queryKey: ["stats", "mobile-top", flow, tab, before.from, before.to, ...scopeKey],
     queryFn: () => statsService.getTopStats(flow, tab, { ...filter, ...before }, 0),
-    enabled: !!compare,
+    enabled: !!compare && !isNet,
   });
 
-  // Бекенд міг віддати null для порожнього періоду.
-  const top = useMemo(() => topData ?? [], [topData]);
+  // Категорії показуємо групами; підкатегорії — на сторінці групи.
+  const grouped = tab === "category" ? categories : undefined;
+  const top = useMemo(() => (grouped ? groupByParent(topData ?? [], grouped) : (topData ?? [])), [topData, grouped]);
+  const wasTop = useMemo(
+    () => beforeTop && (grouped ? groupByParent(beforeTop, grouped) : beforeTop),
+    [beforeTop, grouped],
+  );
   const trend = useMemo(() => trendData ?? [], [trendData]);
 
   const { rows, total } = useMemo(
@@ -273,22 +137,14 @@ export default function MobileStatistics() {
 
   // Підсумок періоду береться з динаміки — вона містить усі операції без обмеження списку.
   const periodTotal = trend.reduce((sum, t) => sum + t.total, 0);
-  const money = (minor: number) => formatMoney(minor, currency, language, false);
   const flowLabel = flow === "expense" ? "Витрати" : "Доходи";
   const color = flow === "expense" ? "var(--m-chart-expense)" : "var(--m-chart-income)";
   const beforeTotal = compare ? (beforeTrend ?? []).reduce((sum, t) => sum + t.total, 0) : 0;
   const peak = points.reduce((best, p) => (p.total > best.total ? p : best), points[0] ?? { date: 0, end: 0, total: 0 });
   // Наростання порівнює день у день, тож має сенс лише для денного графіка.
   const canPace = unit === "day" && points.length > 2 && beforeTotal > 0;
-  const pace = canPace && view === "pace";
+  const pace = canPace && chart === "pace";
   const shownRows = allRows ? rows : rows.slice(0, TOP_ROWS);
-
-  const accountsLabel =
-    accountIds.length === 0
-      ? "Усі рахунки"
-      : accountIds.length === 1
-        ? (accounts.find((a) => a.id === accountIds[0])?.name ?? "1 рахунок")
-        : `${accountIds.length} ${plural(accountIds.length, "рахунок", "рахунки", "рахунків")}`;
 
   const loading = (topLoading || trendLoading) && top.length === 0 && trend.length === 0;
 
@@ -304,58 +160,52 @@ export default function MobileStatistics() {
       },
     });
 
-  // На ПК стрічка операцій має ті самі фільтри: з графіка й рядка видно, з чого сума.
-  const operations = (span: { from: number; to: number }, extra: Record<string, string> = {}) => {
-    const params = new URLSearchParams({ filter: flow, ...extra });
+  // На ПК стрічка операцій має ті самі фільтри: з графіка видно, з чого сума.
+  const operations = (span: { from: number; to: number }) => {
+    const params = new URLSearchParams({ filter: flow });
     if (span.from > 0) {
       params.set("period", "custom");
       params.set("from", format(span.from, "yyyy-MM-dd"));
       params.set("to", format(span.to, "yyyy-MM-dd"));
     }
-    if (idsKey) params.set("account", idsKey);
+    if (accountIds.length) params.set("account", accountIds.join(","));
     return `/transactions?${params}`;
   };
 
   const scopeSwitch = <ScopeSwitch onSwitch={() => accountIds.length && setAccountIds([])} />;
   const controls = (
     <Controls data-toolbar="">
-    <Segmented
-      label="Тип операцій"
-      value={flow}
-      onChange={setFlow}
-      options={[
-        { value: "expense", label: "Витрати" },
-        { value: "income", label: "Доходи" },
-      ]}
-    />
+      <Segmented
+        label="Що показати"
+        value={view}
+        onChange={setFlow}
+        options={[
+          { value: "expense", label: "Витрати" },
+          { value: "income", label: "Доходи" },
+          { value: "net", label: "Підсумок" },
+        ]}
+      />
 
-    <Filters>
-      {isMobile ? (
-        <FilterButton
-          $active={false}
-          aria-pressed={undefined}
-          aria-label={`Період: ${periodLabel(period, range)}`}
-          onClick={() => setPeriodOpen(true)}
-        >
-          <span>{periodLabel(period, range)}</span>
-          <HiChevronDown size={14} aria-hidden="true" />
-        </FilterButton>
-      ) : (
-        <PeriodPicker period={period} range={range} onPeriod={setPeriod} onCustom={setCustom} />
-      )}
-      <FilterButton
-        $active={false}
-        aria-pressed={undefined}
-        aria-label={`Рахунки: ${accountsLabel}`}
-        onClick={() => setAccountsOpen(true)}
-      >
-        <span>{accountsLabel}</span>
-        <HiChevronDown size={14} aria-hidden="true" />
-      </FilterButton>
-    </Filters>
+      <StatFilterBar filters={filters} />
     </Controls>
   );
   const difference = periodTotal - beforeTotal;
+  const legend = (
+    <Legend>
+      {points.length > 2 ? (
+        <>
+          <span>
+            <i data-dashed="" />У середньому {money(periodTotal / points.length)} {PER[unit]}
+          </span>
+          <span>
+            Найбільше {money(peak.total)}, {pointLabel(peak, unit)}
+          </span>
+        </>
+      ) : (
+        <span>{unit === "day" ? "По днях" : "По місяцях"}</span>
+      )}
+    </Legend>
+  );
   const figure = (
     <Figure>
       <Summary>
@@ -387,26 +237,13 @@ export default function MobileStatistics() {
             </span>
           </Legend>
         ) : (
-          <Legend>
-            {points.length > 2 ? (
-              <>
-                <span>
-                  <i data-dashed="" />У середньому {money(periodTotal / points.length)} {PER[unit]}
-                </span>
-                <span>
-                  Найбільше {money(peak.total)}, {pointLabel(peak, unit)}
-                </span>
-              </>
-            ) : (
-              <span>{unit === "day" ? "По днях" : "По місяцях"}</span>
-            )}
-          </Legend>
+          !isMobile && legend
         )}
         {canPace && (
           <Segmented
             label="Вигляд графіка"
-            value={view}
-            onChange={setView}
+            value={chart}
+            onChange={setChart}
             options={[
               { value: "bars", label: "По днях" },
               { value: "pace", label: "Наростання" },
@@ -428,18 +265,24 @@ export default function MobileStatistics() {
         <TrendChart
           points={points}
           unit={unit}
+          idle={points.length > 2 ? legend : undefined}
           color={color}
           currency={currency}
           language={language}
           height={isMobile ? 200 : 300}
-          onPick={isMobile ? undefined : (p) => navigate(operations({ from: p.date, to: p.end }))}
+          onPick={(p) =>
+            // Крайній тиждень чи місяць може виходити за межі періоду.
+            isMobile
+              ? setSpan({ ...p, date: Math.max(p.date, range.from), end: Math.min(p.end, range.to) })
+              : navigate(operations({ from: p.date, to: p.end }))
+          }
         />
       )}
     </Figure>
   );
   const change = (row: StatRow) => {
-    if (!compare || !beforeTop) return "";
-    const was = beforeTop.find((t) => (row.id ? t.id === row.id : t.name === row.name))?.total ?? 0;
+    if (!compare || !wasTop) return "";
+    const was = wasTop.find((t) => (row.id ? t.id === row.id : t.name === row.name))?.total ?? 0;
     const diff = row.total - was;
     if (!was || Math.abs(diff) < 100) return "";
     return `, на ${money(Math.abs(diff))} ${diff > 0 ? "більше" : "менше"}`;
@@ -450,13 +293,16 @@ export default function MobileStatistics() {
     const row = line && shownRows[[...e.currentTarget.querySelectorAll("[data-row]")].indexOf(line)];
     setActive(row ? (slices.some((x) => x.key === row.key) ? row.key : REST) : null);
   };
-  const rowLink = (row: StatRow) => {
-    if (isMobile || !row.id || tab === "tag") return undefined;
-    return operations(range, { [tab === "category" ? "category" : "cp"]: row.id });
+  const rowLink = (row: StatRow) =>
+    row.id && tab !== "person" ? filters.link(`/statistics/${tab}/${row.id}`, { by: null, chart: null }) : undefined;
+  // Рядок людини перемикає весь екран на її гроші.
+  const openPerson = (row: StatRow) => {
+    setMoneyScope(row.id!);
+    if (accountIds.length) setAccountIds([]);
   };
   const breakdown = (
     <>
-      <Segmented label="Розріз" value={tab} onChange={setTab} options={STAT_TABS} />
+      <Segmented label="Розріз" value={tab} onChange={setTab} options={tabs} />
 
       {rows.length === 0 ? (
         <Empty>
@@ -474,10 +320,12 @@ export default function MobileStatistics() {
               <Row
                 key={row.key}
                 to={rowLink(row)}
+                onClick={tab === "person" && row.id ? () => openPerson(row) : undefined}
                 leading={<Tile iconName={row.iconName} logo={row.logo} color={row.color} />}
                 title={row.name}
                 subtitle={`${percentLabel(row.percent)}${change(row)}`}
                 trailing={<Amount>{money(row.total)}</Amount>}
+                chevron={!!row.id}
               />
             ))}
             {rows.length > TOP_ROWS && (
@@ -498,72 +346,88 @@ export default function MobileStatistics() {
   const state = loading ? (
     <ScreenState loading>Завантаження…</ScreenState>
   ) : trend.length === 0 && rows.length === 0 ? (
-    <Empty>За цей період немає {flow === "expense" ? "витрат" : "доходів"}. Змініть період чи рахунки.</Empty>
+    <Empty pose="statystyka" title={`За цей період немає ${flow === "expense" ? "витрат" : "доходів"}`}>Змініть період чи рахунки.</Empty>
   ) : null;
+
+  const largest = <LargestList flow={flow} filters={filters} categories={categories} />;
+
+  const phone = (content: React.ReactNode) => (
+    <>
+      <NavBar
+        backLabel="Ще"
+        onBack={() => navigate("/more")}
+        trailing={
+          <NavButton type="button" aria-label="Експорт" onClick={openExport}>
+            <HiOutlineArrowDownTray size={22} />
+          </NavButton>
+        }
+      />
+      <Body>
+        <LargeTitle title="Статистика" trailing={scopeSwitch} />
+        {controls}
+        {content}
+      </Body>
+    </>
+  );
+  const board = (main: React.ReactNode, side: React.ReactNode, below?: React.ReactNode) => (
+    <Columns>
+      {/* Без даних правого блока немає: тоді лівий на всю ширину, як в інших розділах. */}
+      <Column style={side ? undefined : { gridColumn: "1 / -1" }}>
+        <Block>
+          <LargeTitle
+            title="Статистика"
+            trailing={
+              <HeadActions>
+                {scopeSwitch}
+                <QuietButton onClick={openExport}>
+                  <HiOutlineArrowDownTray size={17} aria-hidden="true" />
+                  Експорт
+                </QuietButton>
+              </HeadActions>
+            }
+          />
+          {controls}
+          {main}
+        </Block>
+        {below && <Block>{below}</Block>}
+      </Column>
+      {side && <Block>{side}</Block>}
+    </Columns>
+  );
+
+  if (isNet)
+    return (
+      <Page>
+        <NetView
+          filters={filters}
+          layout={(main, months) =>
+            isMobile
+              ? phone(
+                  <>
+                    {main}
+                    {months}
+                  </>,
+                )
+              : board(main, months)
+          }
+        />
+      </Page>
+    );
 
   return (
     <Page>
-      {isMobile ? (
-        <>
-          <NavBar
-            backLabel="Ще"
-            onBack={() => navigate("/more")}
-            trailing={
-              <NavButton type="button" aria-label="Експорт" onClick={openExport}>
-                <HiOutlineArrowDownTray size={22} />
-              </NavButton>
-            }
-          />
-          <Body>
-            <LargeTitle title="Статистика" trailing={scopeSwitch} />
-            {controls}
-            {state ?? (
+      {isMobile
+        ? phone(
+            state ?? (
               <>
                 {figure}
                 {breakdown}
+                {largest}
+                <SpanSheet point={span} unit={unit} onClose={() => setSpan(null)} flow={flow} filters={filters} categories={categories} />
               </>
-            )}
-          </Body>
-        </>
-      ) : (
-        <Columns>
-          <Block>
-            <LargeTitle
-              title="Статистика"
-              trailing={
-                <HeadActions>
-                  {scopeSwitch}
-                  <QuietButton onClick={openExport}>
-                    <HiOutlineArrowDownTray size={17} aria-hidden="true" />
-                    Експорт
-                  </QuietButton>
-                </HeadActions>
-              }
-            />
-            {controls}
-            {state ?? figure}
-          </Block>
-          {!state && <Block>{breakdown}</Block>}
-        </Columns>
-      )}
-
-      <PeriodSheet
-        open={periodOpen}
-        onOpenChange={setPeriodOpen}
-        period={period}
-        custom={custom}
-        onPeriod={(key) => (key === "custom" ? setCustom(custom) : setPeriod(key))}
-        onCustom={setCustom}
-      />
-      <AccountsFilterSheet
-        open={accountsOpen}
-        onOpenChange={setAccountsOpen}
-        accounts={owner ? accounts.filter((a) => a.user_id === owner || accountIds.includes(a.id)) : accounts}
-        users={users}
-        meId={user?.id}
-        value={accountIds}
-        onChange={setAccountIds}
-      />
+            ),
+          )
+        : board(state ?? figure, !state && breakdown, !state && largest)}
     </Page>
   );
 }

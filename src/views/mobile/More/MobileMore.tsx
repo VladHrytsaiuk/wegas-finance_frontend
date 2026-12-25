@@ -2,20 +2,24 @@ import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   HiOutlineChartBar,
+  HiOutlineBookmark,
   HiOutlineChartPie,
   HiOutlineFlag,
   HiOutlineUsers,
   HiOutlineCheckCircle,
   HiOutlineGift,
   HiOutlineCube,
+  HiOutlineBell,
   HiOutlineBolt,
   HiOutlineCog6Tooth,
   HiOutlineShieldCheck,
   HiOutlineChatBubbleLeftRight,
 } from "react-icons/hi2";
 
+import { WorkspaceSwitch } from "../../../components/WorkspaceSwitch";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useBudgets, useCategories } from "../../../hooks/Budgets/useBudgets";
+import { useReminders } from "../../../hooks/Reminders/useReminders";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { useSettings } from "../../../context/SettingsContext";
 import { formatMoney } from "../../../utils/helpers";
@@ -51,6 +55,7 @@ function MobileMore() {
     queryFn: getCounterpartiesApi,
   });
 
+  const remindersNow = useReminders().items.filter((i) => i.active).length;
   const { budgets } = useBudgets();
   const totals = budgetTotals(budgets, useCategories());
   const budgetLeft = totals ? totals.amount - totals.spent : 0;
@@ -81,6 +86,7 @@ function MobileMore() {
             ? `${budgetLeft < 0 ? "понад ліміт" : "лишилось"} ${formatMoney(Math.abs(budgetLeft), totals.currency, language, false)}`
             : undefined,
         },
+        { to: "/templates", label: "Шаблони", icon: <HiOutlineBookmark size={18} />, detail: "і регулярні платежі" },
       ],
     },
     {
@@ -112,6 +118,12 @@ function MobileMore() {
       items: [
         { to: "/assets", label: "Активи", icon: <HiOutlineCube size={18} /> },
         { to: "/utility", label: "Комуналка", icon: <HiOutlineBolt size={18} /> },
+        {
+          to: "/reminders",
+          label: "Нагадування",
+          icon: <HiOutlineBell size={18} />,
+          detail: remindersNow > 0 ? `${remindersNow} зараз` : undefined,
+        },
       ],
     },
     {
@@ -127,6 +139,7 @@ function MobileMore() {
   return (
     <Screen>
       <LargeTitle title="Ще" />
+      <WorkspaceSwitch />
       {sections.map((section, index) => (
         <Section key={index} caption={section.caption}>
           <Group>

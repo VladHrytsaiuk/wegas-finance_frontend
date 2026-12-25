@@ -27,8 +27,9 @@ import {
   type DebtGroup,
 } from "./debts";
 import { useUrlState } from "../../../mobile/useUrlState";
-import { Page, Body, SortButton } from "../../../mobile/ui/Page";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Page, Body, SortPick } from "../../../mobile/ui/Page";
+import { ScreenState } from "../../../mobile/ui/Loader";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { Chip, ChipRow } from "../../../mobile/ui/Chips";
 
 // Борги: хто винен мені, кому винен я, закриті. Усе, що вміла стара сторінка
@@ -181,7 +182,7 @@ export default function MobileDebts() {
   const sections: { key: DebtGroup; caption: string; list: Counterparty[] }[] =
     [
       { key: "debtor", caption: "Мені винні", list: groups.debtors },
-      { key: "creditor", caption: "Я винен", list: groups.creditors },
+      { key: "creditor", caption: "Мої борги", list: groups.creditors },
       { key: "settled", caption: "Закриті", list: groups.settled },
     ];
   const shown = sections.filter(
@@ -215,7 +216,7 @@ export default function MobileDebts() {
               <SumLines $tone="income">{sumLines(totals.owedToMe)}</SumLines>
             </div>
             <div>
-              <dt>Я винен</dt>
+              <dt>Мої борги</dt>
               <SumLines>{sumLines(totals.iOwe)}</SumLines>
             </div>
             <div>
@@ -239,7 +240,7 @@ export default function MobileDebts() {
               options={[
                 { value: "all", label: "Усі" },
                 { value: "debtor", label: "Мені винні" },
-                { value: "creditor", label: "Я винен" },
+                { value: "creditor", label: "Мої борги" },
                 { value: "settled", label: "Закриті" },
               ]}
             />
@@ -273,9 +274,7 @@ export default function MobileDebts() {
             caption={`${section.caption} · ${section.list.length}`}
             action={
               index === 0 ? (
-                <SortButton type="button" onClick={() => setDesc((d) => !d)}>
-                  {desc ? "Я–А" : "А–Я"}
-                </SortButton>
+                <SortPick onClick={() => setDesc((d) => !d)} label={desc ? "Я–А" : "А–Я"} />
               ) : undefined
             }
           >
@@ -283,13 +282,14 @@ export default function MobileDebts() {
           </Section>
         ))}
 
+{isLoading && <ScreenState loading>Завантаження…</ScreenState>}
         {!isLoading && !hasAny && (
-          <Empty action={{ label: "Записати борг", onClick: () => setAdding(true) }}>
-            Боргів поки немає. Тут буде видно, кому ви позичили й у кого взяли.
+          <Empty pose="spokiy" title="Боргів немає" action={{ label: "Записати борг", onClick: () => setAdding(true) }}>
+            Тут буде видно, кому ви позичили й у кого взяли.
           </Empty>
         )}
         {!isLoading && hasAny && shown.length === 0 && (
-          <Empty>Нікого не знайдено</Empty>
+          <NothingFound title="Нікого не знайдено" />
         )}
       </Body>
 
@@ -297,7 +297,7 @@ export default function MobileDebts() {
         <AddSheet
           open={adding}
           onOpenChange={(open) => !open && setAdding(false)}
-          onOpenReceiptImport={() => undefined}
+          onUpload={() => undefined}
           title="Новий борг"
           prefill={{ ...emptyInitial(), kind: "debt", debtType: "loan_give" }}
         />

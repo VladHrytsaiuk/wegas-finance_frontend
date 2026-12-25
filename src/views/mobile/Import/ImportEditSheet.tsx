@@ -1,3 +1,4 @@
+import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { useState } from "react";
 import { format } from "date-fns";
 
@@ -33,7 +34,7 @@ interface Props {
 
 export function ImportEditSheet({ open, onOpenChange, transaction, categories, counterparties, onSave, onCreateCounterparty, money }: Props) {
   const [type, setType] = useState<string>(transaction.type);
-  const [amount, setAmount] = useState(String(Math.abs(transaction.amount) / 100));
+  const [amount, setAmount] = useState(moneyInput(Math.abs(transaction.amount)));
   const [desc, setDesc] = useState(transaction.description ?? "");
   const [cpId, setCpId] = useState(transaction.counterparty_id ?? "");
   const [cpName, setCpName] = useState(transaction.counterparty_name ?? "");
@@ -43,10 +44,10 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
 
   const existing = transaction.existing_transaction;
   const cp = counterparties.find((c) => c.id === cpId);
-  const valid = Number(amount.replace(",", ".")) > 0;
+  const valid = parseMinor(amount) > 0;
 
   const save = () => {
-    const cents = Math.round(Number(amount.replace(",", ".")) * 100);
+    const cents = parseMinor(amount);
     onSave({
       type: type as ExtendedTransaction["type"],
       amount: cents * (type === "expense" ? -1 : 1),

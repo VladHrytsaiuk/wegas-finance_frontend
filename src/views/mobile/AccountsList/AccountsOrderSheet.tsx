@@ -6,10 +6,12 @@ import styled from "styled-components";
 
 import { updateMobileAccountsOrderApi, type Account } from "../../../services/apiAccounts";
 import { AccountTile } from "../../../mobile/accountTile";
-import { Group } from "../../../mobile/ui/Group";
+import { ACCOUNT_SECTIONS, accountSection } from "../../../mobile/accountSection";
+import { Group, Section } from "../../../mobile/ui/Group";
 import { Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 
-// Свій порядок рахунків: стрілки вгору/вниз, «Готово» зберігає (як було в старому «Порядку»).
+// Свій порядок рахунків: стрілки вгору/вниз, «Готово» зберігає. Рахунки стоять у
+// тих самих групах, що й на екрані, і рухаються лише всередині своєї групи.
 
 const Line = styled.div`
   position: relative;
@@ -77,12 +79,12 @@ export function AccountsOrderSheet({ open, onOpenChange, accounts }: Props) {
     onError: () => toast.error("Не вдалося зберегти порядок рахунків"),
   });
 
-  const move = (index: number, delta: number) => {
-    const next = [...draft];
-    const [item] = next.splice(index, 1);
-    next.splice(index + delta, 0, item);
-    setDraft(next);
-  };
+  // Група з одного рахунку впорядкування не потребує.
+  const sections = ACCOUNT_SECTIONS.map((s) => ({ ...s, accounts: draft.filter((a) => accountSection(a) === s.key) })).filter(
+    (s) => s.accounts.length > 1,
+  );
+
+  const swap = (a: Account, b: Account) => setDraft(draft.map((item) => (item.id === a.id ? b : item.id === b.id ? a : item)));
   const dirty = draft.some((a, i) => a.id !== accounts[i]?.id);
 
   return (
@@ -96,20 +98,28 @@ export function AccountsOrderSheet({ open, onOpenChange, accounts }: Props) {
         </SheetTextButton>
       }
     >
-      <Group>
-        {draft.map((account, index) => (
-          <Line key={account.id}>
-            <AccountTile account={account} size={32} />
-            <Name>{account.name}</Name>
-            <Arrow type="button" aria-label={`Вище: ${account.name}`} disabled={index === 0} onClick={() => move(index, -1)}>
-              <HiChevronUp size={22} />
-            </Arrow>
-            <Arrow type="button" aria-label={`Нижче: ${account.name}`} disabled={index === draft.length - 1} onClick={() => move(index, 1)}>
-              <HiChevronDown size={22} />
-            </Arrow>
-          </Line>
-        ))}
-      </Group>
+      {sections.map((section) => (
+        <Section key={section.key} caption={section.caption}>
+          <Group>
+            {section.accounts.map((account, index) => {
+              const above = section.accounts[index - 1];
+              const below = section.accounts[index + 1];
+              return (
+                <Line key={account.id}>
+                  <AccountTile account={account} size={32} />
+                  <Name>{account.name}</Name>
+                  <Arrow type="button" aria-label={`Вище: ${account.name}`} disabled={!above} onClick={() => swap(account, above)}>
+                    <HiChevronUp size={22} aria-hidden="true" />
+                  </Arrow>
+                  <Arrow type="button" aria-label={`Нижче: ${account.name}`} disabled={!below} onClick={() => swap(account, below)}>
+                    <HiChevronDown size={22} aria-hidden="true" />
+                  </Arrow>
+                </Line>
+              );
+            })}
+          </Group>
+        </Section>
+      ))}
     </Sheet>
   );
 }

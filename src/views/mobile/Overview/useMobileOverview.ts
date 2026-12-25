@@ -4,6 +4,7 @@ import { startOfMonth, endOfDay, endOfMonth, subMonths, min } from "date-fns";
 
 import { useSettings } from "../../../context/SettingsContext";
 import { useBudgets } from "../../../hooks/Budgets/useBudgets";
+import { useReminders } from "../../../hooks/Reminders/useReminders";
 import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { statsService } from "../../../services/apiStats";
 import { getAccountsApi } from "../../../services/apiAccounts";
@@ -19,7 +20,10 @@ import { formatMoney, sortTransactions } from "../../../utils/helpers";
 import { collapseTransfers } from "../../../mobile/transfers";
 import type { Account, Category } from "../../../types";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
+import type { ReminderKind } from "../../../services/apiReminders";
 import type { Tint } from "../../../mobile/tokens";
+
+const MAX_REMINDERS = 3;
 
 export interface AttentionItem {
   key: string;
@@ -27,12 +31,12 @@ export interface AttentionItem {
   subtitle: string;
   to: string;
   tint: Tint;
-  icon: "inbox" | "owed" | "utility" | "debt";
+  icon: "inbox" | "owed" | "utility" | "debt" | { reminder: ReminderKind };
 }
 
 export function useMobileOverview(recentLimit = 5) {
   const { currency, language } = useSettings();
-  const { owner, isMine } = useMoneyScope();
+  const { owner, isMine, person } = useMoneyScope();
   // У підсумках копійки лише заважають.
   const money = (amount: number, cur = currency) => formatMoney(amount, cur, language, false);
 
@@ -89,6 +93,8 @@ export function useMobileOverview(recentLimit = 5) {
   const { data: members = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   const { data: meters = [] } = useQuery({ queryKey: ["utilityMeters"], queryFn: getMeters });
 
+  const { items: reminders } = useReminders();
+
   const recent = useMemo(
     () =>
       collapseTransfers(
@@ -98,7 +104,7 @@ export function useMobileOverview(recentLimit = 5) {
     [recentQuery.data, accounts, recentLimit],
   );
 
-  // «Потребує уваги»: чеки, борги нам, комуналка, наші борги.
+  // «Потребує уваги»: чеки, строки, борги нам, комуналка, наші борги.
   const attention = useMemo<AttentionItem[]>(() => {
     const items: AttentionItem[] = [];
 
@@ -110,6 +116,30 @@ export function useMobileOverview(recentLimit = 5) {
         to: "/transactions?filter=inbox",
         tint: "green",
         icon: "inbox",
+      });
+    }
+
+    // Багато строків одразу не мають витіснити решту Огляду.
+    const due = reminders.filter((r) => r.active);
+    for (const r of due.slice(0, due.length > MAX_REMINDERS ? MAX_REMINDERS - 1 : MAX_REMINDERS)) {
+      items.push({
+        key: r.key,
+        title: r.title,
+        subtitle: r.text,
+        to: r.link ?? "/reminders",
+        tint: r.days < 0 ? "orange" : "yellow",
+        icon: { reminder: r.kind },
+      });
+    }
+    if (due.length > MAX_REMINDERS) {
+      const more = due.length - MAX_REMINDERS + 1;
+      items.push({
+        key: "reminders",
+        title: `Ще ${more} ${plural(more, "нагадування", "нагадування", "нагадувань")}`,
+        subtitle: due.slice(MAX_REMINDERS - 1).map((r) => r.title).join(", "),
+        to: "/reminders",
+        tint: "yellow",
+        icon: { reminder: "custom" },
       });
     }
 
@@ -164,7 +194,7 @@ export function useMobileOverview(recentLimit = 5) {
     return items;
     // money залежить лише від currency і language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inboxCount, counterparties, meters, currency, language]);
+  }, [inboxCount, reminders, counterparties, meters, currency, language]);
 
   const shopping = useMemo(() => {
     const withLeft = shoppingLists
@@ -205,6 +235,9 @@ export function useMobileOverview(recentLimit = 5) {
     monthExpense: monthQuery.data?.total_expense ?? 0,
     monthIncome: monthQuery.data?.total_income ?? 0,
     prevMonthExpense: prevMonthQuery.data?.total_expense ?? 0,
+    monthFrom,
+    prevMonthFrom: prevFrom,
+    goals,
     recent,
     /** Ще жодного рахунку: замість нулів показуємо, з чого почати. */
     isNew: accountsLoaded && !accounts.some((a) => !a.is_group && !a.is_archived),
@@ -212,12 +245,14 @@ export function useMobileOverview(recentLimit = 5) {
     accounts: accounts as unknown as Account[],
     categories: categories as Category[],
     attention,
-    budgets,
+    // Сімейні ліміти поруч із грішми однієї людини лише плутали б.
+    budgets: person ? [] : budgets,
     shopping,
     goal,
     members,
     owner,
     isMine,
+    person,
     currency,
     language,
   };

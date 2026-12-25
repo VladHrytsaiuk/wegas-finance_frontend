@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "./styles/fonts.css";
 import { registerSW } from "virtual:pwa-register";
+import { reloadForNewVersion } from "./utils/lazyPage";
 import { validateBankSkinsConfig } from "./components/accounts/bankSkins";
 
 const BOOT_HANG_TIMEOUT_MS = 12000;
@@ -36,23 +38,12 @@ function renderBootstrapError(options?: { allowCacheReset?: boolean }) {
 
   bootstrapElement.classList.remove("is-hidden");
   bootstrapElement.innerHTML = `
-    <div class="bootstrap-card">
-      <div class="bootstrap-text">
-        <div class="bootstrap-title">Застосунок не зміг запуститися</div>
-        <div class="bootstrap-subtitle">
-          Перевір з'єднання та спробуй перезапуск. На iPhone PWA також може допомогти очищення кешу застосунку.
-        </div>
-      </div>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
-        <button id="bootstrap-retry" style="border:none;border-radius:999px;padding:12px 18px;background:#111827;color:#fff;font:inherit;cursor:pointer;">
-          Перезапустити
-        </button>
-        ${
-          options?.allowCacheReset
-            ? '<button id="bootstrap-reset" style="border:1px solid rgba(17,24,39,.12);border-radius:999px;padding:12px 18px;background:#fff;color:#111827;font:inherit;cursor:pointer;">Очистити кеш</button>'
-            : ""
-        }
-      </div>
+    <div class="bootstrap-card" role="alert">
+      <img src="/hasyk/pomylka.svg" alt="" width="170" height="189" />
+      <h1>Застосунок не запустився</h1>
+      <p>Перевірте зʼєднання й спробуйте ще раз.${options?.allowCacheReset ? " Якщо не допоможе, очистіть кеш: дані на сервері залишаться." : ""}</p>
+      <button type="button" id="bootstrap-retry">Перезапустити</button>
+      ${options?.allowCacheReset ? '<button type="button" id="bootstrap-reset">Очистити кеш</button>' : ""}
     </div>
   `;
 
@@ -64,11 +55,6 @@ function renderBootstrapError(options?: { allowCacheReset?: boolean }) {
     void resetPwaStateAndReload();
   });
 }
-
-window.addEventListener("vite:preloadError", (event) => {
-  event.preventDefault();
-  window.location.reload();
-});
 
 if (import.meta.env.DEV && "serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then((registrations) => {
@@ -109,8 +95,14 @@ window.addEventListener(
   { once: true },
 );
 
-Promise.all([import("./i18n.ts"), import("./App.tsx")])
-  .then(([, { default: App }]) => {
+Promise.all([
+  import("./i18n.ts").then(({ i18nReady }) => i18nReady),
+  import("./App.tsx").then(async (module) => {
+    await module.prepareApp();
+    return module.default;
+  }),
+])
+  .then(([, App]) => {
     root.render(
       <StrictMode>
         <App />
@@ -120,5 +112,6 @@ Promise.all([import("./i18n.ts"), import("./App.tsx")])
   .catch((error) => {
     window.clearTimeout(bootHangTimer);
     console.error("Application bootstrap failed", error);
+    if (reloadForNewVersion()) return;
     renderBootstrapError({ allowCacheReset: isStandalonePwa() });
   });

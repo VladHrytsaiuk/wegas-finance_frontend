@@ -2,16 +2,24 @@ import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
+  HiOutlineAdjustmentsHorizontal,
+  HiOutlineArrowDownOnSquareStack,
   HiOutlineArrowLeft,
+  HiOutlineBell,
   HiOutlineBolt,
+  HiOutlineBriefcase,
+  HiOutlineCalendarDays,
   HiOutlineChartBar,
+  HiOutlineBookmark,
   HiOutlineChartPie,
   HiOutlineChatBubbleLeftRight,
   HiOutlineCheckCircle,
   HiOutlineChevronDoubleLeft,
   HiOutlineChevronDoubleRight,
   HiOutlineCreditCard,
+  HiOutlineCog6Tooth,
   HiOutlineCube,
+  HiOutlineDocumentCheck,
   HiOutlineFlag,
   HiOutlineGift,
   HiOutlineHome,
@@ -24,9 +32,13 @@ import {
 import styled from "styled-components";
 
 import { AdminNav } from "../components/AdminNav";
+import { WorkspaceSwitch } from "../components/WorkspaceSwitch";
+import { useWorkspace, WORKSPACE_HOME, type WorkspaceMode } from "../context/WorkspaceContext";
 import { useExchangeRates } from "../hooks/useExchangeRates";
 import { useUserRole } from "../hooks/useUserRole";
+import { AvatarFace } from "../mobile/ui/Avatar";
 import { FeedbackSheet } from "../mobile/FeedbackSheet";
+import { Logo } from "../mobile/ui/Logo";
 import { getInboxPendingCountApi } from "../services/apiInbox";
 import { GroupTitle, Item } from "./menuItem";
 import { MENU_NARROW, MENU_WIDE } from "./menuWidth";
@@ -39,7 +51,8 @@ const Nav = styled.nav<{ $narrow: boolean }>`
   display: flex;
   flex-direction: column;
   width: ${(p) => (p.$narrow ? MENU_NARROW : MENU_WIDE)}px;
-  height: 100%;
+  /* Рівно вікно: на низькому екрані гортається список розділів, а профіль унизу лишається. */
+  height: 100dvh;
   padding: 14px ${(p) => (p.$narrow ? 10 : 12)}px 12px;
   box-sizing: border-box;
   background: var(--m-canvas);
@@ -54,15 +67,6 @@ const Brand = styled(Link)`
   padding: 0 8px;
   margin-bottom: 12px;
   border-radius: 10px;
-
-  img {
-    display: block;
-    height: 30px;
-  }
-
-  [data-theme="dark"] & img {
-    filter: brightness(1.7) saturate(0.85);
-  }
 `;
 
 const AddButton = styled.button.attrs({ type: "button" })`
@@ -206,7 +210,7 @@ interface Entry {
   icon: ReactNode;
 }
 
-const GROUPS: { title?: string; items: Entry[] }[] = [
+const FINANCE: { title?: string; items: Entry[] }[] = [
   {
     items: [
       { to: "/dashboard", label: "Огляд", icon: <HiOutlineHome /> },
@@ -215,6 +219,7 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
       { to: "/accounts", label: "Рахунки", icon: <HiOutlineCreditCard /> },
       { to: "/statistics", label: "Статистика", icon: <HiOutlineChartBar /> },
       { to: "/budgets", label: "Бюджети", icon: <HiOutlineChartPie /> },
+      { to: "/templates", label: "Шаблони", icon: <HiOutlineBookmark /> },
     ],
   },
   {
@@ -231,9 +236,48 @@ const GROUPS: { title?: string; items: Entry[] }[] = [
     items: [
       { to: "/utility", label: "Комуналка", icon: <HiOutlineBolt /> },
       { to: "/assets", label: "Активи", icon: <HiOutlineCube /> },
+      { to: "/reminders", label: "Нагадування", icon: <HiOutlineBell /> },
     ],
   },
 ];
+
+const INVESTMENTS: typeof FINANCE = [
+  {
+    items: [
+      { to: "/investments/dashboard", label: "Огляд", icon: <HiOutlineHome /> },
+      { to: "/investments/portfolio", label: "Портфель", icon: <HiOutlineBriefcase /> },
+      { to: "/investments/operations", label: "Операції", icon: <HiOutlineQueueList /> },
+      { to: "/investments/payouts", label: "Виплати", icon: <HiOutlineCalendarDays /> },
+      { to: "/investments/analytics", label: "Аналітика", icon: <HiOutlineChartBar /> },
+    ],
+  },
+  {
+    title: "План",
+    items: [
+      { to: "/investments/goals", label: "Цілі", icon: <HiOutlineFlag /> },
+      { to: "/investments/plan", label: "Що докупити", icon: <HiOutlineAdjustmentsHorizontal /> },
+    ],
+  },
+  {
+    title: "Облік",
+    items: [
+      { to: "/investments/taxes", label: "Податки", icon: <HiOutlineDocumentCheck /> },
+      { to: "/investments/sources", label: "Імпорт", icon: <HiOutlineArrowDownOnSquareStack /> },
+      { to: "/investments/settings", label: "Параметри", icon: <HiOutlineCog6Tooth /> },
+    ],
+  },
+];
+
+const GROUPS: Record<WorkspaceMode, typeof FINANCE> = { finance: FINANCE, investments: INVESTMENTS };
+
+const Switch = styled.div`
+  flex-shrink: 0;
+  margin-bottom: 10px;
+
+  & > div {
+    grid-template-columns: 1fr 1fr;
+  }
+`;
 
 interface SideMenuProps {
   narrow: boolean;
@@ -244,6 +288,7 @@ interface SideMenuProps {
 export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
   const { pathname } = useLocation();
   const { user } = useUserRole();
+  const { mode } = useWorkspace();
   const { usd, eur, isLoading } = useExchangeRates();
   const [feedback, setFeedback] = useState(false);
   const { data: receipts = 0 } = useQuery({
@@ -274,9 +319,16 @@ export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
 
   return (
     <Nav $narrow={narrow} aria-label="Основне меню" data-m-tabbar="">
-      <Brand to="/dashboard" aria-label="WeGaS, на головну">
-        <img src={narrow ? "/Logo.svg" : "/Logo_full.svg"} alt="" height={30} />
+      <Brand to={WORKSPACE_HOME[mode]} aria-label="WEGAS Finance, на головну">
+        <Logo view={narrow ? "mark" : "row"} height={narrow ? 24 : 22} alt="" />
       </Brand>
+      {narrow ? (
+        <WorkspaceSwitch narrow />
+      ) : (
+        <Switch>
+          <WorkspaceSwitch />
+        </Switch>
+      )}
       <AddButton onClick={onAdd} aria-label="Нова операція" aria-keyshortcuts="N" title="Нова операція, клавіша N">
         <HiPlus size={18} aria-hidden="true" />
         {!narrow && (
@@ -288,7 +340,7 @@ export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
       </AddButton>
 
       <Scroll>
-        {GROUPS.map((group, i) => (
+        {GROUPS[mode].map((group, i) => (
           <div key={i}>
             {group.title && <GroupTitle $narrow={narrow}>{group.title}</GroupTitle>}
             {group.items.map((item) => (
@@ -330,7 +382,9 @@ export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
         </FootButton>
         <Toggle narrow={narrow} onToggle={onToggle} />
         <Me to="/settings" {...tip(`${name}, налаштування`)}>
-          <Initial aria-hidden="true">{name.trim().charAt(0).toUpperCase()}</Initial>
+          <Initial aria-hidden="true">
+            <AvatarFace person={{ ...user, name }} />
+          </Initial>
           {!narrow && (
             <MeText>
               <span>{name}</span>

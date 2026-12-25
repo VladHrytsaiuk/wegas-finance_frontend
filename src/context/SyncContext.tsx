@@ -134,6 +134,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   // Перевірка при завантаженні (F5)
   useEffect(() => {
+    if (!localStorage.getItem("token")) return;
     const checkOnMount = async () => {
       try {
         const { data } = await axios.get<BackendSyncStatus>("/monobank/status");

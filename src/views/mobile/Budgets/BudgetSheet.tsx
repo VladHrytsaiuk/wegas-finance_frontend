@@ -8,7 +8,7 @@ import { useSettings } from "../../../context/SettingsContext";
 import { useCategories, usePastMonths } from "../../../hooks/Budgets/useBudgets";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { categoryLabel } from "../../../mobile/categoryLabel";
-import { decimalInput } from "../../../mobile/decimal";
+import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
@@ -23,11 +23,6 @@ const ErrorText = styled.p`
   font-size: 14px;
   color: var(--m-danger);
 `;
-
-const toMinor = (value: string) => {
-  const n = Number.parseFloat(value.replace(/\s/g, "").replace(",", "."));
-  return Number.isFinite(n) ? Math.round(n * 100) : 0;
-};
 
 interface BudgetSheetProps {
   onClose: () => void;
@@ -44,7 +39,7 @@ export function BudgetSheet({ onClose, onSaved, budget, budgets, personal }: Bud
   const { role } = useUserRole();
   const categories = useCategories();
   const [categoryId, setCategoryId] = useState(budget?.category_id ?? "");
-  const [amount, setAmount] = useState(budget ? decimalInput(budget.amount / 100) : "");
+  const [amount, setAmount] = useState(budget ? moneyInput(budget.amount) : "");
   const [picking, setPicking] = useState(false);
   const [tried, setTried] = useState(false);
 
@@ -53,7 +48,7 @@ export function BudgetSheet({ onClose, onSaved, budget, budgets, personal }: Bud
   const currency = current?.currency ?? baseCurrency;
   const { average, months } = usePastMonths(categoryId, currency, categories);
   const category = categories.find((c) => c.id === categoryId);
-  const minor = toMinor(amount);
+  const minor = parseMinor(amount);
   const isPersonal = personal || role === "child";
 
   const problem = !categoryId ? "Оберіть категорію" : minor <= 0 ? "Вкажіть суму, більшу за нуль" : "";
@@ -117,7 +112,7 @@ export function BudgetSheet({ onClose, onSaved, budget, budgets, personal }: Bud
           />
           {average > 0 && (
             <Row
-              onClick={() => setAmount(decimalInput(roundedLimit(average) / 100))}
+              onClick={() => setAmount(moneyInput(roundedLimit(average)))}
               title="Узяти середнє"
               subtitle={months.length > 1 ? "За попередні місяці" : "За минулий місяць"}
               trailing={<Meta>{formatMoney(average, currency, language, false)}</Meta>}
@@ -141,7 +136,7 @@ export function BudgetSheet({ onClose, onSaved, budget, budgets, personal }: Bud
         onSelect={(id) => {
           setCategoryId(id);
           const existing = budgets.find((b) => b.category_id === id);
-          if (existing) setAmount(decimalInput(existing.amount / 100));
+          if (existing) setAmount(moneyInput(existing.amount));
         }}
       />
     </Sheet>

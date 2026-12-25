@@ -76,7 +76,7 @@
     "error_date_required": "Будь ласка, оберіть дату"
   },
   "shared": {
-    "app_name": "FERP",
+    "app_name": "WEGAS Finance",
     "page_title_template": "{{page}} | {{app}}",
     "save_changes": "Зберегти зміни",
     "create": "Створити",
@@ -183,7 +183,7 @@
     "mobile_in_dev": "Мобільна версія в розробці",
     "loading_finances": "Завантаження фінансів…",
     "not_found_utility": "Лічильник не знайдено",
-    "mobile_desc": "Будь ласка, зайдіть з комп'ютера або планшета для повноцінної роботи з WeGaS Finance."
+    "mobile_desc": "Будь ласка, зайдіть з комп'ютера або планшета для повноцінної роботи з WEGAS Finance."
   },
   "sync_widget": {
     "status_done_short": "Готово!",

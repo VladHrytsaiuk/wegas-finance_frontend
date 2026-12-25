@@ -159,7 +159,7 @@ export function MonobankSheet({ open, onOpenChange }: MonobankSheetProps) {
                         chevron={!locked}
                       />
                       <Row
-                        title="Назва в FERP"
+                        title="Назва у WEGAS"
                         trailing={
                           <RowInput
                             aria-label={`Назва для ${label}`}

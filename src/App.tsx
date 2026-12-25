@@ -1,6 +1,6 @@
 import { StatusScreen } from "./mobile/StatusScreen";
 import { useIsMobile } from "./hooks/useIsMobile";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   BrowserRouter,
   Navigate,
@@ -34,40 +34,65 @@ import {
   DebtsPage,
   GoalsPage,
   BudgetsPage,
+  RemindersPage,
+  TemplatesPage,
   MorePage,
   OperationsPage,
   OverviewPage,
   ReceiptsPage,
   SettingsPage,
   ShoppingPage,
+  StatDetailPage,
   StatisticsPage,
   TransactionPage,
   UtilityPage,
   WishlistPage,
+  preloadMainScreens,
+  preloadScreen,
 } from "./desktop/pages";
+import {
+  InvestAnalyticsPage,
+  InvestGate,
+  InvestGoalsPage,
+  InvestHistoryPage,
+  InvestMorePage,
+  InvestOperationsPage,
+  InvestOverviewPage,
+  InvestPayoutsPage,
+  InvestPlanPage,
+  InvestPortfolioPage,
+  InvestSettingsPage,
+  InvestSourcesPage,
+  InvestTaxesPage,
+  InvestTaxRulesPage,
+} from "./desktop/investPages";
+import { lazyPage } from "./utils/lazyPage";
+import { clearSnapshots, readSnapshot, writeSnapshot } from "./utils/snapshot";
+import { getMeApi, type UserProfile } from "./services/apiUsers";
 import { AppErrorBoundary } from "./components/ui/AppErrorBoundary";
 import api from "./services/Axios";
 
 // --- LAZY LOADED PAGES ---
-const Login = lazy(() => import("./views/mobile/Auth/MobileLogin"));
-const PinLogin = lazy(() => import("./views/mobile/Auth/MobilePinLogin"));
-const Register = lazy(() => import("./views/mobile/Auth/MobileRegister"));
-const General = lazy(() => import("./views/mobile/Settings/MobileGeneralSettings"));
-const Profile = lazy(() => import("./views/mobile/Settings/MobileProfile"));
-const Integrations = lazy(() => import("./views/mobile/Settings/MobileIntegrations"));
-const Security = lazy(() => import("./views/mobile/Settings/MobileSecurity"));
-const Categories = lazy(() => import("./views/mobile/Settings/MobileCategories"));
-const Tags = lazy(() => import("./views/mobile/Settings/MobileTags"));
-const Counterparties = lazy(() => import("./views/mobile/Settings/MobileCounterparties"));
-const FamilySettings = lazy(() => import("./views/mobile/Settings/MobileFamily"));
-const Export = lazy(() => import("./views/mobile/Settings/MobileExport"));
-const PageNotFound = lazy(() => import("./pages/PageNotFound"));
-const InvestmentDashboard = lazy(() => import("./pages/investments/InvestmentDashboard"));
-const AdminCatalog = lazy(() => import("./pages/admin/AdminCatalog"));
-const AdminUsers = lazy(() => import("./pages/admin/AdminUsers"));
-const AdminAudit = lazy(() => import("./pages/admin/AdminAudit"));
-const AdminOverview = lazy(() => import("./pages/admin/AdminOverview"));
-const AdminGuard = lazy(() => import("./components/AdminGuard"));
+const Login = lazyPage(() => import("./views/mobile/Auth/MobileLogin"));
+const PinLogin = lazyPage(() => import("./views/mobile/Auth/MobilePinLogin"));
+const Register = lazyPage(() => import("./views/mobile/Auth/MobileRegister"));
+const General = lazyPage(() => import("./views/mobile/Settings/MobileGeneralSettings"));
+const Profile = lazyPage(() => import("./views/mobile/Settings/MobileProfile"));
+const Integrations = lazyPage(() => import("./views/mobile/Settings/MobileIntegrations"));
+const Security = lazyPage(() => import("./views/mobile/Settings/MobileSecurity"));
+const Categories = lazyPage(() => import("./views/mobile/Settings/MobileCategories"));
+const Tags = lazyPage(() => import("./views/mobile/Settings/MobileTags"));
+const Counterparties = lazyPage(() => import("./views/mobile/Settings/MobileCounterparties"));
+const FamilySettings = lazyPage(() => import("./views/mobile/Settings/MobileFamily"));
+const Export = lazyPage(() => import("./views/mobile/Settings/MobileExport"));
+const PageNotFound = lazyPage(() => import("./pages/PageNotFound"));
+const AdminCatalog = lazyPage(() => import("./pages/admin/AdminCatalog"));
+const AdminUsers = lazyPage(() => import("./pages/admin/AdminUsers"));
+const AdminBanks = lazyPage(() => import("./pages/admin/AdminBanks"));
+const AdminPlaces = lazyPage(() => import("./pages/admin/AdminPlaces"));
+const AdminAudit = lazyPage(() => import("./pages/admin/AdminAudit"));
+const AdminOverview = lazyPage(() => import("./pages/admin/AdminOverview"));
+const AdminGuard = lazyPage(() => import("./components/AdminGuard"));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -81,6 +106,27 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Профіль памʼятаємо між запусками: з ним екран зʼявляється одразу, а сервер тим
+// часом підтверджує вхід. updatedAt: 0 — знімок завжди перепитуємо.
+const PROFILE = "me";
+const savedProfile = readSnapshot<UserProfile>(PROFILE);
+if (savedProfile) queryClient.setQueryData(["me"], savedProfile, { updatedAt: 0 });
+queryClient.getQueryCache().subscribe((event) => {
+  if (event.query.queryKey[0] !== "me" || event.query.queryKey.length > 1) return;
+  if (event.type === "removed") clearSnapshots();
+  else if (event.type === "updated" && event.action.type === "success") writeSnapshot(PROFILE, event.query.state.data);
+});
+
+/** До першого малювання: файл потрібного екрана й профіль вантажаться разом. */
+// eslint-disable-next-line react-refresh/only-export-components
+export async function prepareApp() {
+  const isMobile = window.innerWidth < 768;
+  if (!localStorage.getItem("token")) return;
+  void queryClient.prefetchQuery({ queryKey: ["me"], queryFn: getMeApi, retry: 1 });
+  await preloadScreen(window.location.pathname, isMobile);
+  window.setTimeout(() => void preloadMainScreens(isMobile), 2500);
+}
 
 // --- Memoized or Static Objects ---
 const TOASTER_CONTAINER_STYLE = {
@@ -196,6 +242,7 @@ function AppRoutes() {
 
     return (
       <StatusScreen
+        pose="kava"
         title="Система в режимі обслуговування"
         message="Зараз проводяться технічні роботи. Ми повернемось до роботи якнайшвидше! Спробуйте оновити сторінку пізніше."
         actionLabel="Оновити сторінку"
@@ -238,6 +285,8 @@ function AppRoutes() {
               <Route index element={withRouteSuspense(<AdminOverview />, "resources")} />
               <Route path="categories" element={withRouteSuspense(<AdminCatalog />, "resources")} />
               <Route path="counterparties" element={withRouteSuspense(<AdminCatalog />, "resources")} />
+              <Route path="banks" element={withRouteSuspense(<AdminBanks />, "resources")} />
+              <Route path="places" element={withRouteSuspense(<AdminPlaces />, "resources")} />
               <Route path="users" element={withRouteSuspense(<AdminUsers />, "resources")} />
               <Route path="audit" element={withRouteSuspense(<AdminAudit />, "resources")} />
             </Route>
@@ -260,6 +309,10 @@ function AppRoutes() {
             <Route
               path="statistics"
               element={withRouteSuspense(<StatisticsPage />, "resources")}
+            />
+            <Route
+              path="statistics/:by/:id"
+              element={withRouteSuspense(<StatDetailPage />, "resources")}
             />
             <Route
               path="debts"
@@ -292,6 +345,14 @@ function AppRoutes() {
             <Route
               path="assets/:id"
               element={withRouteSuspense(<AssetsPage />, "resources")}
+            />
+            <Route
+              path="templates"
+              element={withRouteSuspense(<TemplatesPage />, "resources")}
+            />
+            <Route
+              path="reminders"
+              element={withRouteSuspense(<RemindersPage />, "resources")}
             />
             <Route
               path="utility"
@@ -332,17 +393,27 @@ function AppRoutes() {
               path="more"
               element={withRouteSuspense(<MorePage />, "resources")}
             />
-            <Route
-              path="investments/dashboard"
-              element={withRouteSuspense(<InvestmentDashboard />, "resources")}
-            />
-            <Route
-              path="investments/portfolio"
-              element={withRouteSuspense(
-                <div>Portfolio (Coming Soon)</div>,
-                "resources",
-              )}
-            />
+            <Route path="investments" element={withRouteSuspense(<InvestGate />, "resources")}>
+              <Route index element={<Navigate replace to="/investments/dashboard" />} />
+              <Route path="dashboard" element={withRouteSuspense(<InvestOverviewPage />, "resources")} />
+              <Route path="portfolio" element={withRouteSuspense(<InvestPortfolioPage />, "resources")} />
+              <Route path="portfolio/account/:accountId" element={withRouteSuspense(<InvestPortfolioPage />, "resources")} />
+              <Route path="portfolio/:id" element={withRouteSuspense(<InvestPortfolioPage />, "resources")} />
+              <Route path="operations" element={withRouteSuspense(<InvestOperationsPage />, "resources")} />
+              <Route path="operations/:id" element={withRouteSuspense(<InvestOperationsPage />, "resources")} />
+              <Route path="payouts" element={withRouteSuspense(<InvestPayoutsPage />, "resources")} />
+              <Route path="analytics" element={withRouteSuspense(<InvestAnalyticsPage />, "resources")} />
+              <Route path="plan" element={withRouteSuspense(<InvestPlanPage />, "resources")} />
+              <Route path="goals" element={withRouteSuspense(<InvestGoalsPage />, "resources")} />
+              <Route path="goals/:id" element={withRouteSuspense(<InvestGoalsPage />, "resources")} />
+              <Route path="taxes" element={withRouteSuspense(<InvestTaxesPage />, "resources")} />
+              <Route path="taxes/rules" element={withRouteSuspense(<InvestTaxRulesPage />, "resources")} />
+              <Route path="sources" element={withRouteSuspense(<InvestSourcesPage />, "resources")} />
+              <Route path="sources/:id" element={withRouteSuspense(<InvestSourcesPage />, "resources")} />
+              <Route path="settings" element={withRouteSuspense(<InvestSettingsPage />, "resources")} />
+              <Route path="settings/history" element={withRouteSuspense(<InvestHistoryPage />, "resources")} />
+              <Route path="more" element={withRouteSuspense(<InvestMorePage />, "resources")} />
+            </Route>
             <Route
               path="settings"
               element={withRouteSuspense(<SettingsPage />, "resources")}

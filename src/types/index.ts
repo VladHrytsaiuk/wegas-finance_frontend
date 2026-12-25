@@ -145,6 +145,9 @@ export interface TransactionItem extends BaseEntity {
 	category_id?: string | null;
   name: string;
   quantity: number;
+  /** Вага чи обʼєм у тисячних (734 — 0,734 кг) та одиниця. */
+  weight?: number;
+  unit?: string;
   price_per_unit: number;
   total_amount: number;
 }
@@ -167,6 +170,8 @@ export interface Transaction extends BaseEntity {
 
   asset_id?: string | null;
   mileage?: number;
+  /** Планове ТО авто. */
+  is_service?: boolean;
 
   asset?: Asset;
 
@@ -203,13 +208,22 @@ export interface AssetDocument extends BaseEntity {
 
 export interface Asset {
   id: string;
+  /** Власник. */
+  user_id?: string;
   name: string;
   type: string;
 
   // Базові
   price: number;
   currency: string;
+  /** Ринкова вартість, яку вказала людина; 0 — не вказана. */
   current_price: number;
+  current_price_at?: number;
+  /** Рахує сервер: ціна мінус знос і вартість, яку показуємо зараз. */
+  book_value?: number;
+  current_value?: number;
+  /** Строк служби, місяців. */
+  estimated_life?: number;
   purchase_date: number;
   warranty_end?: number;
   serial_number?: string;
@@ -218,6 +232,11 @@ export interface Asset {
   // Продаж і підрахунки бекенда (стара сторінка їх не показувала)
   is_sold?: boolean;
   sold_price?: number;
+  sold_date?: number | null;
+  /** Дохід, записаний разом із продажем. */
+  sale_transaction_id?: string;
+  /** «Можна продати». */
+  for_sale?: boolean;
   stats?: {
     total_expenses: number;
     total_income: number;
@@ -238,6 +257,9 @@ export interface Asset {
   initial_mileage?: number;
   insurance_expiry?: number;
   last_service_date?: number;
+  last_service_mileage?: number;
+  service_interval_km?: number;
+  service_interval_months?: number;
 
   // --- 🏠 Real Estate ---
   address?: string;

@@ -1,6 +1,14 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+
+// Назва, іконки й кольори застосунку — з набору бренду. Лише поворот власний: у
+// телефона боком ширина вже як у ПК, і меню перемикалося б на інший вигляд.
+const manifest = {
+  ...JSON.parse(readFileSync(new URL("./public/OurBranding/manifest.webmanifest", import.meta.url), "utf8")),
+  orientation: "portrait",
+};
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,39 +23,20 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        globPatterns: [
+          "**/*.{js,css,html}",
+          "assets/onest-*.woff2",
+          // Без мережі мають бути видні логотип і Гасик, який про це каже.
+          "OurBranding/logo/{mark,row}-on-*.svg",
+          "OurBranding/hasyk-lottie/nema-internetu.json",
+          "OurBranding/hasyk/avatar-*.svg",
+          "hasyk/*.svg",
+        ],
         // Потрібне лише для експорту: завантажиться, коли людина його натисне.
         globIgnores: ["**/jspdf*", "**/exceljs*", "**/html2canvas*", "**/roboto*", "**/index.es*", "**/purify*"],
       },
-      includeAssets: ["favicon.svg", "Logo.svg", "Logo_full.svg", "apple-icon-180.png", "icon-512.png"],
-      manifest: {
-        name: "FERP Finance System",
-        short_name: "FERP",
-        description: "Financial Enterprise Resource Planning System",
-        theme_color: "#ffffff",
-        background_color: "#ffffff",
-        display: "standalone",
-        orientation: "portrait",
-        scope: "/",
-        start_url: "/",
-        icons: [
-          {
-            src: "apple-icon-180.png?v=2",
-            sizes: "180x180",
-            type: "image/png",
-          },
-          {
-            src: "icon-512.png?v=2",
-            sizes: "512x512",
-            type: "image/png",
-          },
-          {
-            src: "icon-512.png?v=2",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "any maskable",
-          },
-        ],
-      },
+      includeManifestIcons: false,
+      manifest,
     }),
   ],
   server: {

@@ -72,7 +72,7 @@ export const Chip = styled.button.attrs<{ $active: boolean }>((p) => ({
   white-space: nowrap;
   cursor: pointer;
   color: ${(p) => (p.$active ? "var(--m-on-accent)" : "var(--m-label)")};
-  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-fill)")};
+  background: ${(p) => (p.$active ? "var(--m-accent)" : "var(--m-field)")};
 
   /* Чіп 36px, а зона дотику — 44px. */
   &::after {

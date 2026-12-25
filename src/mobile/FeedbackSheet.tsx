@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { HiCheckCircle, HiOutlinePhoto, HiXMark } from "react-icons/hi2";
+import { HiOutlinePhoto, HiXMark } from "react-icons/hi2";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
+import { Hasyk } from "./ui/Hasyk";
 import { sendFeedback } from "../services/apiFeedback";
 import { Group, Row } from "./ui/Group";
 import { ActivityIndicator } from "./ui/Loader";
@@ -204,7 +205,7 @@ export function FeedbackSheet({ open, onOpenChange }: FeedbackSheetProps) {
     >
       {sent ? (
         <Done>
-          <HiCheckCircle size={56} />
+          <Hasyk pose="uspikh" width={170} />
           <strong>{t("common:feedback.success_title")}</strong>
           {t("common:feedback.success_message")}
         </Done>

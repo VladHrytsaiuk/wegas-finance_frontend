@@ -6,7 +6,7 @@ import {
   HiOutlineTruck,
 } from "react-icons/hi2";
 import { MdOutlineChair } from "react-icons/md";
-import { format } from "date-fns";
+import { addMonths, format } from "date-fns";
 
 import type { Asset } from "../../../types";
 
@@ -38,7 +38,8 @@ export type AssetSort =
   | "purchase_date-asc"
   | "price-desc"
   | "price-asc"
-  | "name-asc";
+  | "name-asc"
+  | "type";
 
 export const ASSET_SORTS: { value: AssetSort; label: string }[] = [
   { value: "purchase_date-desc", label: "Нові покупки" },
@@ -46,9 +47,61 @@ export const ASSET_SORTS: { value: AssetSort; label: string }[] = [
   { value: "price-desc", label: "Найдорожчі" },
   { value: "price-asc", label: "Найдешевші" },
   { value: "name-asc", label: "Назва (А–Я)" },
+  { value: "type", label: "За видом" },
 ];
 
-export function filterAssets(assets: Asset[], query: string, sort: AssetSort): Asset[] {
+/** Скільки річ коштує зараз: продаж, оцінка людини або ціна з урахуванням зносу. */
+export const valueNow = (asset: Asset) =>
+  asset.current_value ?? asset.stats?.current_value ?? (asset.current_price || asset.price || 0);
+
+/** Фільтр списку за станом. */
+export const FOR_SALE = "for-sale";
+export const IN_WARRANTY = "warranty";
+
+export const inWarranty = (asset: Asset, now: number) =>
+  !asset.is_sold && isThing(asset.type) && (asset.warranty_end ?? 0) > now;
+
+/** Чипи лише для того, що справді є серед активів. */
+export function assetFilters(assets: Asset[], now: number): { value: string; label: string }[] {
+  const own = assets.filter((a) => !a.is_sold);
+  return [
+    ...(own.some((a) => a.for_sale) ? [{ value: FOR_SALE, label: "Можна продати" }] : []),
+    ...(own.some((a) => inWarranty(a, now)) ? [{ value: IN_WARRANTY, label: "На гарантії" }] : []),
+  ];
+}
+
+export const matchesFilter = (asset: Asset, filter: string, now: number) =>
+  filter === FOR_SALE ? !!asset.for_sale && !asset.is_sold : inWarranty(asset, now);
+
+/** Групи за видом; порядок як у наборі активів, тож найдорожчі види зверху. */
+export function groupByType(assets: Asset[]): { label: string; assets: Asset[] }[] {
+  const groups = new Map<string, Asset[]>();
+  for (const asset of assets) {
+    const { label } = assetType(asset.type);
+    groups.set(label, [...(groups.get(label) ?? []), asset]);
+  }
+  return [...groups].map(([label, list]) => ({ label, assets: list }));
+}
+
+/** Наступне ТО за даними картки: дата і/або пробіг. */
+export function nextService(asset: Asset): string {
+  const parts: string[] = [];
+  if (asset.service_interval_months && asset.last_service_date) {
+    parts.push(dateLabel(addMonths(asset.last_service_date, asset.service_interval_months).getTime()));
+  }
+  if (asset.service_interval_km && asset.last_service_mileage) {
+    parts.push(`${(asset.last_service_mileage + asset.service_interval_km).toLocaleString("uk-UA")}\u00a0км`);
+  }
+  return parts.join(" або ");
+}
+
+/** Після змін активу: сам актив, список і все, що з ним пов'язане. */
+export const ASSET_KEYS = ["assets", "asset", "reminders"];
+/** Продаж ще й рухає гроші. */
+export const SALE_KEYS = [...ASSET_KEYS, "transactions", "transactions-infinite", "accounts", "account", "stats"];
+
+/** value — вартість в одній валюті, щоб долари й гривні порівнювались чесно. */
+export function filterAssets(assets: Asset[], query: string, sort: AssetSort, value = valueNow): Asset[] {
   const q = query.trim().toLowerCase();
   return assets
     .filter((a) => !q || a.name.toLowerCase().includes(q))
@@ -57,9 +110,10 @@ export function filterAssets(assets: Asset[], query: string, sort: AssetSort): A
         case "name-asc":
           return a.name.localeCompare(b.name, "uk");
         case "price-desc":
-          return (b.price || 0) - (a.price || 0);
+        case "type":
+          return value(b) - value(a);
         case "price-asc":
-          return (a.price || 0) - (b.price || 0);
+          return value(a) - value(b);
         case "purchase_date-asc":
           return (a.purchase_date || 0) - (b.purchase_date || 0);
         default:

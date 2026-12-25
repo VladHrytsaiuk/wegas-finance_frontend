@@ -1,10 +1,12 @@
 import { useMemo, useState } from "react";
-import { decimalInput } from "../../../mobile/decimal";
+import { moneyInput, parseDecimal, parseMinor } from "../../../mobile/decimal";
+import { CURRENCY_CHOICES } from "../../../utils/currency";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { HiCheck } from "react-icons/hi2";
+import { HiCheck, HiOutlineCreditCard } from "react-icons/hi2";
 
-import { BANK_GROUPS, BANK_SKINS, PAYMENT_SYSTEMS } from "../../../components/accounts/bankSkins";
+import { BANK_SKINS, PAYMENT_SYSTEMS } from "../../../components/accounts/bankSkins";
+import { useBanks } from "../../../hooks/useBanks";
 import { useUserRole } from "../../../hooks/useUserRole";
 import {
   createAccountApi,
@@ -12,9 +14,11 @@ import {
   type Account,
   type AccountPayload,
 } from "../../../services/apiAccounts";
+import type { Bank } from "../../../services/apiBanks";
 import { getGoalsApi } from "../../../services/apiGoals";
 import { createStorageTypeApi, getStorageTypesApi } from "../../../services/apiStorageTypes";
 import { getUsersApi } from "../../../services/apiUsers";
+import { bankLogoOf, findBank } from "../../../mobile/bankLogo";
 import { ColorSwatches } from "../../../mobile/ui/AppearancePicker";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
@@ -33,15 +37,16 @@ const MODES = [
   { value: "cash" as Mode, label: "Готівка" },
   { value: "savings" as Mode, label: "Накопичення" },
 ];
-const CURRENCIES = [
-  { value: "UAH", label: "₴ UAH" },
-  { value: "USD", label: "$ USD" },
-  { value: "EUR", label: "€ EUR" },
-];
+const GOAL_NOTE = "Якщо прив'язати ціль, баланс рахунку стане прогресом цілі.";
 const PAYMENTS = [{ value: "", label: "Інша" }, ...PAYMENT_SYSTEMS];
 
 const modeOf = (account?: Account): Mode =>
   !account ? "card" : account.type === "piggy_bank" ? "savings" : (account.type as Mode) === "cash" ? "cash" : "card";
+
+/** Банку немає в списку. */
+const OTHER = "other";
+
+const BankTile = ({ bank }: { bank?: Bank }) => <Tile logo={bankLogoOf(bank)} icon={<HiOutlineCreditCard size={18} />} size={30} />;
 
 const Check = () => <HiCheck size={20} color="var(--m-accent)" aria-label="Обрано" />;
 
@@ -67,16 +72,17 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
 
   const [mode, setMode] = useState<Mode>(modeOf(account));
   const [name, setName] = useState(account?.name ?? "");
-  const [skinKey, setSkinKey] = useState(() => {
-    if (account?.bank_name && account.card_type && BANK_SKINS[`${account.bank_name}-${account.card_type}`]) return `${account.bank_name}-${account.card_type}`;
-    if (account?.icon && BANK_SKINS[account.icon]) return account.icon;
-    return "monobank-black";
+  // Банк і вигляд. Те, що вже записано в картці, не підміняємо, навіть якщо вигляд невідомий.
+  const [card, setCard] = useState(() => {
+    if (account?.bank_name) return { bank: account.bank_name, design: account.card_type ?? "" };
+    const old = account?.icon ? BANK_SKINS[account.icon] : undefined;
+    return old ? { bank: old.bankId, design: old.designId } : { bank: "monobank", design: "black" };
   });
   const [cardNumber, setCardNumber] = useState(account?.card_number ?? "");
   const [extraCards, setExtraCards] = useState<string[]>((account?.card_numbers ?? []).filter((m) => m !== account?.card_number));
   const [newMask, setNewMask] = useState("");
   const [paymentSystem, setPaymentSystem] = useState(account?.payment_system ?? "");
-  const [balance, setBalance] = useState(account ? decimalInput(account.initial_balance / 100) : "");
+  const [balance, setBalance] = useState(account ? moneyInput(account.initial_balance) : "");
   const [currency, setCurrency] = useState(account?.currency ?? "UAH");
   const [color, setColor] = useState(account?.color && account.type !== "card" ? account.color : "#10b981");
   const [ownerId, setOwnerId] = useState(account?.user_id ?? "");
@@ -87,8 +93,13 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
   const [pendingMode, setPendingMode] = useState<Mode | null>(null);
 
   const effectiveStorage = storageTypeId || (mode === "savings" && !editing ? storageTypes[0]?.id ?? "" : "");
-  const skin = BANK_SKINS[skinKey];
+  const banks = useBanks();
+  const bank = findBank(banks, card.bank);
+  const skin = Object.values(BANK_SKINS).find((s) => s.bankId === (bank?.code ?? card.bank) && s.designId === card.design && s.id !== "default");
   const selectedGoal = goals.find((g) => g.id === goalId);
+  const goalRow = (
+    <Row onClick={() => setPick("goal")} title="Ціль" trailing={<Meta>{selectedGoal?.name ?? "Без цілі"}</Meta>} chevron />
+  );
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["accounts"] });
@@ -104,12 +115,12 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
         name: name.trim(),
         type: (mode === "savings" ? "piggy_bank" : mode) as Account["type"],
         currency,
-        initial_balance: Math.round(Number(balance.replace(",", ".") || 0) * 100),
+        initial_balance: parseMinor(balance),
         storage_type_id: mode === "savings" ? effectiveStorage || null : null,
-        goal_id: mode === "savings" ? goalId || null : null,
+        goal_id: mode === "card" ? null : goalId || null,
         color: mode === "card" ? "#000000" : color,
-        bank_name: mode === "card" ? skin?.bankId : undefined,
-        card_type: mode === "card" ? skin?.designId : undefined,
+        bank_name: mode === "card" ? card.bank : undefined,
+        card_type: mode === "card" ? card.design : undefined,
         card_number: mode === "card" ? cardNumber : "",
         card_numbers: mode === "card" ? [...(cardNumber.length === 4 ? [cardNumber] : []), ...extraCards] : [],
         payment_system: mode === "card" ? paymentSystem : "",
@@ -138,7 +149,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
     onError: () => toast.error("Не вдалося створити тип"),
   });
 
-  const balanceOk = balance === "" || !Number.isNaN(Number(balance.replace(",", ".")));
+  const balanceOk = !Number.isNaN(parseDecimal(balance));
   const cardOk = mode !== "card" || cardNumber === "" || cardNumber.length === 4;
   const storageOk = mode !== "savings" || !!effectiveStorage;
   const valid = name.trim() !== "" && balanceOk && cardOk && storageOk;
@@ -157,7 +168,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
   const changeMode = (next: Mode) => {
     if (next === mode) return;
     // Зміна виду рахунка зі скарбнички, прив'язаної до цілі, відв'язує ціль
-    if (editing && mode === "savings" && goalId) return setPendingMode(next);
+    if (editing && next === "card" && goalId) return setPendingMode(next);
     setMode(next);
   };
 
@@ -168,14 +179,18 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
     setNewMask("");
   };
 
-  const skinGroups = useMemo(
+  // Банки з кількома картками показуємо групами, решту одним списком.
+  const offered = useMemo(
     () =>
-      Object.values(BANK_GROUPS).map((group) => ({
-        group,
-        skins: Object.values(BANK_SKINS).filter((s) => s.bankId === group.id),
-      })).filter((g) => g.skins.length > 0),
-    [],
+      banks
+        .filter((b) => !b.is_archived || b === bank)
+        .map((b) => ({ bank: b, skins: Object.values(BANK_SKINS).filter((s) => s.bankId === b.code) })),
+    [banks, bank],
   );
+  const choose = (code: string, design: string) => {
+    setCard({ bank: code, design });
+    setPick(null);
+  };
   const owner = users.find((u) => u.id === ownerId);
   const done = (
     <SheetTextButton type="button" $bold onClick={() => setPick(null)}>
@@ -188,7 +203,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
       nested={nested}
       open={open}
       onOpenChange={onOpenChange}
-      title={editing ? "Рахунок" : "Новий рахунок"}
+      title={editing ? "Змінити рахунок" : "Новий рахунок"}
       footer={
         <PrimaryButton type="button" disabled={!valid || save.isPending} onClick={() => save.mutate()}>
           {saveLabel}
@@ -203,9 +218,9 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
           {mode === "card" && (
             <Row
               onClick={synced ? undefined : () => setPick("skin")}
-              leading={<Tile logo={skin?.miniLogoFile ? `${skin.miniLogoFile}.svg` : undefined} size={30} />}
+              leading={<BankTile bank={bank} />}
               title="Банк і вигляд"
-              trailing={<Meta>{skin ? `${BANK_GROUPS[skin.bankId as keyof typeof BANK_GROUPS]?.label ?? skin.bankId} · ${skin.label}` : "Не обрано"}</Meta>}
+              trailing={<Meta>{[bank?.name ?? (card.bank === OTHER ? "Інший банк" : card.bank), skin?.label].filter(Boolean).join(" · ")}</Meta>}
               chevron={!synced}
             />
           )}
@@ -227,7 +242,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
       </Section>
 
       <Section caption="Валюта">
-        <Segmented label="Валюта" options={CURRENCIES} value={currency} onChange={synced ? () => undefined : setCurrency} />
+        <Segmented label="Валюта" options={CURRENCY_CHOICES} value={currency} onChange={synced ? () => undefined : setCurrency} />
       </Section>
 
       {mode === "card" && (
@@ -278,6 +293,13 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
         </Section>
       )}
 
+      {mode === "cash" && (goalId || goals.length > 0) && (
+        <Section>
+          <Group>{goalRow}</Group>
+          <Footnote>{GOAL_NOTE}</Footnote>
+        </Section>
+      )}
+
       {mode === "savings" && (
         <Section caption="Накопичення">
           <Group>
@@ -287,9 +309,9 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
               trailing={<Meta>{storageTypes.find((t) => t.id === effectiveStorage)?.name ?? "Оберіть"}</Meta>}
               chevron
             />
-            <Row onClick={() => setPick("goal")} title="Ціль" trailing={<Meta>{selectedGoal?.name ?? "Без цілі"}</Meta>} chevron />
+            {goalRow}
           </Group>
-          <Footnote>Якщо прив'язати ціль, баланс рахунку стане прогресом цілі.</Footnote>
+          <Footnote>{GOAL_NOTE}</Footnote>
         </Section>
       )}
 
@@ -303,24 +325,27 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
 
       {/* Вибір вигляду картки */}
       <Sheet nested open={pick === "skin"} onOpenChange={(o) => !o && setPick(null)} title="Банк і вигляд" hideCancel trailing={done}>
-        {skinGroups.map(({ group, skins }) => (
-          <Section key={group.id} caption={group.label}>
-            <Group>
-              {skins.map((s) => (
-                <Row
-                  key={s.id}
-                  onClick={() => {
-                    setSkinKey(s.id);
-                    setPick(null);
-                  }}
-                  leading={<Tile logo={`${s.miniLogoFile}.svg`} size={30} />}
-                  title={s.label}
-                  trailing={skinKey === s.id ? <Check /> : undefined}
-                />
+        {offered
+          .filter((o) => o.skins.length > 0)
+          .map(({ bank: b, skins }) => (
+            <Section key={b.id} caption={b.name}>
+              <Group>
+                {skins.map((s) => (
+                  <Row key={s.id} onClick={() => choose(b.code, s.designId)} leading={<BankTile bank={b} />} title={s.label} trailing={skin?.id === s.id ? <Check /> : undefined} />
+                ))}
+              </Group>
+            </Section>
+          ))}
+        <Section caption="Інші банки">
+          <Group>
+            {offered
+              .filter((o) => o.skins.length === 0)
+              .map(({ bank: b }) => (
+                <Row key={b.id} onClick={() => choose(b.code, "default")} leading={<BankTile bank={b} />} title={b.name} trailing={bank === b ? <Check /> : undefined} />
               ))}
-            </Group>
-          </Section>
-        ))}
+            <Row onClick={() => choose(OTHER, "default")} leading={<BankTile />} title="Інший банк" trailing={card.bank === OTHER ? <Check /> : undefined} />
+          </Group>
+        </Section>
       </Sheet>
 
       {/* Власник */}

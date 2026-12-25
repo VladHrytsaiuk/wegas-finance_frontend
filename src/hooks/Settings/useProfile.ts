@@ -24,11 +24,13 @@ export const useProfileForm = () => {
   });
 
   const [draftProfile, setDraftProfile] = useState<{
-    name: string;
-    email: string;
+    name?: string;
+    email?: string;
+    avatar?: string;
   } | null>(null);
   const name = draftProfile?.name ?? user?.name ?? "";
   const email = draftProfile?.email ?? user?.email ?? "";
+  const avatar = draftProfile?.avatar ?? user?.avatar_url ?? "";
 
   const { mutate: updateProfile, isPending: isUpdatingProfile } = useMutation({
     mutationFn: updateProfileApi,
@@ -46,6 +48,8 @@ export const useProfileForm = () => {
           ...data,
         }),
       );
+      // Обличчя й імʼя є і в списку родини.
+      queryClient.invalidateQueries({ queryKey: ["users"] });
     },
     onError: () => {
       toast.error(t("settings:profilePage.alert_profile_error"));
@@ -55,22 +59,26 @@ export const useProfileForm = () => {
   const handleUpdateProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !email) return;
-    updateProfile({ name, email });
+    // Аватар надсилаємо, лише коли його обрали: старий міг лишитись від іншої ролі.
+    updateProfile({ name, email, ...(draftProfile?.avatar && { avatar_url: draftProfile.avatar }) });
   };
 
   return {
     state: {
       name,
       email,
+      avatar,
       isLoading,
       isUpdating: isUpdatingProfile,
       user,
     },
     actions: {
       setName: (nextName: string) =>
-        setDraftProfile((prev) => ({ name: nextName, email: prev?.email ?? email })),
+        setDraftProfile((prev) => ({ ...prev, name: nextName })),
       setEmail: (nextEmail: string) =>
-        setDraftProfile((prev) => ({ name: prev?.name ?? name, email: nextEmail })),
+        setDraftProfile((prev) => ({ ...prev, email: nextEmail })),
+      setAvatar: (nextAvatar: string) =>
+        setDraftProfile((prev) => ({ ...prev, avatar: nextAvatar })),
       handleUpdateProfile,
     },
     t,

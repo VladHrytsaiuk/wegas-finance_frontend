@@ -3,7 +3,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
   HiCheck,
-  HiOutlineEllipsisHorizontalCircle,
+  HiOutlineCheckCircle,
+  HiOutlineCog6Tooth,
   HiOutlineEyeSlash,
   HiOutlineLockClosed,
   HiOutlinePlusCircle,
@@ -19,8 +20,10 @@ import { useUsers } from "../../../hooks/Settings/useUsers";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
-import { ConfirmSheet, type ConfirmAction } from "../../../mobile/ui/ConfirmSheet";
+import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { ScreenState } from "../../../mobile/ui/Loader";
+import { MoreMenu, type MenuAction } from "../../../mobile/ui/MoreMenu";
+import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import { ListTile } from "./ListTile";
 import { ShoppingListSheet } from "./ShoppingListSheet";
@@ -207,10 +210,8 @@ export default function MobileShoppingList() {
   const actions = useShoppingActions();
   const [newItem, setNewItem] = useState("");
   const [editing, setEditing] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
   const [titleDraft, setTitleDraft] = useState<string | null>(null);
 
   const { data: lists = [], isLoading } = useQuery({
@@ -266,19 +267,30 @@ export default function MobileShoppingList() {
   const toggle = (item: ShoppingItem) =>
     actions.toggleItem.mutate({ id: item.id, is_bought: !item.is_bought });
 
-  const menu: ConfirmAction[] = [
-    { label: "Налаштування списку", onSelect: () => setSettingsOpen(true) },
-    {
-      label: editing ? "Готово" : "Змінити пункти",
-      onSelect: () => setEditing((v) => !v),
-    },
+  const menu: MenuAction[] = [
+    { label: "Налаштування списку", icon: <HiOutlineCog6Tooth size={20} aria-hidden="true" />, onSelect: () => setSettingsOpen(true) },
+    { label: editing ? "Готово" : "Змінити пункти", icon: editIcon, onSelect: () => setEditing((v) => !v) },
     ...(bought.length > 0
-      ? [{ label: "Очистити куплені", onSelect: () => setClearOpen(true) }]
+      ? [
+          {
+            label: "Очистити куплені",
+            icon: <HiOutlineCheckCircle size={20} aria-hidden="true" />,
+            confirm: `Видалити куплені пункти (${bought.length}) зі списку?`,
+            destructive: true,
+            onSelect: () => actions.clearBought.mutate(list.id),
+          },
+        ]
       : []),
     {
       label: "Видалити список",
+      icon: deleteIcon,
       destructive: true,
-      onSelect: () => setDeleteOpen(true),
+      confirm: `Видалити список «${list.title}» разом з усіма пунктами?`,
+      onSelect: () =>
+        actions.deleteList
+          .mutateAsync(list.id)
+          .then(() => navigate("/shopping", { replace: true }))
+          .catch(() => undefined),
     },
   ];
 
@@ -294,13 +306,7 @@ export default function MobileShoppingList() {
                 Готово
               </NavButton>
             )}
-            <NavButton
-              type="button"
-              aria-label="Дії зі списком"
-              onClick={() => setMenuOpen(true)}
-            >
-              <HiOutlineEllipsisHorizontalCircle size={26} />
-            </NavButton>
+            <MoreMenu label="Дії зі списком" actions={menu} />
           </Bar>
         }
       />
@@ -381,10 +387,10 @@ export default function MobileShoppingList() {
         )}
 
         {list.items.length === 0 && (
-          <Empty>У списку ще нічого немає. Додайте перший товар.</Empty>
+          <Empty pose="pokupky" title="Що купуємо?">У списку ще нічого немає. Додайте перший товар.</Empty>
         )}
         {list.items.length > 0 && active.length === 0 && (
-          <Empty>Усе куплено</Empty>
+          <Empty pose="uspikh" title="Усе куплено" />
         )}
 
         {bought.length > 0 && (
@@ -413,12 +419,6 @@ export default function MobileShoppingList() {
       </Body>
 
       <ConfirmSheet
-        open={menuOpen}
-        onOpenChange={setMenuOpen}
-        message={list.title}
-        actions={menu}
-      />
-      <ConfirmSheet
         open={clearOpen}
         onOpenChange={setClearOpen}
         message={`Видалити куплені пункти (${bought.length}) зі списку?`}
@@ -427,22 +427,6 @@ export default function MobileShoppingList() {
             label: "Очистити куплені",
             destructive: true,
             onSelect: () => actions.clearBought.mutate(list.id),
-          },
-        ]}
-      />
-      <ConfirmSheet
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        message={`Видалити список «${list.title}» разом з усіма пунктами?`}
-        actions={[
-          {
-            label: "Видалити список",
-            destructive: true,
-            onSelect: () =>
-              actions.deleteList
-                .mutateAsync(list.id)
-                .then(() => navigate("/shopping", { replace: true }))
-                .catch(() => undefined),
           },
         ]}
       />

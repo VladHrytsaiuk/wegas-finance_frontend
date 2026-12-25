@@ -10,6 +10,7 @@ import { desk } from "../../../desktop/pane";
 import { useBudgets, useCategories } from "../../../hooks/Budgets/useBudgets";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { daysText } from "../../../mobile/plural";
+import { ScreenState } from "../../../mobile/ui/Loader";
 import { Empty } from "../../../mobile/ui/Empty";
 import { Group, Section } from "../../../mobile/ui/Group";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
@@ -65,7 +66,7 @@ export default function MobileBudgets() {
   usePageTitle("Бюджети");
   const navigate = useNavigate();
   const { language } = useSettings();
-  const { budgets, isSuccess, isMine } = useBudgets();
+  const { budgets, isLoading, isSuccess, isMine } = useBudgets();
   const categories = useCategories();
   const [creating, setCreating] = useState(false);
 
@@ -87,7 +88,7 @@ export default function MobileBudgets() {
       />
       <Body>
         <LargeTitle title="Бюджети" subtitle={format(new Date(), "LLLL yyyy", { locale: uk })} />
-        <ScopeSwitch />
+        <ScopeSwitch withPeople={false} />
 
         {totals && (
           <Total>
@@ -113,8 +114,9 @@ export default function MobileBudgets() {
           </Section>
         )}
 
+{isLoading && <ScreenState loading>Завантаження…</ScreenState>}
         {isSuccess && budgets.length === 0 && (
-          <Empty action={{ label: "Поставити ліміт", onClick: () => setCreating(true) }}>
+          <Empty pose="spokiy" title="Лімітів ще немає" action={{ label: "Поставити ліміт", onClick: () => setCreating(true) }}>
             Поставте місячний ліміт на категорію, наприклад «Кафе», і тут буде видно, скільки ще можна витратити.
           </Empty>
         )}

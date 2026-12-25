@@ -2,38 +2,62 @@ import { createGlobalStyle } from "styled-components";
 
 // Токени мобільного інтерфейсу. Префікс --m- не перетинається зі старими --color-*.
 //
-// Правило: одне спокійне тло екрана (--m-bg) і один відтінок поверх нього
-// (--m-surface) — для полів, перемикачів і головної суми. Списки лежать просто
-// на тлі, без карток. Акцент — лише дії, вибране та доходи.
+// Кольори бренду WEGAS Finance (public/OurBranding/tokens.css).
+//
+// Правило: спокійне тло й білі картки на ньому. На ПК картка — це панель
+// (--m-bg), а --m-surface відтіняє поля всередині неї. На телефоні навпаки:
+// --m-bg сам є тлом, а картки, поля й списки (--m-card, --m-surface) білі.
+// Акцент — лише дії, вибране та доходи.
 export const MobileTokens = createGlobalStyle`
   :root {
-    --m-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, system-ui, sans-serif;
+    --m-font: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
 
     --m-bg: #ffffff;
+    /* Картка чи меню поверх тла. */
+    --m-card: #ffffff;
     /* Тло застосунку на ПК, на якому лежать панелі. */
-    --m-canvas: #f1f4f2;
+    --m-canvas: #eef2f0;
     --m-surface: #f3f5f4;
     --m-surface-2: #e9edeb;
-    --m-label: #17201c;
-    --m-label-2: #5a6660;
-    --m-label-3: #87928c;
-    --m-placeholder: #69746e;
+    --m-label: #22223b;
+    --m-label-2: #5c6372;
+    --m-label-3: #858b99;
+    --m-placeholder: #666d7b;
     --m-switch-off: #c3ccc7;
     --m-separator: #e3e8e5;
     --m-fill: #edf0ee;
+    /* Пошук і чіпи: лежать просто на тлі екрана. */
+    --m-field: #edf0ee;
     --m-segment-active: #ffffff;
     --m-overlay: rgba(12, 20, 16, 0.4);
 
-    --m-accent: #047857;
-    --m-accent-soft: #e4f2ec;
+    --m-accent: #006d4f;
+    --m-accent-soft: #def0e9;
     --m-on-accent: #ffffff;
+    /* Фірмове зелене тло: заставка, вхід, картка Гасика. Однакове в обох темах. */
+    --m-brand: #006d4f;
+    --m-on-brand: #ffffff;
+    --m-on-brand-2: #d5ebe3;
+    --m-brand-button: #0ac98c;
+    --m-on-brand-button: #04170e;
     --m-danger: #c4281c;
     --m-warn: #a14708;
 
     /* Графіки: витрати теплі, доходи зелені, порівняння сіре. */
-    --m-chart-expense: #e2763a;
-    --m-chart-income: #1c9a6c;
+    --m-chart-expense: #ea6416;
+    --m-chart-income: #00a070;
     --m-chart-before: #98a49d;
+
+    /* Види активів: сталий колір за видом, а не за місцем у списку. Порядок
+       перевірено на розрізнення при порушеннях сприйняття кольору. */
+    --m-asset-1: #257de0;
+    --m-asset-2: #f47230;
+    --m-asset-3: #00b894;
+    --m-asset-4: #f2a600;
+    --m-asset-5: #ee7fac;
+    --m-asset-6: #008a17;
+    --m-asset-7: #6a4ce2;
+    --m-asset-8: #ec4647;
 
     --m-tabbar-bg: #ffffff;
     --m-tabbar-border: #e3e8e5;
@@ -46,11 +70,13 @@ export const MobileTokens = createGlobalStyle`
     --m-radius-tile: 10px;
 
     /* Скільки чорнила додати до кольору категорії, щоб бліді іконки читались. */
-    --m-tile-ink: #17201c;
+    --m-tile-ink: #22223b;
     --m-tile-mix: 62%;
+    --m-sticker-bg: 100%;
+    --m-sticker-fg: 0%;
 
-    --m-tint-green-bg: #e4f2ec;
-    --m-tint-green-fg: #047857;
+    --m-tint-green-bg: #def0e9;
+    --m-tint-green-fg: #006d4f;
     --m-tint-orange-bg: #fbeee3;
     --m-tint-orange-fg: #a14708;
     --m-tint-blue-bg: #e8eefb;
@@ -58,12 +84,13 @@ export const MobileTokens = createGlobalStyle`
     --m-tint-yellow-bg: #fbf3d8;
     --m-tint-yellow-fg: #855108;
     --m-tint-gray-bg: #edf0ee;
-    --m-tint-gray-fg: #3b4741;
+    --m-tint-gray-fg: #3d3f55;
   }
 
   [data-theme="dark"] {
-    --m-bg: #0f1311;
-    --m-canvas: #070a09;
+    --m-bg: #0f1513;
+    --m-card: #0f1513;
+    --m-canvas: #0b0d0d;
     --m-surface: #1a201d;
     --m-surface-2: #252c28;
     --m-label: #f1f5f3;
@@ -73,27 +100,39 @@ export const MobileTokens = createGlobalStyle`
     --m-switch-off: #46514b;
     --m-separator: #29312d;
     --m-fill: #222925;
+    --m-field: #222925;
     --m-segment-active: #3b4640;
     --m-overlay: rgba(0, 0, 0, 0.6);
 
-    --m-accent: #46cf93;
+    --m-accent: #0ac98c;
     --m-accent-soft: #173327;
     --m-on-accent: #04170e;
     --m-danger: #ff8278;
     --m-warn: #f5ad5c;
 
-    --m-chart-expense: #f0915a;
-    --m-chart-income: #46cf93;
+    --m-chart-expense: #ff8246;
+    --m-chart-income: #0ac98c;
     --m-chart-before: #748079;
 
-    --m-tabbar-bg: #0f1311;
+    --m-asset-1: #338ced;
+    --m-asset-2: #e76624;
+    --m-asset-3: #00a888;
+    --m-asset-4: #d28e05;
+    --m-asset-5: #e24d8b;
+    --m-asset-6: #0aac23;
+    --m-asset-7: #9887ef;
+    --m-asset-8: #eb6263;
+
+    --m-tabbar-bg: #0f1513;
     --m-tabbar-border: #29312d;
 
     --m-tile-ink: #ffffff;
     --m-tile-mix: 72%;
+    --m-sticker-bg: 20%;
+    --m-sticker-fg: 100%;
 
     --m-tint-green-bg: #173327;
-    --m-tint-green-fg: #46cf93;
+    --m-tint-green-fg: #0ac98c;
     --m-tint-orange-bg: #38260f;
     --m-tint-orange-fg: #f5ad5c;
     --m-tint-blue-bg: #18263f;
@@ -102,6 +141,30 @@ export const MobileTokens = createGlobalStyle`
     --m-tint-yellow-fg: #ecc94b;
     --m-tint-gray-bg: #222925;
     --m-tint-gray-fg: #d5ddd9;
+  }
+
+  @media (max-width: 767px) {
+    :root {
+      --m-bg: #eef2f0;
+      --m-surface: #ffffff;
+      --m-surface-2: #e2e8e5;
+      --m-fill: #e0e6e3;
+      --m-field: #ffffff;
+      --m-separator: #e6ebe8;
+      --m-tint-gray-bg: #edf1ef;
+    }
+
+    [data-theme="dark"] {
+      --m-bg: #0b0d0d;
+      --m-card: #161c1a;
+      --m-surface: #161c1a;
+      --m-surface-2: #29312e;
+      --m-fill: #212927;
+      --m-field: #161c1a;
+      --m-separator: #262e2b;
+      --m-tint-gray-bg: #252d2a;
+      --m-tabbar-bg: #111615;
+    }
   }
 
   /* Прокручується лише контейнер застосунку, не документ. Глобальний

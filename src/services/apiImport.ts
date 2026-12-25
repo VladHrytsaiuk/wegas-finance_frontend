@@ -56,3 +56,19 @@ export const uploadBankStatementApi = async (
   );
   return response.data;
 };
+
+/** Що за виписка: банк, картки з файлу й рахунок, якщо він однозначний. */
+export interface DetectedStatement {
+  bank_type: string;
+  cards: string[];
+  /** Порожньо — треба спитати. */
+  account_id: string;
+  suggested: string[];
+}
+
+export const detectStatementApi = async (file: File): Promise<DetectedStatement> => {
+  const data = new FormData();
+  data.append("file", file);
+  const response = await api.post<DetectedStatement>("/import/detect", data, { headers: { "Content-Type": undefined } });
+  return response.data;
+};

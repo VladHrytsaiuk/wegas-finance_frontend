@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, subDays } from "date-fns";
 import toast from "react-hot-toast";
 import axios from "axios";
 import styled from "styled-components";
 
-import { useIsMobile } from "../../../hooks/useIsMobile";import { useNavigate } from "react-router-dom";
-import { HiOutlineCamera, HiOutlineReceiptPercent } from "react-icons/hi2";
+import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useNavigate } from "react-router-dom";
+import { HiOutlineBookmark, HiOutlineCamera, HiOutlineDocumentArrowUp } from "react-icons/hi2";
 
 import { useSettings } from "../../../context/SettingsContext";
 import { getAccountsApi } from "../../../services/apiAccounts";
@@ -35,6 +36,7 @@ import {
   PrimaryButton,
   SheetTextButton,
 } from "../../../mobile/ui/Sheet";
+import { Switch } from "../../../mobile/ui/Field";
 import { Group, Row, Meta } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { categoryLabel } from "../../../mobile/categoryLabel";
@@ -43,7 +45,11 @@ import { CounterpartyPicker, type NewCounterparty } from "./CounterpartyPicker";
 import { AccountSheet } from "../Accounts/AccountSheet";
 import { ItemsSheet } from "./ItemsSheet";
 import { TagPicker } from "./TagPicker";
+import { TEMPLATE_KEYS, useTemplates } from "../../../hooks/useTemplates";
+import { usedTemplateApi, type OperationTemplate } from "../../../services/apiTemplates";
+import { initialFromTemplate } from "../Templates/templates";
 import { AssetPicker, type NewAssetDraft } from "./AssetPicker";
+import { TemplatePicker } from "./TemplatePicker";
 import { PhotosSheet } from "./PhotosSheet";
 import {
   emptyInitial,
@@ -73,6 +79,7 @@ type Picker =
   | "items"
   | "tags"
   | "asset"
+  | "template"
   | "photos";
 
 const LAST_ACCOUNT_KEY = "m-last-account";
@@ -84,10 +91,17 @@ const DEBT_TYPES: { value: DebtType; label: string }[] = [
   { value: "debt_repay", label: "Я повернув" },
 ];
 
-const QuickActions = styled.div`
+const QuickActions = styled.div<{ $count: number }>`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: ${(p) => (p.$count === 3 ? "auto 1fr 1fr" : "auto minmax(0, 1fr)")};
+  gap: 8px;
+
+  /* Три кнопки на найвужчих телефонах: слова важливіші за піктограми. */
+  @media (max-width: 359px) {
+    svg {
+      display: ${(p) => (p.$count === 3 ? "none" : "block")};
+    }
+  }
 `;
 
 const QuickAction = styled.button.attrs({ tabIndex: 0 })`
@@ -96,12 +110,14 @@ const QuickAction = styled.button.attrs({ tabIndex: 0 })`
   justify-content: center;
   gap: 8px;
   height: 44px;
+  padding: 0 10px;
   border: none;
   border-radius: 12px;
   background: var(--m-surface);
   color: var(--m-accent);
   font: inherit;
   font-size: 15px;
+  white-space: nowrap;
   font-weight: 600;
   cursor: pointer;
 
@@ -245,7 +261,7 @@ const onlyAmount = (value: string) => value.replace(/[^\d.,\s]/g, "");
 interface AddSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onOpenReceiptImport: () => void;
+  onUpload: () => void;
   /** Наявна операція — панель працює як редагування. */
   transaction?: TransactionFull;
   /** Нова операція з готовими даними (напр. з чека). */
@@ -259,10 +275,12 @@ interface AddSheetProps {
   receiptPhoto?: string;
 }
 
+const SAVE_KEY = ["save-transaction"];
+
 export function AddSheet({
   open,
   onOpenChange,
-  onOpenReceiptImport,
+  onUpload,
   transaction,
   prefill,
   onCreated,
@@ -302,9 +320,11 @@ export function AddSheet({
   const [assetId, setAssetId] = useState(init.assetId);
   const [newAsset, setNewAsset] = useState<NewAssetDraft | null>(null);
   const [mileage, setMileage] = useState(init.mileage);
+  const [isService, setIsService] = useState(init.isService);
   // Фото, прикріплені до операції (вже стиснені).
   const [photos, setPhotos] = useState<File[]>([]);
   const [note, setNote] = useState(init.note);
+  const [templateId, setTemplateId] = useState(init.templateId);
   const [picker, setPicker] = useState<Picker>(null);
   // «Більше»: дата й час, теги, актив, фото — як «Додатково» у старій мобільній формі.
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -313,35 +333,42 @@ export function AddSheet({
   // Новий ключ скидає внутрішній стан редактора товарів після збереження.
   const [formKey, setFormKey] = useState(0);
 
+  // Поки операція зберігається, довідники форми не оновлюємо: інакше після
+  // збереження вони вантажились би ще раз для вже закритої форми.
+  const saving = useIsMutating({ mutationKey: SAVE_KEY }) > 0;
+  const loading = open && !saving;
   const { data: allAccounts = [], isSuccess: accountsLoaded } = useQuery({
     queryKey: ["accounts"],
     queryFn: getAccountsApi,
-    enabled: open,
+    enabled: loading,
   });
   const { data: allCategories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategoriesApi,
-    enabled: open,
+    enabled: loading,
   });
   const { data: users = [] } = useQuery({
     queryKey: ["users"],
     queryFn: getUsersApi,
-    enabled: open,
+    enabled: loading,
   });
+  const { templates: allTemplates } = useTemplates(loading && !isEdit && !prefill);
+  // Операції картки, яку читає банк, вручну не додають.
+  const templates = allTemplates.filter((t) => !allAccounts.find((a) => a.id === t.account_id)?.is_synced);
   const { data: tags = [] } = useQuery({
     queryKey: ["tags"],
     queryFn: getTagsApi,
-    enabled: open,
+    enabled: loading,
   });
   const { data: assets = [] } = useQuery({
     queryKey: ["assets"],
     queryFn: getAssets,
-    enabled: open && (kind === "expense" || kind === "income"),
+    enabled: loading && (kind === "expense" || kind === "income"),
   });
   const { data: counterparties = [] } = useQuery({
     queryKey: ["counterparties"],
     queryFn: getCounterpartiesApi,
-    enabled: open && kind !== "transfer",
+    enabled: loading && kind !== "transfer",
   });
 
   // Як у старій формі: синхронізовані рахунки теж можна обрати (витрата з фото
@@ -378,7 +405,7 @@ export function AddSheet({
         (Array.isArray(res) ? res : res.data || []) as Transaction[]
       ).filter((tx) => tx.type === chipsType);
     },
-    enabled: open && (kind === "expense" || kind === "income"),
+    enabled: loading && (kind === "expense" || kind === "income"),
     staleTime: 5 * 60 * 1000,
   });
   const { frequent, usual } = useMemo(() => {
@@ -519,6 +546,8 @@ export function AddSheet({
     setAssetId("");
     setNewAsset(null);
     setMileage("");
+    setIsService(false);
+    setTemplateId(undefined);
     setPhotos([]);
     setItems([]);
     setDiscount(0);
@@ -528,6 +557,23 @@ export function AddSheet({
   const close = () => {
     onOpenChange(false);
     reset();
+  };
+
+  const fillFrom = (t: OperationTemplate) => {
+    const next = initialFromTemplate(t);
+    setKind(next.kind);
+    setDebtType(next.debtType);
+    setAmount(next.amount);
+    setTargetAmount("");
+    setCategoryId(next.categoryId);
+    setAccountId(next.accountId);
+    setTargetAccountId(next.targetAccountId);
+    setCounterpartyId(next.counterpartyId);
+    setMerchantId(next.merchantId);
+    setNote(next.note);
+    setTagIds(next.tagIds);
+    setAssetId(next.assetId);
+    setTemplateId(t.id);
   };
 
   // «Скасувати» стирає чернетку; свайп униз лише ховає панель — введений чек
@@ -552,6 +598,7 @@ export function AddSheet({
   };
 
   const mutation = useMutation({
+    mutationKey: SAVE_KEY,
     mutationFn: async ({
       data,
       toInbox,
@@ -577,9 +624,17 @@ export function AddSheet({
         "goals",
         "goal",
         "counterparties",
+        "counterparty",
         "assets",
+        "asset",
+        "reminders",
         "inbox",
       ]);
+      if (templateId && !isEdit) {
+        // Не вийшло — нагадування просто лишиться, операцію вже записано.
+        await usedTemplateApi(templateId).catch(() => undefined);
+        invalidate(TEMPLATE_KEYS);
+      }
       if (toInbox) {
         toast.success("Чек додано в «Чеки»: чекаємо банківську операцію");
         try {
@@ -672,6 +727,7 @@ export function AddSheet({
     ? assets.find((a) => a.id === assetId)
     : undefined;
   const isCar = selectedAsset?.type === "car";
+  const asService = isCar && kind === "expense" && isService;
   const sendNewAsset = kind === "expense" && newAsset ? newAsset : null;
   // Як у старій формі: витрата з фото на синхронізованому рахунку — у «Чеки».
   const toInbox =
@@ -712,6 +768,7 @@ export function AddSheet({
           tag_ids: tagIds,
           asset_id: withAsset && assetId ? assetId : null,
           mileage: isCar && mileage ? Number(mileage) : undefined,
+          is_service: asService,
           // Стара форма тут скидала прапорець, і прощений борг знову рухав баланс.
           is_forgiveness: transaction.is_forgiveness,
         },
@@ -744,6 +801,7 @@ export function AddSheet({
       tag_ids: tagIds.length ? tagIds : undefined,
       asset_id: withAsset && assetId ? assetId : undefined,
       mileage: isCar && mileage ? Number(mileage) : undefined,
+      is_service: asService || undefined,
     };
 
     if (toInbox) {
@@ -911,7 +969,7 @@ export function AddSheet({
           }}
         />
         {!isEdit && !prefill && (
-          <QuickActions>
+          <QuickActions $count={templates.length > 0 ? 3 : 2}>
             <QuickAction
               type="button"
               disabled={photoUpload.isPending}
@@ -924,12 +982,18 @@ export function AddSheet({
               type="button"
               onClick={() => {
                 close();
-                onOpenReceiptImport();
+                onUpload();
               }}
             >
-              <HiOutlineReceiptPercent size={20} aria-hidden="true" />
-              Е-чек
+              <HiOutlineDocumentArrowUp size={20} aria-hidden="true" />
+              {templates.length > 0 ? "Файл" : "Завантажити файл"}
             </QuickAction>
+            {templates.length > 0 && (
+              <QuickAction type="button" onClick={() => setPicker("template")}>
+                <HiOutlineBookmark size={20} aria-hidden="true" />
+                Шаблон
+              </QuickAction>
+            )}
           </QuickActions>
         )}
 
@@ -1245,6 +1309,12 @@ export function AddSheet({
               }
             />
           )}
+          {isCar && kind === "expense" && (
+            <Row
+              title="Це планове ТО"
+              trailing={<Switch label="Це планове ТО" checked={isService} onChange={setIsService} />}
+            />
+          )}
           {!isEdit && photos.length > 0 && (
             <Row
               onClick={() => setPicker("photos")}
@@ -1254,11 +1324,13 @@ export function AddSheet({
             />
           )}
         </Group>
-        {isCar && mileage && (
+        {isCar && (mileage || asService) && (
           <Hint>
-            {Number(mileage) > (selectedAsset?.mileage ?? 0)
-              ? "Новий пробіг оновить загальний пробіг і дату останнього ТО в картці авто."
-              : `Історичний запис: менше поточного пробігу (${selectedAsset?.mileage ?? 0} км).`}
+            {asService
+              ? `Від цієї дати${mileage ? " й пробігу" : ""} рахуватиметься наступне ТО.${mileage ? "" : " Вкажіть пробіг, щоб рахувати й за кілометрами."}`
+              : Number(mileage) > (selectedAsset?.mileage ?? 0)
+                ? "Новий пробіг зʼявиться в картці авто."
+                : `Старий запис: менше поточного пробігу (${(selectedAsset?.mileage ?? 0).toLocaleString("uk-UA")}\u00a0км).`}
           </Hint>
         )}
         <TagPicker
@@ -1278,6 +1350,7 @@ export function AddSheet({
             setAssetId(id);
             setNewAsset(created);
             setMileage("");
+            setIsService(false);
           }}
         />
         <PhotosSheet
@@ -1301,6 +1374,15 @@ export function AddSheet({
           onCreated={(created) => setAccountId(created.id)}
         />
       )}
+      <TemplatePicker
+        open={picker === "template"}
+        onOpenChange={(next) => !next && setPicker(null)}
+        templates={templates}
+        categories={allCategories as Category[]}
+        accounts={allAccounts}
+        language={language}
+        onSelect={fillFrom}
+      />
       <CategoryPicker
         open={picker === "category"}
         onOpenChange={(next) => !next && setPicker(null)}

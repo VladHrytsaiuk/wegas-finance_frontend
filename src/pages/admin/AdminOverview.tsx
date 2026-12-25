@@ -7,6 +7,7 @@ import {
   HiOutlineClipboardDocumentCheck,
   HiOutlineFolder,
   HiOutlineReceiptPercent,
+  HiOutlineArrowsRightLeft,
   HiOutlineUsers,
 } from "react-icons/hi2";
 
@@ -45,7 +46,6 @@ const Figures = styled.dl`
     line-height: 1.15;
     font-weight: 650;
     letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
   }
 
   small {
@@ -64,6 +64,8 @@ const SECTIONS = [
   { to: "/admin/users", label: "Користувачі", icon: <HiOutlineUsers size={18} /> },
   { to: "/admin/categories", label: "Категорії", icon: <HiOutlineFolder size={18} /> },
   { to: "/admin/counterparties", label: "Контрагенти", icon: <HiOutlineBuildingStorefront size={18} /> },
+  { to: "/admin/banks", label: "Банки", icon: <HiOutlineBuildingLibrary size={18} /> },
+  { to: "/admin/places", label: "Біржі й брокери", icon: <HiOutlineArrowsRightLeft size={18} /> },
   { to: "/admin/audit", label: "Журнал", icon: <HiOutlineClipboardDocumentCheck size={18} /> },
 ];
 

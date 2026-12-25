@@ -1,18 +1,22 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { Suspense, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { HiOutlineKey } from "react-icons/hi2";
+import { HiOutlineDevicePhoneMobile, HiOutlineKey } from "react-icons/hi2";
 
 import { usePageTitle } from "../../../hooks/usePageTitle";
+import { getTwoFactorApi } from "../../../services/apiAuth";
 import { changePasswordApi } from "../../../services/apiUsers";
+import { lazyPage } from "../../../utils/lazyPage";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
-import { Group, Row, Section } from "../../../mobile/ui/Group";
+import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import { MIN_PASSWORD, errorText } from "./family";
 import { SettingsScreen } from "./SettingsScreen";
 
-// Безпека: зміна пароля. ПІН і біометрія вимкнені (як і в старій сторінці).
+// Безпека: пароль і вхід із кодом. ПІН і біометрія вимкнені (як і в старій сторінці).
+
+const TwoFactorSheet = lazyPage(() => import("./TwoFactorSheet"));
 
 function PasswordSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [oldPassword, setOldPassword] = useState("");
@@ -96,6 +100,8 @@ function PasswordSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 export default function MobileSecurity() {
   usePageTitle("Безпека");
   const [open, setOpen] = useState(false);
+  const [code, setCode] = useState(false);
+  const { data: twoFactor } = useQuery({ queryKey: ["two-factor"], queryFn: getTwoFactorApi });
 
   return (
     <SettingsScreen title="Безпека">
@@ -106,8 +112,23 @@ export default function MobileSecurity() {
           title="Змінити пароль"
           chevron
         />
+        <Row
+          onClick={() => setCode(true)}
+          disabled={!twoFactor}
+          leading={<Tile icon={<HiOutlineDevicePhoneMobile size={18} />} tint="gray" size={30} />}
+          title="Вхід із кодом"
+          subtitle={
+            twoFactor?.enabled
+              ? `Крім пароля — код із телефона. Резервних кодів: ${twoFactor.recovery_left}`
+              : "Крім пароля питатимемо код із телефона"
+          }
+          wrapSubtitle
+          trailing={twoFactor && <Meta>{twoFactor.enabled ? "увімкнено" : "вимкнено"}</Meta>}
+          chevron
+        />
       </Group>
       <PasswordSheet open={open} onOpenChange={setOpen} />
+      <Suspense fallback={null}>{code && twoFactor && <TwoFactorSheet enabled={twoFactor.enabled} onClose={() => setCode(false)} />}</Suspense>
     </SettingsScreen>
   );
 }

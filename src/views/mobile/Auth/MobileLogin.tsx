@@ -1,3 +1,4 @@
+import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useLogin } from "../../../hooks/Auth/useLogin";
@@ -25,9 +26,55 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
   const isMobile = useIsMobile();
   usePageTitle(t("auth:auth.login_title", "Вхід"));
 
-  const { email, password, isPending } = state;
+  const { email, password, isPending, needsCode, code } = state;
   const hasPin = localStorage.getItem("has_pin") === "true";
-  const ready = email.trim().length > 0 && password.length > 0;
+  // Кнопка завжди жива: порожнє поле не блокує її мовчки, а саме просить уваги.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    const empty = !email.trim() ? "email" : !password ? "password" : null;
+    if (empty) {
+      e.preventDefault();
+      document.getElementById(empty)?.focus();
+      return;
+    }
+    actions.handleSubmit(e);
+  };
+
+  if (needsCode) {
+    return (
+      <AuthShell
+        pose="zakhyst"
+        title={t("auth:auth.otp_title", "Код із застосунку")}
+        subtitle={t("auth:auth.otp_subtitle", "Відкрийте застосунок із кодами й введіть 6 цифр для WEGAS")}
+      >
+        <FormColumn onSubmit={actions.handleSubmit} noValidate>
+          <FieldGroup>
+            <FieldRow
+              key="otp"
+              autoFocus
+              id="otp"
+              name="otp"
+              label={t("auth:auth.otp_label", "Код або резервний код")}
+              type="text"
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="go"
+              disabled={isPending}
+              value={code}
+              onChange={actions.setCode}
+            />
+          </FieldGroup>
+          <SubmitButton pending={isPending} disabled={code.trim().length < 6}>
+            {t("auth:auth.login_button")}
+          </SubmitButton>
+          <AuthLinkButton type="button" onClick={actions.cancelCode} disabled={isPending}>
+            {t("auth:auth.otp_back", "Назад до пароля")}
+          </AuthLinkButton>
+        </FormColumn>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell
@@ -40,7 +87,7 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
         </span>
       }
     >
-      <FormColumn onSubmit={actions.handleSubmit} noValidate>
+      <FormColumn onSubmit={submit} noValidate>
         <FieldGroup>
           <FieldRow
             autoFocus={!isMobile}
@@ -70,7 +117,7 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
           />
         </FieldGroup>
 
-        <SubmitButton pending={isPending} disabled={!ready}>
+        <SubmitButton pending={isPending}>
           {t("auth:auth.login_button")}
         </SubmitButton>
 

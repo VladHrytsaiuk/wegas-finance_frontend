@@ -1,9 +1,13 @@
+import { isAxiosError } from "axios";
+
 import api from "./Axios";
 
 export interface InboxReceiptItem {
   id: string;
   name: string;
   quantity: number;
+  weight?: number;
+  unit?: string;
   price_per_unit: number;
   total_amount: number;
   /** Категорія товару: підтверджена для магазину або підібрана за історією. */
@@ -92,6 +96,8 @@ export interface InboxEntry {
   matched_transaction?: InboxTransactionPreview | null;
   receipt_source: InboxReceiptSource;
   created_at?: number;
+  /** Такий чек уже був: сервер повернув наявний. */
+  duplicate?: boolean;
 }
 
 export interface InboxListResponse {
@@ -205,6 +211,33 @@ export const ingestReceiptXmlApi = async (file: File): Promise<InboxEntry> => {
 export const ingestReceiptUrlApi = async (url: string): Promise<InboxEntry> => {
   const response = await api.post<InboxEntry>("/receipt-ingestion/url", { url });
   return response.data;
+};
+
+export interface InboxPair {
+  inbox_id: string;
+  transaction_id: string;
+}
+
+/** Чек, для якого операція знайшлась однозначно. */
+export interface InboxMatch extends InboxPair {
+  account_name: string;
+  transaction: InboxTransactionCandidate;
+}
+
+export const getInboxMatchesApi = async (): Promise<InboxMatch[]> => {
+  try {
+    const { data } = await api.get<InboxMatch[]>("/inbox/matches");
+    return data;
+  } catch (error) {
+    // Старий сервер шукає чек із номером «matches».
+    if (isAxiosError(error) && error.response?.status === 404) return [];
+    throw error;
+  }
+};
+
+export const linkInboxMatchesApi = async (pairs: InboxPair[]): Promise<number> => {
+  const { data } = await api.post<{ linked: number }>("/inbox/matches", { pairs });
+  return data.linked;
 };
 
 export const getInboxPendingCountApi = async (): Promise<number> => {

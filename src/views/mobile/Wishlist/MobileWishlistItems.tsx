@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { HiOutlineEllipsisHorizontalCircle, HiOutlineGift, HiPlus } from "react-icons/hi2";
+import { HiOutlineGift, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { getWishlistGroupsApi, getWishlistItemsApi } from "../../../services/apiWishlist";
@@ -11,9 +11,11 @@ import { useUserRole } from "../../../hooks/useUserRole";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { Chip, ChipRow } from "../../../mobile/ui/Chips";
-import { ConfirmSheet, type ConfirmAction } from "../../../mobile/ui/ConfirmSheet";
+import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
+import { MoreMenu, type MenuAction } from "../../../mobile/ui/MoreMenu";
+import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
 import { SearchField } from "../../../mobile/ui/SearchField";
@@ -35,8 +37,8 @@ import {
   type ItemFilters,
   type ItemSort,
 } from "./wishlist";
-import { Page, Body, SortButton } from "../../../mobile/ui/Page";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Page, Body, SortPick } from "../../../mobile/ui/Page";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 
 // Бажання однієї групи: пошук, фільтри, сортування; своє — купити/змінити/видалити,
 // чуже — зарезервувати як подарунок. Власник групи змінює або видаляє її тут.
@@ -66,10 +68,8 @@ export default function MobileWishlistItems() {
   const [sort, setSort] = useState<ItemSort>("priority-desc");
   const [sortOpen, setSortOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editingGroup, setEditingGroup] = useState(false);
-  const [deletingGroup, setDeletingGroup] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
 
   const { data: groups = [], isLoading: loadingGroups } = useQuery({
@@ -108,9 +108,20 @@ export default function MobileWishlistItems() {
   }
 
   const isOwner = !!group && group.user_id === me;
-  const menu: ConfirmAction[] = [
-    { label: "Змінити групу", onSelect: () => setEditingGroup(true) },
-    { label: "Видалити групу", destructive: true, onSelect: () => setDeletingGroup(true) },
+  const menu: MenuAction[] = [
+    { label: "Змінити групу", icon: editIcon, onSelect: () => setEditingGroup(true) },
+    {
+      label: "Видалити групу",
+      icon: deleteIcon,
+      destructive: true,
+      confirm: `Видалити групу «${title}»? Бажання з неї залишаться без групи.`,
+      onSelect: () =>
+        group &&
+        deleteGroup
+          .mutateAsync(group.id)
+          .then(() => navigate("/wishlist", { replace: true }))
+          .catch(() => undefined),
+    },
   ];
   const filterCount = countFilters(filters);
   const loading = loadingGroups || loadingItems;
@@ -123,9 +134,7 @@ export default function MobileWishlistItems() {
         trailing={
           <Bar>
             {isOwner && (
-              <NavButton type="button" aria-label="Дії з групою" onClick={() => setMenuOpen(true)}>
-                <HiOutlineEllipsisHorizontalCircle size={26} />
-              </NavButton>
+              <MoreMenu label="Дії з групою" actions={menu} />
             )}
             <NavButton type="button" aria-label="Нове бажання" onClick={() => setCreating(true)}>
               <HiPlus size={24} />
@@ -153,9 +162,7 @@ export default function MobileWishlistItems() {
           <Section
             caption={`Бажання · ${visible.length}`}
             action={
-              <SortButton onClick={() => setSortOpen(true)}>
-                {ITEM_SORTS.find((s) => s.value === sort)?.label}
-              </SortButton>
+              <SortPick onClick={() => setSortOpen(true)} label={ITEM_SORTS.find((s) => s.value === sort)?.label} />
             }
           >
             <Group>
@@ -206,10 +213,10 @@ export default function MobileWishlistItems() {
         )}
 
         {!loading && groupItems.length === 0 && (
-          <Empty>У групі ще немає бажань. Натисніть «+», щоб додати перше.</Empty>
+          <Empty pose="sviata" title="Бажань ще немає">Натисніть «+», щоб додати перше.</Empty>
         )}
         {!loading && groupItems.length > 0 && visible.length === 0 && (
-          <Empty>Нічого не знайдено</Empty>
+          <NothingFound />
         )}
       </Body>
 
@@ -221,24 +228,6 @@ export default function MobileWishlistItems() {
           label: s.value === sort ? `✓ ${s.label}` : s.label,
           onSelect: () => setSort(s.value),
         }))}
-      />
-      <ConfirmSheet open={menuOpen} onOpenChange={setMenuOpen} message={title} actions={menu} />
-      <ConfirmSheet
-        open={deletingGroup}
-        onOpenChange={setDeletingGroup}
-        message={`Видалити групу «${title}»? Бажання з неї залишаться без групи.`}
-        actions={[
-          {
-            label: "Видалити групу",
-            destructive: true,
-            onSelect: () =>
-              group &&
-              deleteGroup
-                .mutateAsync(group.id)
-                .then(() => navigate("/wishlist", { replace: true }))
-                .catch(() => undefined),
-          },
-        ]}
       />
       <WishFilterSheet
         open={filtersOpen}

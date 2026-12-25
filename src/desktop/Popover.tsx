@@ -18,7 +18,7 @@ const Box = styled.div<{ $align: "left" | "right"; $width: number }>`
   box-sizing: border-box;
   border-radius: 14px;
   border: 1px solid var(--m-separator);
-  background: var(--m-bg);
+  background: var(--m-card);
   color: var(--m-label);
   box-shadow: 0 16px 40px rgba(12, 20, 16, 0.16);
 `;

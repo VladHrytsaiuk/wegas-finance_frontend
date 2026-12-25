@@ -95,7 +95,7 @@ export function Tile({
 
   // Колір категорії: світлий фон і та сама барва, доведена до читабельності —
   // інакше пастельні категорії («Спорт», «Напої») були майже невидимі.
-  const bg = isHex(color) ? `color-mix(in srgb, ${color} 14%, var(--m-bg))` : `var(--m-tint-${tint}-bg)`;
+  const bg = isHex(color) ? `color-mix(in srgb, ${color} 14%, var(--m-card))` : `var(--m-tint-${tint}-bg)`;
   const fg = isHex(color) ? `color-mix(in oklab, ${color} var(--m-tile-mix), var(--m-tile-ink))` : `var(--m-tint-${tint}-fg)`;
 
   return (

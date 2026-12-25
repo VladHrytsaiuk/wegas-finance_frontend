@@ -124,7 +124,7 @@
   },
   "filters": {
     "type_label": "Тип сервісу",
-    "sort_by_asset": "По нерухомості",
+    "sort_by_asset": "За нерухомістю",
     "sort_by_type": "По типу послуг",
     "sort_alphabetical": "А-Я (Списком)",
     "group_all": "Всі",

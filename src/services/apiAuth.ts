@@ -3,6 +3,8 @@ import api from "./Axios";
 export interface LoginPayload {
   email: string;
   password?: string;
+  /** Код другого кроку, якщо людина його ввімкнула. */
+  otp?: string;
 }
 
 export interface RegisterPayload {
@@ -28,8 +30,9 @@ export interface AuthResponse {
 export const loginApi = async ({
   email,
   password,
+  otp,
 }: LoginPayload): Promise<AuthResponse> => {
-  const response = await api.post<AuthResponse>(`/login`, { email, password });
+  const response = await api.post<AuthResponse>(`/login`, { email, password, ...(otp && { otp }) });
   return response.data;
 };
 
@@ -48,4 +51,15 @@ export const registerApi = async ({
     role_id: "", // Можна прибрати, якщо бекенд сам ставить дефолтну роль
   });
   return response.data;
+};
+
+// Вхід із кодом: другий крок після пароля.
+
+export const getTwoFactorApi = async () =>
+  (await api.get<{ enabled: boolean; recovery_left: number }>("/users/two-factor")).data;
+export const beginTwoFactorApi = async () => (await api.post<{ secret: string; url: string }>("/users/two-factor")).data;
+export const enableTwoFactorApi = async (code: string) =>
+  (await api.post<{ recovery_codes: string[] }>("/users/two-factor/enable", { code })).data.recovery_codes;
+export const disableTwoFactorApi = async (code: string) => {
+  await api.post("/users/two-factor/disable", { code });
 };

@@ -6,8 +6,9 @@ import React, {
   useState,
 } from "react";
 import { AxiosError } from "axios";
-import { useTranslation } from "react-i18next";
+import i18n from "i18next";
 import { settingsService, type AppSettings } from "../services/apiSettings";
+import { readSnapshot, writeSnapshot } from "../utils/snapshot";
 import { useTheme } from "./ThemeContext";
 
 interface ErrorResponse {
@@ -21,7 +22,11 @@ interface SettingsContextType {
   requireReceiptReview: boolean;
   isLoading: boolean;
   updateSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
+  /** Після входу: налаштування належать акаунту, а не пристрою. */
+  reloadSettings: () => Promise<void>;
 }
+
+const SNAPSHOT = "settings";
 
 const SettingsContext = createContext<SettingsContextType | undefined>(
   undefined,
@@ -30,57 +35,44 @@ const SettingsContext = createContext<SettingsContextType | undefined>(
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const { i18n } = useTranslation();
   const { setTheme } = useTheme();
   const token = localStorage.getItem("token");
 
-  // Дефолтні налаштування (поки не завантажили з БД)
-  const [settings, setSettingsState] = useState<AppSettings>({
-    base_currency: "UAH",
-    language: (i18n.resolvedLanguage || i18n.language || "uk").split("-")[0],
-    theme: "light",
-    require_receipt_review: true,
-  });
+  // Поки сервер не відповів: останні відомі налаштування, а без них типові.
+  const [settings, setSettingsState] = useState<AppSettings>(
+    () =>
+      readSnapshot<AppSettings>(SNAPSHOT) ?? {
+        base_currency: "UAH",
+        language: (i18n.resolvedLanguage || i18n.language || "uk").split("-")[0],
+        theme: "light",
+        require_receipt_review: true,
+      },
+  );
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    if (!token) {
-      setIsLoading(false);
-      return;
-    }
+  const reloadSettings = useCallback(async () => {
+    try {
+      const data = await settingsService.getSettings();
+      const language = data.language?.split("-")[0] || "uk";
 
-    const load = async () => {
-      try {
-        const data = await settingsService.getSettings();
-        // Normalize language from backend
-        const normalizedLanguage = data.language?.split("-")[0] || "uk";
-        const normalizedData = { ...data, language: normalizedLanguage };
-
-        setSettingsState(normalizedData);
-
-        // 1. Синхронізуємо мову
-        if (normalizedLanguage !== i18n.language) {
-          i18n.changeLanguage(normalizedLanguage);
-        }
-
-        // 2. Синхронізуємо тему
-        if (data.theme) {
-          setTheme(data.theme as "light" | "dark");
-        }
-      } catch (error) {
-        const axiosError = error as AxiosError<ErrorResponse>;
-
-        // 401 — ще не ввійшли: лишаються типові налаштування.
-        if (axiosError.response?.status !== 401) {
-          console.error("Failed to load settings:", axiosError);
-        }
-      } finally {
-        setIsLoading(false);
+      setSettingsState({ ...data, language });
+      if (language !== i18n.language) void i18n.changeLanguage(language);
+      if (data.theme) setTheme(data.theme as "light" | "dark");
+      writeSnapshot(SNAPSHOT, { ...data, language });
+    } catch (error) {
+      // 401 — ще не ввійшли: лишаються типові налаштування.
+      if ((error as AxiosError<ErrorResponse>).response?.status !== 401) {
+        console.error("Failed to load settings:", error);
       }
-    };
+    } finally {
+      setIsLoading(false);
+    }
+  }, [setTheme]);
 
-    load();
-  }, [i18n, setTheme, token]); // Додав залежності для лінтера
+  useEffect(() => {
+    if (token) void reloadSettings();
+    else setIsLoading(false);
+  }, [token, reloadSettings]);
 
   // Функція збереження
   const updateSettings = useCallback(
@@ -100,6 +92,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
 
       try {
         await settingsService.saveSettings(updated);
+        writeSnapshot(SNAPSHOT, updated);
       } catch (error) {
         console.error("Error saving settings:", error);
         setSettingsState(previousSettings);
@@ -118,7 +111,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
         throw error;
       }
     },
-    [i18n, setTheme, settings],
+    [setTheme, settings],
   );
 
   const value = React.useMemo(
@@ -129,6 +122,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       requireReceiptReview: settings.require_receipt_review,
       isLoading,
       updateSettings,
+      reloadSettings,
     }),
     [
       settings.base_currency,
@@ -137,6 +131,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       settings.require_receipt_review,
       isLoading,
       updateSettings,
+      reloadSettings,
     ],
   );
 

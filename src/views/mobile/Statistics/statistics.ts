@@ -228,13 +228,62 @@ export function comparisonFor(key: PeriodKey, range: Range, now = new Date()): C
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export type StatTab = "category" | "counterparty" | "tag";
+export type StatTab = "category" | "counterparty" | "tag" | "person";
 
 export const STAT_TABS: { value: StatTab; label: string }[] = [
   { value: "category", label: "Категорії" },
   { value: "counterparty", label: "Контрагенти" },
   { value: "tag", label: "Теги" },
 ];
+
+/** «Люди» мають сенс, лише коли показано гроші всієї родини. */
+export const PEOPLE_TAB: { value: StatTab; label: string } = { value: "person", label: "Люди" };
+
+/**
+ * Підкатегорії складаємо в їхню групу: «Мʼясо» і «Молочка» — це «Продукти».
+ * Інакше третина кола — безіменна «Решта», і не видно, на що йдуть гроші.
+ */
+export function groupByParent(top: TopStat[], categories: Category[]): TopStat[] {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const groups = new Map<string, TopStat>();
+  for (const item of top) {
+    let root = item.id ? byId.get(item.id) : undefined;
+    for (let i = 0; root?.parent_id && byId.has(root.parent_id) && i < 5; i++) root = byId.get(root.parent_id);
+    const key = root?.id ?? item.id ?? item.name;
+    const group = groups.get(key);
+    if (group) group.total += item.total;
+    else groups.set(key, root ? { ...item, id: root.id, name: root.name, metadata: root.color } : { ...item });
+  }
+  return [...groups.values()].sort((a, b) => b.total - a.total);
+}
+
+/** Останні 12 місяців разом із поточним. */
+export function lastYear(now = new Date()): Range {
+  return { from: startOfMonth(subMonths(now, 11)).getTime(), to: endOfDay(now).getTime() };
+}
+
+/** Дванадцять місяців без тих, коли обліку ще не вели: вони занижували б середнє. */
+export function monthPoints(...flows: TrendStat[][]): { months: number[]; totals: number[][] } {
+  const months = eachMonthOfInterval({ start: lastYear().from, end: Date.now() });
+  const totals = flows.map((flow) => {
+    const byMonth = new Map(flow.map((t) => [t.date.slice(0, 7), t.total]));
+    return months.map((m) => byMonth.get(format(m, "yyyy-MM")) ?? 0);
+  });
+  const first = months.findIndex((_, i) => totals.some((t) => t[i] !== 0));
+  const from = first < 0 ? months.length : first;
+  return { months: months.slice(from).map((m) => m.getTime()), totals: totals.map((t) => t.slice(from)) };
+}
+
+/** «Грудень», а для минулих років — «Грудень 2025». */
+export function monthTitle(ms: number, now = new Date()) {
+  const date = new Date(ms);
+  return capital(format(date, date.getFullYear() === now.getFullYear() ? "LLLL" : "LLLL yyyy", { locale: uk }));
+}
+
+export const monthRange = (ms: number): CustomRange => ({
+  from: format(startOfMonth(ms), "yyyy-MM-dd"),
+  to: format(endOfMonth(ms), "yyyy-MM-dd"),
+});
 
 export const stringToColor = (str: string) => {
   if (!str) return "#9ca3af";
@@ -284,6 +333,8 @@ export function buildRows(
         color = parent?.color || "";
         iconName = found?.icon || parent?.icon || item.metadata || undefined;
         logo = found?.logo;
+      } else if (tab === "person") {
+        iconName = "HiUser";
       } else {
         color = /^#/.test(item.metadata) ? item.metadata : "";
         iconName = "HiHashtag";

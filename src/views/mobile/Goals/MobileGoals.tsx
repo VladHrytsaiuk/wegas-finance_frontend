@@ -32,8 +32,9 @@ import {
 } from "./goals";
 import { useUrlState } from "../../../mobile/useUrlState";
 import { plural } from "../../../mobile/plural";
-import { Page, Body, ProgressBar, SortButton } from "../../../mobile/ui/Page";
-import { Empty } from "../../../mobile/ui/Empty";
+import { Page, Body, ProgressBar, SortPick } from "../../../mobile/ui/Page";
+import { ScreenState } from "../../../mobile/ui/Loader";
+import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { Chip, ChipRow } from "../../../mobile/ui/Chips";
 
 // Цілі: прогрес, дедлайн, пошук, фільтри й сортування старої сторінки.
@@ -92,6 +93,11 @@ export default function MobileGoals() {
     [goals, query, status, currency, sort],
   );
 
+  // Лише ті статуси, які справді є; вибраний не зникає.
+  const statuses = STATUS_FILTERS.filter(
+    (f) => f.value === "all" || f.value === status || filterGoals(goals, { query: "", status: f.value, currency: "", sort }).length > 0,
+  );
+
   return (
     <Page>
       <NavBar
@@ -117,8 +123,8 @@ export default function MobileGoals() {
               onChange={setQuery}
               label="Пошук цілей"
             />
-            <ChipRow role="group" aria-label="Статус">
-              {STATUS_FILTERS.map((f) => (
+            {(statuses.length > 2 || currencies.length > 1) && <ChipRow role="group" aria-label="Статус">
+              {statuses.map((f) => (
                 <Chip
                   key={f.value}
                   type="button"
@@ -139,7 +145,7 @@ export default function MobileGoals() {
                     {cur}
                   </Chip>
                 ))}
-            </ChipRow>
+            </ChipRow>}
           </>
         )}
 
@@ -147,9 +153,7 @@ export default function MobileGoals() {
           <Section
             caption={`${visible.length} ${plural(visible.length, "ціль", "цілі", "цілей")}`}
             action={
-              <SortButton onClick={() => setSortOpen(true)}>
-                {GOAL_SORTS.find((s) => s.value === sort)?.label}
-              </SortButton>
+              <SortPick onClick={() => setSortOpen(true)} label={GOAL_SORTS.find((s) => s.value === sort)?.label} />
             }
           >
             <Group>
@@ -189,13 +193,14 @@ export default function MobileGoals() {
           </Section>
         )}
 
+{isLoading && <ScreenState loading>Завантаження…</ScreenState>}
         {!isLoading && goals.length === 0 && (
-          <Empty action={{ label: "Створити ціль", onClick: () => setCreating(true) }}>
-            Створіть першу фінансову ціль, щоб відслідковувати прогрес.
+          <Empty pose="vidkladaiemo" title="Перша ціль" action={{ label: "Створити ціль", onClick: () => setCreating(true) }}>
+            Ноутбук, відпустка чи запас на чорний день. Назвіть суму, а Гасик рахуватиме, скільки лишилось.
           </Empty>
         )}
         {!isLoading && goals.length > 0 && visible.length === 0 && (
-          <Empty>Нічого не знайдено</Empty>
+          <NothingFound />
         )}
       </Body>
 

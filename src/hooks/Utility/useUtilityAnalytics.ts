@@ -23,7 +23,13 @@ export const useUtilityAnalytics = () => {
   const chartData = useMemo(() => {
     if (!data || !Array.isArray(data) || data.length === 0) return [];
 
-    return data.map((item) => {
+    // Перший показник лише задає початок відліку: місяць без витрат на початку
+    // занижував би середнє.
+    const cost = (item: (typeof data)[number]) =>
+      Object.values(item.data || {}).reduce((sum: number, v) => sum + (Number(v) || 0), 0);
+    const start = data.findIndex((item) => cost(item) > 0);
+
+    return data.slice(Math.max(0, start)).map((item) => {
       const monthData: { month: string } & Record<string, number | string> = { month: item.month || "—" };
       allKeys.forEach((key) => {
         monthData[key] =

@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import styled from "styled-components";
 
-import { useIsMobile } from "../../hooks/useIsMobile";
+import { desk } from "../../desktop/pane";
 import { useConnectionProblem } from "../useConnectionProblem";
+import { Hasyk, type HasykPose } from "./Hasyk";
 import { PrimaryButton } from "./Sheet";
 
 const Text = styled.p`
@@ -12,16 +13,46 @@ const Text = styled.p`
   line-height: 1.5;
   color: var(--m-label-2);
   text-wrap: pretty;
+
+  ${desk} {
+    font-size: 15px;
+  }
+`;
+
+const Box = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+  text-align: center;
+`;
+
+const Title = styled.h2`
+  margin: 4px 0 0;
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+
+  ${desk} {
+    font-size: 19px;
+  }
 `;
 
 const Action = styled.div`
-  width: 240px;
-  margin-top: 4px;
+  width: 100%;
+  max-width: 280px;
+  margin-top: 14px;
 `;
 
 interface EmptyProps {
-  children: ReactNode;
-  /** Перша дія розділу. На ПК — кнопка поруч, на телефоні — нагадування про «+» угорі. */
+  /** Порожній увесь розділ: його пояснює Гасик. Без пози це рядок тексту всередині блоку. */
+  pose?: HasykPose;
+  title?: string;
+  children?: ReactNode;
+  /** Перша дія розділу. */
   action?: { label: string; onClick: () => void };
 }
 
@@ -29,23 +60,42 @@ interface EmptyProps {
  * «Тут поки порожньо». Якщо дані не завантажились через звʼязок, не вдаємо, що
  * їх немає: раніше під час збою сервера екрани пропонували «створити першу ціль».
  */
-export function Empty({ children, action }: EmptyProps) {
+export function Empty({ pose, title, children, action }: EmptyProps) {
   const { failed } = useConnectionProblem();
-  const isMobile = useIsMobile();
-  if (failed) return <Text>Не вдалося завантажити дані. Перевірте зʼєднання та повторіть.</Text>;
+  if (!pose) return <Text>{failed ? "Не вдалося завантажити дані. Перевірте зʼєднання та повторіть." : children}</Text>;
+  if (failed) return <Offline />;
   return (
-    <>
-      <Text>
-        {children}
-        {action && isMobile && " Натисніть «+»."}
-      </Text>
-      {action && !isMobile && (
+    <Box>
+      <Hasyk pose={pose} width={176} />
+      {title && <Title>{title}</Title>}
+      {children && <Text>{children}</Text>}
+      {action && (
         <Action>
           <PrimaryButton type="button" onClick={action.onClick}>
             {action.label}
           </PrimaryButton>
         </Action>
       )}
-    </>
+    </Box>
+  );
+}
+
+/** За пошуком чи фільтром нічого немає. */
+export function NothingFound({ title = "Нічого не знайдено", children }: { title?: string; children?: ReactNode }) {
+  return (
+    <Empty pose="poshuk" title={title}>
+      {children ?? "Спробуйте інше слово або приберіть фільтр."}
+    </Empty>
+  );
+}
+
+/** Сервер не відповів: кнопка «Повторити» стоїть у смузі внизу екрана. */
+export function Offline() {
+  return (
+    <Box>
+      <Hasyk pose="nema-internetu" width={176} />
+      <Title>Немає звʼязку</Title>
+      <Text>Не вдалося завантажити дані. Перевірте зʼєднання та повторіть.</Text>
+    </Box>
   );
 }

@@ -12,11 +12,12 @@ import type { TransactionListItem } from "../../../hooks/Transactions/useTransac
 import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { categoryLabel } from "../../../mobile/categoryLabel";
-import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Amount, Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
-import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
-import { Body, DestructiveButton, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
+import { MoreMenu } from "../../../mobile/ui/MoreMenu";
+import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
+import { NavBar } from "../../../mobile/ui/NavBar";
+import { Body, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
 import { Tile } from "../../../mobile/ui/Tile";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { getAccountsApi } from "../../../services/apiAccounts";
@@ -57,15 +58,15 @@ export default function MobileBudget() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { language } = useSettings();
-  const { owner } = useMoneyScope();
+  const { owner: scopeOwner } = useMoneyScope();
   const { budgets, isLoading, isMine, from, to } = useBudgets();
+  const owner = isMine ? scopeOwner : undefined;
   const categories = useCategories();
   const budget = budgets.find((b) => b.id === id);
   usePageTitle(budget ? categoryLabel(categories, budget.category_id) : "Бюджети");
   const branch = budget ? categoryBranch(categories, budget.category_id) : [];
   const { months } = usePastMonths(budget?.category_id ?? "", budget?.currency ?? "", categories);
   const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
@@ -115,9 +116,20 @@ export default function MobileBudget() {
         backLabel="Бюджети"
         onBack={back}
         trailing={
-          <NavButton type="button" onClick={() => setEditing(true)}>
-            Змінити
-          </NavButton>
+          <MoreMenu
+            label="Дії з лімітом"
+            disabled={remove.isPending}
+            actions={[
+              { label: "Змінити", icon: editIcon, onSelect: () => setEditing(true) },
+              {
+                label: "Прибрати ліміт",
+                icon: deleteIcon,
+                destructive: true,
+                confirm: "Прибрати ліміт? Операції залишаться без змін.",
+                onSelect: () => remove.mutate(),
+              },
+            ]}
+          />
         }
       />
       <Body>
@@ -193,18 +205,9 @@ export default function MobileBudget() {
           </Section>
         )}
 
-        <DestructiveButton type="button" onClick={() => setConfirming(true)}>
-          Прибрати ліміт
-        </DestructiveButton>
       </Body>
 
       {editing && <BudgetSheet budget={budget} budgets={budgets} personal={isMine} onClose={() => setEditing(false)} />}
-      <ConfirmSheet
-        open={confirming}
-        onOpenChange={setConfirming}
-        message="Прибрати ліміт? Операції залишаться без змін."
-        actions={[{ label: "Прибрати ліміт", destructive: true, onSelect: () => remove.mutate() }]}
-      />
     </Page>
   );
 }

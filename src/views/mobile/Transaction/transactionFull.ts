@@ -6,7 +6,7 @@ export type TransactionFull = Transaction & {
   receipt_img?: string;
   photos?: { id: string; path: string }[];
   related_transaction?: { account_id?: string; amount: number } | null;
-  user?: { id: string; name: string; avatar_url?: string } | null;
+  user?: { id: string; name: string; avatar_url?: string; role_id?: string } | null;
   tags?: Tag[];
   asset?: Asset | null;
 };

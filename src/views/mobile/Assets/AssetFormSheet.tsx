@@ -1,6 +1,7 @@
+import { CURRENCY_CHOICES } from "../../../utils/currency";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { HiOutlineDocumentText, HiOutlinePhoto, HiXMark } from "react-icons/hi2";
 import { addYears, format } from "date-fns";
@@ -9,22 +10,24 @@ import styled from "styled-components";
 import type { Asset } from "../../../types";
 import {
   createAsset,
-  deleteAsset,
   deleteAssetDocument,
   deleteAssetPhoto,
   updateAsset,
   uploadAssetDocument,
   uploadAssetPhoto,
 } from "../../../services/apiAssets";
+import { getUsersApi } from "../../../services/apiUsers";
+import { useUserRole } from "../../../hooks/useUserRole";
 import { compressImage } from "../../../utils/compressor";
 import { getUploadedFileUrl } from "../../../utils/helpers";
-import { decimalInput } from "../../../mobile/decimal";
-import { RowInput } from "../../../mobile/ui/Field";
+import { decimalInput, moneyInput, parseDecimal, parseMinor } from "../../../mobile/decimal";
+import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import {
+  ASSET_KEYS,
   ASSET_TYPES,
   assetPhotos,
   fromDateInput,
@@ -36,9 +39,9 @@ import {
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 
 // Створення й зміна активу: тип, назва, ціна, дата покупки, гарантія й серійний
-// номер (лише для речей), поля авто чи нерухомості, примітка, фото й документи.
+// номер (лише для речей), вартість зараз, поля авто чи нерухомості, примітка,
+// фото й документи. Видалення — в меню «⋯» самого активу.
 
-const CURRENCIES = ["UAH", "USD", "EUR"] as const;
 
 const TextArea = styled.textarea`
   width: 100%;
@@ -107,7 +110,43 @@ const RemoveButton = styled.button`
   cursor: pointer;
 `;
 
-const num = (value: string) => Number(value.replace(",", "."));
+/** Необовʼязкова дата: порожнє поле показувало б сьогоднішній день. */
+function DateRow({ title, value, onChange, suggest }: { title: string; value: string; onChange: (value: string) => void; suggest: Date }) {
+  return (
+    <Row
+      title={title}
+      trailing={
+        value ? (
+          <RowInput type="date" aria-label={title} value={value} onChange={(e) => onChange(e.target.value)} />
+        ) : (
+          <SheetTextButton type="button" aria-label={`Вказати: ${title}`} onClick={() => onChange(format(suggest, "yyyy-MM-dd"))}>
+            Вказати
+          </SheetTextButton>
+        )
+      }
+    />
+  );
+}
+
+function NumberRow({ title, label = title, value, onChange, decimal, placeholder = "0" }: { title: string; label?: string; value: string; onChange: (value: string) => void; decimal?: boolean; placeholder?: string }) {
+  return (
+    <Row
+      title={title}
+      trailing={
+        <RowInput
+          type="text"
+          inputMode={decimal ? "decimal" : "numeric"}
+          aria-label={label}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value.replace(decimal ? /[^\d.,\s]/g : /\D/g, ""))}
+        />
+      }
+    />
+  );
+}
+
+const count = (value?: number) => (value ? String(value) : "");
 
 interface Props {
   open: boolean;
@@ -124,7 +163,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
   const [type, setType] = useState(asset?.type || "electronics");
   const [name, setName] = useState(asset?.name ?? "");
   const [serial, setSerial] = useState(asset?.serial_number ?? "");
-  const [price, setPrice] = useState(asset ? decimalInput(asset.price / 100) : "");
+  const [price, setPrice] = useState(asset ? moneyInput(asset.price) : "");
   const [currency, setCurrency] = useState(asset?.currency || "UAH");
   const [purchaseDate, setPurchaseDate] = useState(
     asset ? toDateInput(asset.purchase_date) : format(new Date(), "yyyy-MM-dd"),
@@ -135,6 +174,16 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
   const [mileage, setMileage] = useState(asset?.mileage ? String(asset.mileage) : "");
   const [insurance, setInsurance] = useState(toDateInput(asset?.insurance_expiry));
   const [service, setService] = useState(toDateInput(asset?.last_service_date));
+  const [serviceMileage, setServiceMileage] = useState(count(asset?.last_service_mileage));
+  const [serviceKm, setServiceKm] = useState(count(asset?.service_interval_km));
+  const [serviceMonths, setServiceMonths] = useState(count(asset?.service_interval_months));
+  const [market, setMarket] = useState(asset?.current_price ? moneyInput(asset.current_price) : "");
+  const [life, setLife] = useState(
+    asset?.estimated_life ? decimalInput(Math.round((asset.estimated_life / 12) * 100) / 100) : "",
+  );
+  const [forSale, setForSale] = useState(!!asset?.for_sale);
+  const [ownerId, setOwnerId] = useState(asset?.user_id ?? "");
+  const [pickingOwner, setPickingOwner] = useState(false);
   const [address, setAddress] = useState(asset?.address ?? "");
   const [area, setArea] = useState(asset?.area ? decimalInput(asset.area) : "");
   const [cadastral, setCadastral] = useState(asset?.cadastral_num ?? "");
@@ -145,7 +194,6 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
   const [removedDocs, setRemovedDocs] = useState<string[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const existingPhotos = (asset ? assetPhotos(asset) : []).filter(
     (p) => !removedPhotos.includes(p.path),
@@ -153,7 +201,13 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
   const existingDocs = (asset?.documents ?? []).filter((d) => !removedDocs.includes(d.id));
   const newPhotoUrls = useMemo(() => photos.map((f) => URL.createObjectURL(f)), [photos]);
 
-  const priceNumber = num(price);
+  const { user, role } = useUserRole();
+  const { data: members = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
+  const owner = members.find((m) => m.id === (ownerId || user?.id));
+  const canChooseOwner = role !== "child" && members.length > 1;
+  const wears = !isRealEstate(type);
+
+  const priceNumber = parseDecimal(price);
   const valid =
     name.trim() &&
     price.trim() !== "" &&
@@ -188,18 +242,26 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         currency,
         purchase_date: fromDateInput(purchaseDate),
         note: note.trim(),
+        current_price: parseMinor(market),
+        // Строк зберігається в місяцях: 1,5 року — це 18.
+        estimated_life: wears && life ? Math.round((parseDecimal(life) || 0) * 12) : 0,
+        for_sale: forSale,
+        ...(ownerId ? { user_id: ownerId } : {}),
         serial_number: isThing(type) ? serial.trim() : "",
         warranty_end: isThing(type) ? fromDateInput(warrantyEnd) : 0,
         ...(isCar(type)
           ? {
               vin_code: vin.trim(),
-              mileage: mileage ? Math.round(num(mileage)) : 0,
+              mileage: mileage ? Math.round(parseDecimal(mileage)) : 0,
               insurance_expiry: fromDateInput(insurance),
               last_service_date: fromDateInput(service),
+              last_service_mileage: Number(serviceMileage) || 0,
+              service_interval_km: Number(serviceKm) || 0,
+              service_interval_months: Number(serviceMonths) || 0,
             }
           : {}),
         ...(isRealEstate(type)
-          ? { address: address.trim(), area: area ? num(area) : 0, cadastral_num: cadastral.trim() }
+          ? { address: address.trim(), area: area ? parseDecimal(area) : 0, cadastral_num: cadastral.trim() }
           : {}),
       };
       let id = asset?.id;
@@ -215,8 +277,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         await Promise.all(removedDocs.map((docId) => deleteAssetDocument(id!, docId)));
         await Promise.all(docs.map((file) => uploadAssetDocument({ id: id!, file })));
       }
-      await queryClient.invalidateQueries({ queryKey: ["assets"] });
-      if (id) await queryClient.invalidateQueries({ queryKey: ["asset", id] });
+      await Promise.all(ASSET_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
       onOpenChange(false);
       if (!asset && id) navigate(`/assets/${id}`);
     } catch {
@@ -226,23 +287,11 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
     }
   };
 
-  const remove = async () => {
-    if (!asset) return;
-    try {
-      await deleteAsset(asset.id);
-      await queryClient.invalidateQueries({ queryKey: ["assets"] });
-      onOpenChange(false);
-      navigate("/assets", { replace: true });
-    } catch {
-      toast.error("Не вдалося видалити актив");
-    }
-  };
-
   return (
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={asset ? "Актив" : "Новий актив"}
+      title={asset ? "Змінити актив" : "Новий актив"}
       footer={
         <PrimaryButton type="button" disabled={!valid} onClick={save}>
           {asset ? "Зберегти" : "Додати"}
@@ -305,7 +354,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
               aria-label="Ціна"
               placeholder="0,00"
               value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, ""))}
+              onChange={(e) => setPrice(e.target.value.replace(/[^\d.,\s]/g, ""))}
             />
           }
         />
@@ -349,25 +398,36 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         label="Валюта"
         value={currency}
         onChange={setCurrency}
-        options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+        options={CURRENCY_CHOICES}
       />
+
+      {!asset?.is_sold && (
+        <Section caption="Вартість зараз">
+          <Group>
+            <NumberRow title="Ваша оцінка" label="Ринкова вартість" decimal placeholder="Не вказано" value={market} onChange={setMarket} />
+            {wears && (
+              <NumberRow title="Строк служби, років" decimal placeholder="Не вказано" value={life} onChange={setLife} />
+            )}
+            <Row title="Можна продати" trailing={<Switch label="Можна продати" checked={forSale} onChange={setForSale} />} />
+          </Group>
+          <Footnote>
+            {wears
+              ? "Без оцінки вартість рахується сама: ціна покупки рівномірно меншає протягом строку служби."
+              : "Без оцінки показуємо ціну покупки."}
+          </Footnote>
+        </Section>
+      )}
+
+      {canChooseOwner && (
+        <Group>
+          <Row onClick={() => setPickingOwner(true)} title="Власник" trailing={<Meta>{owner?.name ?? "Обрати"}</Meta>} chevron />
+        </Group>
+      )}
 
       {isCar(type) && (
         <Section caption="Транспорт">
           <Group>
-            <Row
-              title="Пробіг, км"
-              trailing={
-                <RowInput
-                  type="text"
-                  inputMode="numeric"
-                  aria-label="Пробіг"
-                  placeholder="0"
-                  value={mileage}
-                  onChange={(e) => setMileage(e.target.value.replace(/\D/g, ""))}
-                />
-              }
-            />
+            <NumberRow title="Пробіг, км" label="Пробіг" value={mileage} onChange={setMileage} />
             <Row
               title="VIN-код"
               trailing={
@@ -379,29 +439,26 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
                 />
               }
             />
-            <Row
-              title="Страховка до"
-              trailing={
-                <RowInput
-                  type="date"
-                  aria-label="Страховка до"
-                  value={insurance}
-                  onChange={(e) => setInsurance(e.target.value)}
-                />
-              }
-            />
-            <Row
-              title="Останнє ТО"
-              trailing={
-                <RowInput
-                  type="date"
-                  aria-label="Останнє ТО"
-                  value={service}
-                  onChange={(e) => setService(e.target.value)}
-                />
-              }
-            />
+            <DateRow title="Страховка до" value={insurance} onChange={setInsurance} suggest={addYears(new Date(), 1)} />
           </Group>
+        </Section>
+      )}
+
+      {isCar(type) && (
+        <Section caption="Планове ТО">
+          <Group>
+            <DateRow title="Останнє ТО" value={service} onChange={setService} suggest={new Date()} />
+            <NumberRow title="Пробіг на ТО, км" label="Пробіг на останньому ТО" value={serviceMileage} onChange={setServiceMileage} />
+            <NumberRow title="Наступне через, км" label="Наступне ТО через, км" placeholder="напр. 10 000" value={serviceKm} onChange={setServiceKm} />
+            <NumberRow title="Або через, місяців" label="Наступне ТО через, місяців" placeholder="напр. 12" value={serviceMonths} onChange={setServiceMonths} />
+          </Group>
+          <Footnote>
+            {serviceKm && !serviceMileage
+              ? "Щоб рахувати за пробігом, вкажіть пробіг на останньому ТО."
+              : serviceMonths && !service
+                ? "Щоб рахувати за часом, вкажіть дату останнього ТО."
+                : "Нагадаємо за датою або за пробігом: що настане раніше."}
+          </Footnote>
         </Section>
       )}
 
@@ -551,19 +608,11 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         }}
       />
 
-      {asset && (
-        <Group>
-          <Row
-            title={<span style={{ color: "var(--m-danger)" }}>Видалити актив</span>}
-            onClick={() => setConfirmDelete(true)}
-          />
-        </Group>
-      )}
       <ConfirmSheet
-        open={confirmDelete}
-        onOpenChange={setConfirmDelete}
-        message={`Видалити актив «${asset?.name}»?`}
-        actions={[{ label: "Видалити актив", destructive: true, onSelect: remove }]}
+        open={pickingOwner}
+        onOpenChange={setPickingOwner}
+        message="Чий це актив"
+        actions={members.map((m) => ({ label: m.id === owner?.id ? `✓ ${m.name}` : m.name, onSelect: () => setOwnerId(m.id) }))}
       />
     </Sheet>
   );
