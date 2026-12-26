@@ -16,6 +16,7 @@ import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
+import { AccountValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
 import { AccountPicker, CategoryPicker } from "../AddSheet/Pickers";
 import { CounterpartyPicker, type CounterpartyType, type NewCounterparty } from "../AddSheet/CounterpartyPicker";
 
@@ -131,7 +132,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
       {type === "transfer" && (
         <Section>
           <Group>
-            <Row onClick={() => setPicker("account")} title={incoming ? "З рахунку" : "На рахунок"} trailing={<Meta>{target?.name ?? (savings ? "Скарбничка" : "Оберіть")}</Meta>} chevron />
+            <Row onClick={() => setPicker("account")} title={incoming ? "З рахунку" : "На рахунок"} trailing={<AccountValue account={target} empty={savings ? "Скарбничка" : "Оберіть"} />} chevron />
             {exchange && !paired && (
               <Row
                 title={`Сума в ${target.currency}`}
@@ -154,7 +155,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
               onClick={() => setPicker("counterparty")}
               title="Контрагент"
               subtitle={unlisted ? (adding ? "буде додано" : "немає у списку") : undefined}
-              trailing={<Meta>{cp?.name ?? (cpName || "Не вказано")}</Meta>}
+              trailing={<CounterpartyValue cp={cp} empty={cpName || "Не вказано"} />}
               chevron
             />
             {unlisted && role !== "child" && (

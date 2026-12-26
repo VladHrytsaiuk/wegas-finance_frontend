@@ -13,6 +13,7 @@ import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
+import { AccountValue } from "../../../mobile/ui/PickedValue";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { sellAsset } from "../../../services/apiAssets";
 import { getCategoriesApi } from "../../../services/apiCategories";
@@ -151,7 +152,7 @@ export function SellSheet({ asset, onClose }: { asset: Asset; onClose: () => voi
             />
             {record && (
               <>
-                <Row onClick={() => setPicker("account")} title="Рахунок" trailing={<Meta>{account.name}</Meta>} chevron />
+                <Row onClick={() => setPicker("account")} title="Рахунок" trailing={<AccountValue account={account} />} chevron />
                 {otherCurrency && (
                   <Row
                     title={`Прийшло, ${account.currency}`}

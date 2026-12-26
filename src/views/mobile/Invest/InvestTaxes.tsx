@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 import { HiOutlineArrowDownTray } from "react-icons/hi2";
 import toast from "react-hot-toast";
 
-import { exportTaxApi, getTaxApi, setTaxStatusApi, type InvestTaxSection, type TaxStatus } from "../../../services/apiInvest";
+import { exportTaxApi, getTaxApi, setTaxStatusApi, type InvestTaxLine, type InvestTaxSection, type TaxStatus } from "../../../services/apiInvest";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { Empty } from "../../../mobile/ui/Empty";
 import { Footnote, TextAction } from "../../../mobile/ui/Field";
@@ -32,6 +32,9 @@ function when(day: string) {
   if (days === 0) return `${dayText(day)}, це сьогодні`;
   return days > 0 && days <= 120 ? `${dayText(day)}, через ${days}\u00a0${plural(days, "день", "дні", "днів")}` : dayText(day);
 }
+
+/** Рядок лише про утриманий податок: виплату записано окремою операцією. */
+const isTax = (l: InvestTaxLine) => isZero(l.proceeds) && !isZero(l.withheld);
 
 function LinesSheet({ section, onClose }: { section: InvestTaxSection; onClose: () => void }) {
   const lines = section.lines ?? [];
@@ -73,12 +76,13 @@ function LinesSheet({ section, onClose }: { section: InvestTaxSection; onClose: 
                 subtitle={[
                   `${l.title}${Number(l.quantity) ? ` ${quantity(l.quantity, l.unit)}` : ""}, ${shortDay(l.date)}`,
                   profit && l.opened_on && `куплено ${shortDay(l.opened_on)}`,
+                  !isTax(l) && !isZero(l.withheld) && `утримали ${uah(l.withheld)}`,
                   l.currency !== "UAH" && `${exact(l.amount, l.currency)} за курсом ${price(l.rate, "UAH")}`,
                 ]
                   .filter(Boolean)
                   .join("; ")}
                 wrapSubtitle
-                trailing={<Amount>{profit ? signed(l.result, "UAH", exact) : uah(l.proceeds)}</Amount>}
+                trailing={<Amount>{profit ? signed(l.result, "UAH", exact) : isTax(l) ? `−${uah(l.withheld)}` : uah(l.proceeds)}</Amount>}
               />
             ))}
             {lines.length > limit && <Row onClick={() => setLimit(limit + 200)} title={<span style={{ color: "var(--m-accent)" }}>Показати ще</span>} trailing={<Meta>{lines.length - limit}</Meta>} />}
@@ -158,6 +162,20 @@ export default function InvestTaxes() {
       chevron
     />
   );
+
+  // Тут податку до сплати немає, тож «0 ₴» нічого не казав: показуємо, скільки отримали.
+  const freeRow = (s: InvestTaxSection) => (
+    <Row
+      key={s.rule_id}
+      onClick={() => setSection(s)}
+      title={s.name}
+      subtitle={isZero(s.withheld) ? s.explain : `${s.explain} Утримали ${uah(s.withheld)}.`}
+      wrapSubtitle
+      trailing={<Amount>{uah(s.proceeds)}</Amount>}
+      chevron
+    />
+  );
+  const withheld = free.reduce((sum, s) => sum + Number(s.withheld), 0);
 
   const rules = (
     <Section key="rules" title="Правила">
@@ -239,7 +257,12 @@ export default function InvestTaxes() {
             </div>
           </Facts>
         )}
-        {data.unfinished && <Lead>Рік ще триває, тож сума може змінитися.</Lead>}
+        {(data.unfinished || withheld > 0) && (
+          <Lead>
+            {withheld > 0 && `${uah(withheld.toFixed(2))} податку вже утримали під час виплат, доплачувати не треба. `}
+            {data.unfinished && "Рік ще триває, тож сума може змінитися."}
+          </Lead>
+        )}
       </Stack>
       <Notice>
         <strong>Це чернетка для перевірки бухгалтером</strong>
@@ -280,8 +303,8 @@ export default function InvestTaxes() {
         </Section>
       )}
       {free.length > 0 && (
-        <Section title="Без податку або вже сплачено">
-          <Group>{free.map(sectionRow)}</Group>
+        <Section title="Без податку або вже сплачено" action={<Meta>Отримано</Meta>}>
+          <Group>{free.map(freeRow)}</Group>
         </Section>
       )}
       {isMobile && (

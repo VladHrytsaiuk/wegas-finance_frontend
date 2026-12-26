@@ -135,6 +135,11 @@ const RowText = styled.span`
     flex: 0 1 auto;
     max-width: 65%;
   }
+
+  /* Коротка назва поля не рветься посеред слова: місцем поступається вибране значення. */
+  &:has(+ [data-trailing] [data-picked]) {
+    flex: 1 0 auto;
+  }
 `;
 
 const rowBase = css<{ $compact: boolean }>`
@@ -329,6 +334,12 @@ const RowTrailing = styled.span.attrs<{ "data-trailing"?: string }>({ "data-trai
     flex: 1 1 0;
     min-width: 0;
     max-width: none;
+  }
+
+  &:has([data-picked]) {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   /* Єдине значення праворуч — того самого розміру, що й назва рядка. */

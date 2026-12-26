@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { uk } from "date-fns/locale";
-import { HiArrowsRightLeft, HiPlus, HiXMark } from "react-icons/hi2";
+import { HiPlus, HiXMark } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { useSettings } from "../../../context/SettingsContext";
@@ -15,6 +14,7 @@ import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { inMonthName } from "../../../mobile/months";
 import { plural } from "../../../mobile/plural";
+import { TemplateTile } from "../../../mobile/templateTile";
 import { Empty } from "../../../mobile/ui/Empty";
 import { Footnote } from "../../../mobile/ui/Field";
 import { Amount, Group, Row, Section } from "../../../mobile/ui/Group";
@@ -25,10 +25,8 @@ import { RowLine } from "../../../mobile/ui/RowLine";
 import { LargeTitle } from "../../../mobile/ui/Screen";
 import { Tile } from "../../../mobile/ui/Tile";
 import { useUrlState } from "../../../mobile/useUrlState";
-import { getCategoriesApi } from "../../../services/apiCategories";
 import type { ReminderKind } from "../../../services/apiReminders";
 import type { OperationTemplate, TemplateInput } from "../../../services/apiTemplates";
-import type { Category } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { REMINDER_ICONS } from "../Reminders/reminders";
@@ -107,7 +105,6 @@ export default function MobilePayments() {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && asked >= now && asked <= last ? asked : now;
   const { list, totals, templates, accounts, today, isLoading, isSuccess } = usePlanned(month);
   const { suggestions, isLoading: searching, dismiss, addAll } = useSuggestions();
-  const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: getCategoriesApi });
   const [selected, setSelected] = useState("");
   const [paying, setPaying] = useState<OperationTemplate | null>(null);
   const [editing, setEditing] = useState<{ template?: OperationTemplate; initial?: TemplateInput } | null>(null);
@@ -158,7 +155,6 @@ export default function MobilePayments() {
     }
     const t = p.template!;
     const account = accounts.find((a) => a.id === t.account_id);
-    const category = (categories as Category[]).find((c) => c.id === t.category_id);
     const text = t.auto_error || [when, t.auto ? "запишеться сам" : account?.name].filter(Boolean).join(", ");
     // Записати можна лише близький, і лише там, де це не зробить банк чи сам застосунок.
     const canPay = p.nearest && p.day <= payable && !t.auto && !account?.is_synced;
@@ -166,7 +162,7 @@ export default function MobilePayments() {
       <Row
         key={p.key}
         onClick={() => (canPay ? setPaying(t) : setEditing({ template: t }))}
-        leading={p.kind === "move" ? <Tile icon={<HiArrowsRightLeft size={20} />} /> : <Tile iconName={category?.icon} color={category?.color} />}
+        leading={<TemplateTile template={t} />}
         title={p.title}
         subtitle={late || t.auto_error ? <Warn>{text}</Warn> : text}
         wrapSubtitle
@@ -244,7 +240,7 @@ export default function MobilePayments() {
           <RowLine key={s.key}>
             <Row
               onClick={() => setEditing({ initial: templateFromSuggestion(s) })}
-              leading={<Tile iconName={(categories as Category[]).find((c) => c.id === s.category_id)?.icon} color={(categories as Category[]).find((c) => c.id === s.category_id)?.color} />}
+              leading={<TemplateTile template={s} />}
               title={s.title}
               subtitle={`${templateRepeatLabel(s.repeat)}, востаннє ${nextDateText(s.last_date)}`}
               wrapSubtitle

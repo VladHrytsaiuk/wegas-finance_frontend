@@ -4,6 +4,8 @@ import { HiCheck } from "react-icons/hi2";
 
 import type { Account } from "../../../services/apiAccounts";
 import type { UserProfile } from "../../../services/apiUsers";
+import { useBanks } from "../../../hooks/useBanks";
+import { accountBank } from "../../../mobile/accountBank";
 import { AccountTile } from "../../../mobile/accountTile";
 import { AccountGroups } from "../../../mobile/ui/AccountGroups";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
@@ -37,9 +39,10 @@ interface Props {
 export function AccountsFilterSheet({ open, onOpenChange, accounts, users, meId, value, onChange }: Props) {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
+  const banks = useBanks();
 
   const groups = useMemo(() => {
-    const visible = accounts.filter((a) => !q || a.name.toLowerCase().includes(q));
+    const visible = accounts.filter((a) => !q || `${a.name} ${accountBank(a, banks)}`.toLowerCase().includes(q));
     const owners = new Map<string, Account[]>();
     visible.forEach((a) => owners.set(a.user_id, [...(owners.get(a.user_id) ?? []), a]));
     const nameOf = (id: string) =>
@@ -47,7 +50,7 @@ export function AccountsFilterSheet({ open, onOpenChange, accounts, users, meId,
     return [...owners.entries()]
       .map(([id, list]) => ({ id, caption: nameOf(id), list }))
       .sort((a, b) => (a.id === meId ? -1 : b.id === meId ? 1 : a.caption.localeCompare(b.caption, "uk")));
-  }, [accounts, users, meId, q]);
+  }, [accounts, users, meId, q, banks]);
 
   const toggle = (id: string) =>
     onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
@@ -108,7 +111,7 @@ export function AccountsFilterSheet({ open, onOpenChange, accounts, users, meId,
                   key={a.id}
                   leading={<AccountTile account={a} size={36} />}
                   title={a.name}
-                  subtitle={<Meta>{a.currency}</Meta>}
+                  subtitle={<Meta>{[a.currency, accountBank(a, banks)].filter(Boolean).join(" · ")}</Meta>}
                   trailing={value.includes(a.id) ? check : undefined}
                   onClick={() => toggle(a.id)}
                 />

@@ -5,8 +5,9 @@ import styled from "styled-components";
 
 import { saveConnectionApi, syncConnectionApi, type ConnectionSource, type InvestAccount, type InvestConnectionInput, type InvestConnectionView } from "../../../services/apiInvest";
 import { Footnote, Switch } from "../../../mobile/ui/Field";
-import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
+import { AccountValue } from "../../../mobile/ui/PickedValue";
 import { AccountSheet } from "./AccountSheet";
 import { DateRow, FieldRow, FormError } from "./fields";
 import { SOURCE_NAME, today } from "./format";
@@ -244,7 +245,7 @@ export function ConnectionSheet({ accounts, taken, accountId, connection, onClos
           )}
           <Section>
             <Group>
-              {!connection && <Row onClick={() => setPicking("account")} title="Рахунок" trailing={<Meta>{account?.name ?? "Оберіть"}</Meta>} chevron />}
+              {!connection && <Row onClick={() => setPicking("account")} title="Рахунок" trailing={<AccountValue account={account} />} chevron />}
               {isWallet ? (
                 <FieldRow title="Адреса" placeholder={connection?.hint || "Публічна адреса"} autoCapitalize="none" autoCorrect="off" spellCheck={false} value={form.address} onChange={(address) => set({ address })} />
               ) : (

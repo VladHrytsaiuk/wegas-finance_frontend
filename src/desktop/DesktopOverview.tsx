@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { endOfMonth, startOfMonth } from "date-fns";
+import { endOfMonth, format, startOfMonth } from "date-fns";
 import { HiOutlineAdjustmentsHorizontal } from "react-icons/hi2";
+import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
 import { AccountTile } from "../mobile/accountTile";
@@ -33,7 +34,7 @@ import { HasykCard } from "../views/mobile/Overview/HasykCard";
 import type { HasykTip } from "../views/mobile/Overview/hasykTip";
 import type { useMobileOverview } from "../views/mobile/Overview/useMobileOverview";
 import { TrendChart } from "../views/mobile/Statistics/TrendChart";
-import { buildRows, percentLabel, trendPoints } from "../views/mobile/Statistics/statistics";
+import { buildRows, percentLabel, trendPoints, type TrendPoint } from "../views/mobile/Statistics/statistics";
 import { Block, Column, Columns } from "./Board";
 import { QuietButton } from "./QuietButton";
 
@@ -107,6 +108,7 @@ function useMonthRange() {
 }
 
 function MonthTrend({ data }: { data: Data }) {
+  const navigate = useNavigate();
   const range = useMonthRange();
   const { currency, language } = data;
   const { data: trend = [] } = useQuery({
@@ -115,9 +117,11 @@ function MonthTrend({ data }: { data: Data }) {
   });
   const { points, unit } = useMemo(() => trendPoints(trend ?? [], range), [trend, range]);
   if (points.length === 0) return null;
+  const openDays = (p: TrendPoint) =>
+    navigate(`/transactions?${new URLSearchParams({ filter: "expense", period: "custom", from: format(p.date, "yyyy-MM-dd"), to: format(p.end, "yyyy-MM-dd") })}`);
   return (
     <Section title="Динаміка витрат" action={<SectionAction to="/statistics?period=month">Статистика</SectionAction>}>
-      <TrendChart points={points} unit={unit} color="var(--m-chart-expense)" currency={currency} language={language} height={200} />
+      <TrendChart points={points} unit={unit} color="var(--m-chart-expense)" currency={currency} language={language} height={200} onPick={openDays} />
     </Section>
   );
 }

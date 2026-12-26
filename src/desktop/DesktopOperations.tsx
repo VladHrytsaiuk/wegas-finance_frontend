@@ -14,6 +14,7 @@ import { useIsMobile } from "../hooks/useIsMobile";
 import { useMoneyScope } from "../hooks/useMoneyScope";
 import { usePageTitle } from "../hooks/usePageTitle";
 import { useUserRole } from "../hooks/useUserRole";
+import { useAccountLabel } from "../mobile/accountBank";
 import { categoryLabel } from "../mobile/categoryLabel";
 import { plural } from "../mobile/plural";
 import type { DisplayTransaction } from "../mobile/transfers";
@@ -374,6 +375,7 @@ export default function DesktopOperations() {
     limit: 40,
   });
 
+  const accountLabel = useAccountLabel();
   const byAmount = filters.sort.startsWith("amount");
   const rows = result.transactions as TransactionListItem[];
   const typedAccounts = accounts;
@@ -399,7 +401,7 @@ export default function DesktopOperations() {
   const chips = [
     ...filters.accounts.map((id) => ({
       key: `a${id}`,
-      label: accounts.find((a) => a.id === id)?.name ?? "Рахунок",
+      label: accountLabel(accounts.find((a) => a.id === id) ?? { name: "Рахунок" }),
       clear: () => setFilters({ ...filters, accounts: without(filters.accounts, id) }),
     })),
     ...(filters.categories.length > 3

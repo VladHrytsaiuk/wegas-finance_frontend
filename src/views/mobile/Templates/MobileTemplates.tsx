@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { HiArrowsRightLeft, HiPlus } from "react-icons/hi2";
+import { HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { useSettings } from "../../../context/SettingsContext";
@@ -11,6 +11,7 @@ import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useTemplates } from "../../../hooks/useTemplates";
 import { categoryLabel } from "../../../mobile/categoryLabel";
+import { TemplateTile } from "../../../mobile/templateTile";
 import { Empty } from "../../../mobile/ui/Empty";
 import { Amount, Group, Row, Section, SectionAction } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
@@ -18,7 +19,6 @@ import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import { Body, MoneyText, Page } from "../../../mobile/ui/Page";
 import { RowLine } from "../../../mobile/ui/RowLine";
 import { LargeTitle } from "../../../mobile/ui/Screen";
-import { Tile } from "../../../mobile/ui/Tile";
 import { useUrlState } from "../../../mobile/useUrlState";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
@@ -83,7 +83,6 @@ export default function MobileTemplates() {
 
   const row = (t: OperationTemplate) => {
     const account = accounts.find((a) => a.id === t.account_id);
-    const category = (categories as Category[]).find((c) => c.id === t.category_id);
     const where = [t.type === "transfer" ? accounts.find((a) => a.id === t.target_account_id)?.name : categoryLabel(categories as Category[], t.category_id), account?.name].filter(Boolean);
     const when = t.repeat && `${templateRepeatLabel(t.repeat)}, ${nextDateText(t.next_date)}${t.auto ? ", запишеться сама" : ""}`;
     return (
@@ -91,7 +90,7 @@ export default function MobileTemplates() {
         <Row
           // Операції такої картки завантажує банк: записувати нічого, можна лише змінити.
           onClick={() => (account?.is_synced ? setEdit(t.id) : setUse(t.id))}
-          leading={t.type === "transfer" ? <Tile icon={<HiArrowsRightLeft size={20} />} /> : <Tile iconName={category?.icon} color={category?.color} />}
+          leading={<TemplateTile template={t} />}
           title={t.title}
           subtitle={t.auto_error ? <Warn>{t.auto_error}</Warn> : when || where.join(", ")}
           wrapSubtitle

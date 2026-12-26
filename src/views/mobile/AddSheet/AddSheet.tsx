@@ -39,6 +39,7 @@ import {
   PrimaryButton,
   SheetTextButton,
 } from "../../../mobile/ui/Sheet";
+import { AccountValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
 import { Switch } from "../../../mobile/ui/Field";
 import { Group, Row, Meta } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
@@ -1324,7 +1325,7 @@ export function AddSheet({
             <Row
               onClick={() => setPicker("merchant")}
               title={kind === "expense" ? "Де" : "Від кого"}
-              trailing={<Meta>{merchant?.name ?? "Необовʼязково"}</Meta>}
+              trailing={<CounterpartyValue cp={merchant} />}
               chevron
             />
           )}
@@ -1332,7 +1333,7 @@ export function AddSheet({
             <Row
               onClick={() => setPicker("person")}
               title="Хто"
-              trailing={<Meta>{person?.name ?? "Оберіть"}</Meta>}
+              trailing={<CounterpartyValue cp={person} empty="Оберіть" />}
               chevron
             />
           )}
@@ -1341,14 +1342,14 @@ export function AddSheet({
               locked || transferEdit ? undefined : () => setPicker("account")
             }
             title={accountLabel}
-            trailing={<Meta>{account?.name ?? "Оберіть"}</Meta>}
+            trailing={<AccountValue account={account} />}
             chevron={!locked && !transferEdit}
           />
           {kind === "transfer" && (
             <Row
               onClick={transferEdit ? undefined : () => setPicker("target")}
               title="Куди"
-              trailing={<Meta>{target?.name ?? "Оберіть"}</Meta>}
+              trailing={<AccountValue account={target} />}
               chevron={!transferEdit}
             />
           )}
@@ -1590,7 +1591,6 @@ export function AddSheet({
         open={picker === "template"}
         onOpenChange={(next) => !next && setPicker(null)}
         templates={templates}
-        categories={allCategories as Category[]}
         accounts={allAccounts}
         language={language}
         onSelect={fillFrom}

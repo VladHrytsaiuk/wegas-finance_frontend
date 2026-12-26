@@ -23,11 +23,12 @@ import { useSettings } from "../../../context/SettingsContext";
 import { formatMoney, sortTransactions } from "../../../utils/helpers";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
 import { CounterpartyTile } from "../../../mobile/counterpartyTile";
-import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
+import { Section, Group, Row } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
+import { AccountValue } from "../../../mobile/ui/PickedValue";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { AccountPicker } from "../AddSheet/Pickers";
@@ -421,7 +422,7 @@ export default function MobileDebtor() {
                 <Row
                   onClick={() => setAccountPicker(true)}
                   title="Рахунок"
-                  trailing={<Meta>{forgiveAccountObj?.name ?? "Оберіть"}</Meta>}
+                  trailing={<AccountValue account={forgiveAccountObj} />}
                   chevron
                 />
               </Group>

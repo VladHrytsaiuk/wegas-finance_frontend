@@ -7,6 +7,8 @@ import type { Account } from "../../../services/apiAccounts";
 import { formatMoney } from "../../../utils/helpers";
 import { balanceText } from "../../../utils/privacy";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useBanks } from "../../../hooks/useBanks";
+import { accountBank } from "../../../mobile/accountBank";
 import { AccountTile } from "../../../mobile/accountTile";
 import { Sheet } from "../../../mobile/ui/Sheet";
 import { AccountGroups } from "../../../mobile/ui/AccountGroups";
@@ -128,11 +130,12 @@ export function AccountPicker({
 }: AccountPickerProps) {
   const [query, setQuery] = useState("");
   const isMobile = useIsMobile();
+  const banks = useBanks();
 
   const owners = useMemo(() => {
     const q = query.trim().toLowerCase();
     const visible = accounts
-      .filter((a) => !q || a.name.toLowerCase().includes(q))
+      .filter((a) => !q || `${a.name} ${accountBank(a, banks)}`.toLowerCase().includes(q))
       .sort(
         (a, b) =>
           Number(!!a.is_synced) - Number(!!b.is_synced) ||
@@ -155,7 +158,7 @@ export function AccountPicker({
             : users.find((u) => u.id === userId)?.name || "Інші",
         items,
       }));
-  }, [accounts, users, currentUserId, query]);
+  }, [accounts, users, currentUserId, query, banks]);
 
   return (
     <Sheet nested open={open} onOpenChange={onOpenChange} title={title}>
@@ -180,7 +183,7 @@ export function AccountPicker({
                 leading={<AccountTile account={account} size={30} />}
                 title={account.name}
                 subtitle={
-                  account.is_synced ? "Синхронізується з банком" : undefined
+                  [accountBank(account, banks), account.is_synced && "синхронізується"].filter(Boolean).join(", ") || undefined
                 }
                 trailing={
                   account.id === value ? (

@@ -61,6 +61,10 @@ const Custom = styled.div`
   padding: 10px 10px 8px;
   border-top: 1px solid var(--m-separator);
 
+  .day {
+    grid-column: 1 / -1;
+  }
+
   label {
     display: flex;
     flex-direction: column;
@@ -105,17 +109,32 @@ function OwnDates({ initial, onCustom }: { initial: CustomRange; onCustom: (rang
   const latest = useRef(initial);
   const reversed = complete(draft.from) && complete(draft.to) && draft.from > draft.to;
 
+  const [day, setDay] = useState(initial.from === initial.to ? initial.from : "");
+
   const change = (patch: Partial<CustomRange>) => {
     const next = { ...latest.current, ...patch };
     // Обрали лише початок — кінцем вважаємо сьогодні.
     if (patch.from && complete(patch.from) && !next.to) next.to = rangeToCustom({ from: Date.now(), to: Date.now() }).to;
     latest.current = next;
     setDraft(next);
+    setDay(next.from === next.to ? next.from : "");
     if (complete(next.from) && complete(next.to) && next.from <= next.to) onCustom(next);
   };
 
   return (
     <Custom>
+      <label className="day">
+        Один день
+        <input
+          type="date"
+          value={day}
+          onChange={(e) => {
+            const date = e.target.value;
+            if (complete(date)) change({ from: date, to: date });
+            else setDay(date);
+          }}
+        />
+      </label>
       <label>
         Від
         <input type="date" value={draft.from} aria-invalid={reversed} onChange={(e) => change({ from: e.target.value })} />

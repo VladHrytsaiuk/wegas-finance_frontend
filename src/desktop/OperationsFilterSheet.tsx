@@ -10,6 +10,8 @@ import type { Category, Counterparty } from "../types";
 import { MultiPickSheet, type PickOption } from "../views/mobile/Settings/MultiPickSheet";
 import { categoryPickOptions, counterpartyPickOptions } from "../views/mobile/Settings/pickOptions";
 import { byAccountSection } from "../mobile/accountSection";
+import { useBanks } from "../hooks/useBanks";
+import { accountBank } from "../mobile/accountBank";
 import { AccountTile } from "../mobile/accountTile";
 import { EMPTY_FILTERS, SORTS, type OperationFilters } from "./operationFilters";
 
@@ -41,6 +43,7 @@ export function OperationsFilterSheet({
   counterparties,
 }: Props) {
   const [pick, setPick] = useState<Pick | null>(null);
+  const banks = useBanks();
   // Адреса оновлюється з невеликою затримкою; поля пишуть у чернетку, щоб не губити символів.
   const [value, setValue] = useState(initial);
   const latest = useRef(initial);
@@ -61,7 +64,7 @@ export function OperationsFilterSheet({
             const owner = a.user_id !== meId ? users.find((u) => u.id === a.user_id)?.name : undefined;
             return {
               id: a.id,
-              label: owner ? `${a.name} · ${owner}` : a.name,
+              label: [a.name, accountBank(a, banks), owner].filter(Boolean).join(" · "),
               leading: <AccountTile account={a} size={30} />,
               section: caption,
             };
@@ -71,7 +74,7 @@ export function OperationsFilterSheet({
       categories: { title: "Категорії", all: "Усі", options: categoryPickOptions(categories) },
       counterparties: { title: "Контрагенти", all: "Усі", options: counterpartyPickOptions(counterparties) },
     }),
-    [accounts, categories, counterparties, meId, users],
+    [accounts, categories, counterparties, meId, users, banks],
   );
 
   const summary = (key: Pick) => {

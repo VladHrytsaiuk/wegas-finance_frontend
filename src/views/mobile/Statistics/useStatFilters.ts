@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { useSettings } from "../../../context/SettingsContext";
 import { usePeriodParam } from "../../../desktop/usePeriodParam";
 import { useMoneyScope } from "../../../hooks/useMoneyScope";
+import { useAccountLabel } from "../../../mobile/accountBank";
 import { plural } from "../../../mobile/plural";
 import { useUrlState } from "../../../mobile/useUrlState";
 import { getAccountsApi } from "../../../services/apiAccounts";
@@ -27,11 +28,13 @@ export function useStatFilters() {
   const filter: StatsFilter = { from: range.from, to: range.to, accountIds, currency, owner };
   // Той самий відрізок раніше: з ним порівнюємо підсумок, графік і кожен рядок.
   const compare = useMemo(() => comparisonFor(period, range), [period, range]);
+  const accountLabel = useAccountLabel();
+  const only = accounts.find((a) => a.id === accountIds[0]);
   const accountsLabel =
     accountIds.length === 0
       ? "Усі рахунки"
       : accountIds.length === 1
-        ? (accounts.find((a) => a.id === accountIds[0])?.name ?? "1 рахунок")
+        ? (only ? accountLabel(only) : "1 рахунок")
         : `${accountIds.length} ${plural(accountIds.length, "рахунок", "рахунки", "рахунків")}`;
 
   /** Адреса іншого екрана статистики з тими самими фільтрами й поправками. */

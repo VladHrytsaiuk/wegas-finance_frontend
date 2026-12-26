@@ -92,7 +92,7 @@ export function periodRange(key: PeriodKey, custom: CustomRange, now = new Date(
   }
 }
 
-const shortDate = (d: Date) => format(d, "d MMM", { locale: uk });
+const shortDate = (d: Date) => format(d, d.getFullYear() === new Date().getFullYear() ? "d MMM" : "d MMM yyyy", { locale: uk });
 
 export function periodLabel(key: PeriodKey, range: Range): string {
   if (key === "custom") {

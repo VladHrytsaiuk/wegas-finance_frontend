@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import { HiCheck, HiOutlineDocumentArrowUp } from "react-icons/hi2";
+import { HiArrowsRightLeft, HiCheck, HiOutlineDocumentArrowUp, HiOutlineQuestionMarkCircle, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { useImportModal } from "../../../hooks/Import/useImportModal";
@@ -13,11 +13,14 @@ import type { Account } from "../../../services/apiAccounts";
 import type { Counterparty } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
 import { categoryLabel } from "../../../mobile/categoryLabel";
+import { CounterpartyTile } from "../../../mobile/counterpartyTile";
 import { Footnote, TextAction } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ActivityIndicator } from "../../../mobile/ui/Loader";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
+import { AccountValue } from "../../../mobile/ui/PickedValue";
+import { Tile } from "../../../mobile/ui/Tile";
 import type { NewCounterparty } from "../AddSheet/CounterpartyPicker";
 import { BANK_LABEL } from "./banks";
 import { ImportEditSheet } from "./ImportEditSheet";
@@ -48,7 +51,7 @@ const Line = styled.div<{ $muted: boolean }>`
     position: absolute;
     top: 0;
     right: 0;
-    left: 56px;
+    left: 88px;
     height: 0.5px;
     background: var(--m-separator);
   }
@@ -86,6 +89,7 @@ const Main = styled.button`
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-left: -8px;
   padding: 8px 16px 8px 0;
   border: none;
   background: none;
@@ -94,6 +98,15 @@ const Main = styled.button`
   text-align: left;
   cursor: pointer;
 `;
+
+/** Кого впізнали: логотип контрагента. Знак питання — такого ще немає у списку. */
+function Found({ tx, counterparties }: { tx: ExtendedTransaction; counterparties: Counterparty[] }) {
+  if (tx.type === "transfer") return <Tile icon={<HiArrowsRightLeft size={17} />} size={32} />;
+  const cp = counterparties.find((c) => c.id === tx.counterparty_id);
+  if (cp) return <CounterpartyTile cp={cp} size={32} />;
+  if (tx.new_counterparty) return <Tile icon={<HiPlus size={17} />} tint="green" size={32} />;
+  return <Tile icon={<HiOutlineQuestionMarkCircle size={18} />} size={32} />;
+}
 
 const Text = styled.span`
   flex: 1;
@@ -261,7 +274,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
         <>
           <Section>
             <Group>
-              <Row title="Рахунок" trailing={<Meta>{account.name}</Meta>} />
+              <Row title="Рахунок" trailing={<AccountValue account={account} />} />
             </Group>
           </Section>
           <PrimaryButton type="button" onClick={() => fileInput.current?.click()}>
@@ -286,7 +299,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
         <>
           <Section>
             <Group>
-              <Row title="Рахунок" trailing={<Meta>{account.name}</Meta>} onClick={onChangeAccount} chevron={!!onChangeAccount} />
+              <Row title="Рахунок" trailing={<AccountValue account={account} />} onClick={onChangeAccount} chevron={!!onChangeAccount} />
               <Row title="Банк" trailing={<Meta>{detectedBank ? BANK_LABEL[detectedBank.bank] ?? detectedBank.bank : "—"}</Meta>} />
               <Row
                 title="У файлі"
@@ -302,7 +315,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
           {hasSelectedTransfers && (
             <Section caption="Куди переказувати">
               <Group>
-                <Row onClick={() => setPickTarget(true)} title="Скарбничка" trailing={<Meta>{target?.name ?? "Оберіть"}</Meta>} chevron />
+                <Row onClick={() => setPickTarget(true)} title="Скарбничка" trailing={<AccountValue account={target} />} chevron />
               </Group>
               <Footnote>У виписці є перекази (напр. округлення на скарбничку): оберіть рахунок, на який вони йдуть.</Footnote>
             </Section>
@@ -354,6 +367,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
                       <span>{on && <HiCheck size={16} />}</span>
                     </Check>
                     <Main type="button" onClick={() => actions.setEditingTx({ index, data: tx })}>
+                      <Found tx={tx} counterparties={data.counterparties} />
                       <Text>
                         <Title>{label}</Title>
                         <Sub $warn={!cat && tx.type !== "transfer" && !tx.is_duplicate}>

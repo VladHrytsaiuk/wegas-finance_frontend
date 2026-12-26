@@ -15,6 +15,7 @@ import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
+import { AccountValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { createCounterpartyApi, getCounterpartiesApi } from "../../../services/apiCounterparties";
@@ -198,12 +199,12 @@ export function TemplateSheet({ template, initial, asPayment, onClose }: Props) 
           <Row
             onClick={() => setPicker("merchant")}
             title={form.type === "income" ? "Від кого" : "Де"}
-            trailing={<Meta>{merchant?.name ?? "Необовʼязково"}</Meta>}
+            trailing={<CounterpartyValue cp={merchant} />}
             chevron
           />
         )}
-        <Row onClick={() => setPicker("account")} title={isTransfer ? "Звідки" : "Рахунок"} trailing={<Meta>{account?.name ?? "Обрати"}</Meta>} chevron />
-        {isTransfer && <Row onClick={() => setPicker("target")} title="Куди" trailing={<Meta>{target?.name ?? "Обрати"}</Meta>} chevron />}
+        <Row onClick={() => setPicker("account")} title={isTransfer ? "Звідки" : "Рахунок"} trailing={<AccountValue account={account} empty="Обрати" />} chevron />
+        {isTransfer && <Row onClick={() => setPicker("target")} title="Куди" trailing={<AccountValue account={target} empty="Обрати" />} chevron />}
         <Row
           onClick={() => setPicker("tags")}
           title="Теги"

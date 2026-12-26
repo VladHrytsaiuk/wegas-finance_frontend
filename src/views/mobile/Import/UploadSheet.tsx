@@ -11,6 +11,7 @@ import { getAccountsApi, type Account } from "../../../services/apiAccounts";
 import { detectStatementApi, type DetectedStatement } from "../../../services/apiImport";
 import { createInboxPhotoApi, ingestReceiptUrlApi, ingestReceiptXmlApi, type InboxEntry } from "../../../services/apiInbox";
 import { compressImage } from "../../../utils/compressor";
+import { useAccountBank } from "../../../mobile/accountBank";
 import { AccountTile } from "../../../mobile/accountTile";
 import { AccountGroups } from "../../../mobile/ui/AccountGroups";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
@@ -71,6 +72,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const bankOf = useAccountBank();
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState("");
   const [statement, setStatement] = useState<{ file: File; found: DetectedStatement } | null>(null);
@@ -189,7 +191,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
     const likely = usable.filter((a) => suggested.includes(a.id));
     const others = usable.filter((a) => !suggested.includes(a.id));
     const row = (a: Account) => (
-      <Row key={a.id} onClick={() => setAccount(a)} leading={<AccountTile account={a} />} title={a.name} subtitle={a.card_number ? `•• ${a.card_number.slice(-4)}` : a.currency} chevron />
+      <Row key={a.id} onClick={() => setAccount(a)} leading={<AccountTile account={a} />} title={a.name} subtitle={[bankOf(a), a.card_number ? `•• ${a.card_number.slice(-4)}` : a.currency].filter(Boolean).join(" · ")} chevron />
     );
     return (
       <Sheet open={open} onOpenChange={onOpenChange} title="Чия це виписка?">
