@@ -5,6 +5,7 @@ import {
   HiOutlineArrowRightOnRectangle,
   HiOutlineCog6Tooth,
   HiOutlinePuzzlePiece,
+  HiOutlineQuestionMarkCircle,
   HiOutlineRectangleGroup,
   HiOutlineShieldCheck,
   HiOutlineTag,
@@ -16,6 +17,7 @@ import styled from "styled-components";
 
 import { useWorkspace } from "../../../context/WorkspaceContext";
 import { usePageTitle } from "../../../hooks/usePageTitle";
+import { useOnboarding } from "../Onboarding/state";
 import { useSettingsLayout } from "../../../hooks/Settings/useSettingsLayout";
 import { getMeApi, getUsersApi } from "../../../services/apiUsers";
 import { useOutbox } from "../../../offline/outbox";
@@ -58,6 +60,7 @@ function MobileSettings() {
   const { actions } = useSettingsLayout();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const waiting = useOutbox().length;
+  const onboarding = useOnboarding();
 
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: getMeApi });
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
@@ -137,6 +140,18 @@ function MobileSettings() {
             to="/settings/security"
             leading={icon(<HiOutlineShieldCheck size={18} />)}
             title="Безпека"
+            chevron
+          />
+        </Group>
+
+        <Group>
+          <Row
+            onClick={() => {
+              onboarding.restart();
+              navigate("/dashboard");
+            }}
+            leading={icon(<HiOutlineQuestionMarkCircle size={18} />)}
+            title="Як тут усе працює"
             chevron
           />
         </Group>

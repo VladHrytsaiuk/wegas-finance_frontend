@@ -1,4 +1,5 @@
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode, useEffect } from "react";
+import { ADD_EVENT } from "../views/mobile/Onboarding/state";
 import { NavLink, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import { useQuery } from "@tanstack/react-query";
@@ -161,6 +162,11 @@ export function TabBar() {
     if (!investing) openKeyboard();
     setIsMenuOpen(true);
   };
+  // «Перші кроки» відкривають те саме, що й «+».
+  useEffect(() => {
+    window.addEventListener(ADD_EVENT, add);
+    return () => window.removeEventListener(ADD_EVENT, add);
+  });
 
   const starts = (path: string) => pathname.startsWith(path);
   const home = <HiOutlineHome aria-hidden="true" />;

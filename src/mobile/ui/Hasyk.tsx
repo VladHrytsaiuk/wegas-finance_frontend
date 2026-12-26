@@ -6,8 +6,8 @@ import styled from "styled-components";
 // разів, Гасик завмирає: постійний рух біля цифр заважає читати.
 
 export type HasykPose =
-  | "aktyvy" | "aptechka" | "biudzhet" | "biudzhet-spokiy" | "borh" | "borhiv-nema" | "cheky" | "investytsii" | "katehorii" | "kava" | "komunalka" | "moneta" | "nema-internetu" | "perekaz" | "pokupky" | "pomylka"
-  | "poshuk" | "privit" | "rekord" | "rodyna" | "shablony" | "spokiy" | "statystyka" | "sviata" | "tsil" | "tykho" | "uspikh" | "vidkladaiemo"
+  | "aktyvy" | "aptechka" | "biudzhet" | "biudzhet-spokiy" | "borh" | "borhiv-nema" | "cheky" | "donka" | "investytsii" | "katehorii" | "kava" | "komunalka" | "moneta" | "nema-internetu" | "perekaz" | "pokupky" | "pomylka"
+  | "poshuk" | "privit" | "rekord" | "rodyna" | "shablony" | "spokiy" | "statystyka" | "sviata" | "syn" | "tsil" | "tykho" | "uspikh" | "vidkladaiemo"
   | "vishlist" | "zakhyst" | "zavantazhennia";
 
 /** Полотно, не таке, як звичайне 640 × 640. */
