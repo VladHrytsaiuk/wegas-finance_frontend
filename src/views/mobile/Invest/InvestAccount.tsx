@@ -13,7 +13,7 @@ import { NavBar } from "../../../mobile/ui/NavBar";
 import { ActionButton, Actions, Body, DetailHero, Page } from "../../../mobile/ui/Page";
 import { DataState } from "./DataState";
 import { AccountSheet } from "./AccountSheet";
-import { ACCOUNT_KIND, amountHeld, exact, money, SOURCE_NAME, timeText } from "./format";
+import { ACCOUNT_KIND, amountHeld, currencyName, exact, money, SOURCE_NAME, timeText } from "./format";
 import { InvestAdd, InvestUpload } from "./lazySheets";
 import { Lazy } from "./layout";
 import { ClassTile, Gain, InvestAccountTile, Notice } from "./parts";
@@ -74,6 +74,8 @@ export default function InvestAccount() {
   const holdings = account.holdings ?? [];
   const assets = holdings.filter((h) => h.instrument_id);
   const cash = holdings.filter((h) => !h.instrument_id);
+  // Банк чи брокер буває в кількох валютах одразу: показуємо ті, що справді там є.
+  const used = [...new Set(holdings.map((h) => h.currency))];
   const sync = account.connection;
   const actions: MenuAction[] = [
     { label: "Змінити", icon: editIcon, onSelect: () => setOpened("edit") },
@@ -121,7 +123,7 @@ export default function InvestAccount() {
                   to={`/investments/portfolio/${h.instrument_id}`}
                   leading={<ClassTile type={h.class} />}
                   title={h.name}
-                  subtitle={amountHeld(h)}
+                  subtitle={h.currency !== currency && h.value_own && h.kind !== "deposit" ? `${amountHeld(h)}, ${balanceText(exact(h.value_own, h.currency))}` : amountHeld(h)}
                   trailing={
                     <>
                       <Amount>{money(h.value, currency)}</Amount>
@@ -155,7 +157,7 @@ export default function InvestAccount() {
         )}
         <Section title="Про рахунок">
           <Group>
-            <Row title="Валюта" trailing={<Meta>{account.currency}</Meta>} />
+            {used.length > 0 && <Row title={used.length > 1 ? "Валюти" : "Валюта"} trailing={<Meta>{used.map(currencyName).join(", ")}</Meta>} />}
             <Row title="Купівлі" trailing={<Meta>{account.track_cash ? "з грошей на рахунку" : "одразу з картки"}</Meta>} />
           </Group>
         </Section>

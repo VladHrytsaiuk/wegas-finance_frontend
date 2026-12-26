@@ -60,6 +60,10 @@ export const signedPercent = (value: Value) => {
   return `${n > 0 ? "+" : ""}${percent(n)}`;
 };
 
+/** Дохідність у валюті показу. Старий сервер знає лише гривню й долар: євро тоді не показуємо. */
+export const yearly = <T,>(currency: string, own: T | null | undefined, uah: T | null, usd: T | null): T | null =>
+  own !== undefined ? own : currency === "UAH" ? uah : currency === "USD" ? usd : null;
+
 export const isZero = (value: Value) => Math.abs(numberOf(value)) < 0.005;
 export const isNegative = (value: Value) => numberOf(value) <= -0.005;
 

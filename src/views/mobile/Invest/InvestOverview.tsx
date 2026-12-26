@@ -10,7 +10,7 @@ import { Legend } from "../Statistics/parts";
 import { DataState } from "./DataState";
 import { AccountSheet } from "./AccountSheet";
 import { LineChart } from "./charts";
-import { classColor, dayText, isNegative, isZero, money, percent, signed, signedPercent } from "./format";
+import { classColor, dayText, isNegative, isZero, money, percent, signed, signedPercent, yearly } from "./format";
 import { FreeMoneySheet } from "./FreeMoneySheet";
 import { InvestAdd } from "./lazySheets";
 import { InvestScreen, Lazy } from "./layout";
@@ -60,7 +60,7 @@ export default function InvestOverview() {
   const held = !isZero(data.withdrawn);
   const invested = Number(data.contributed) - Number(data.withdrawn);
   const earned = data.result.total;
-  const year = currency === "UAH" ? returns.xirr_uah : returns.xirr_usd;
+  const year = yearly(currency, returns.xirr, returns.xirr_uah, returns.xirr_usd);
   const settled = returns.days >= 90;
   // Порівнюємо з інфляцією лише гривневу дохідність: інфляція теж гривнева.
   const real = currency === "UAH" && settled && returns.real !== null ? Number(returns.real) : null;
@@ -210,7 +210,11 @@ export default function InvestOverview() {
             <dt>{isNegative(earned) ? "Зараз у мінусі" : "Заробіток"}</dt>
             <dd>
               <Change $value={earned}>{signed(earned, currency)}</Change>
-              {!isZero(data.result.fx) && <small>з них через курс {signed(data.result.fx, currency)}</small>}
+              {!isZero(data.result.fx) && (
+                <small>
+                  самі активи {signed(Number(earned) - Number(data.result.fx), currency)}, курс {signed(data.result.fx, currency)}
+                </small>
+              )}
             </dd>
           </div>
           {year !== null && settled && (

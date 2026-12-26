@@ -10,9 +10,10 @@ import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 import { useUrlState } from "../../../mobile/useUrlState";
 import { Breakdown, Legend } from "../Statistics/parts";
 import { ShareRing } from "../Statistics/ShareRing";
+import { AssetResults } from "./AssetResults";
 import { DataState } from "./DataState";
 import { LineChart } from "./charts";
-import { classColor, countryName, currencyName, dayText, isNegative, isZero, money, percent, signed, signedPercent, sliceColor } from "./format";
+import { classColor, countryName, currencyName, dayText, isNegative, isZero, money, percent, signed, signedPercent, sliceColor, yearly } from "./format";
 import { InvestScreen } from "./layout";
 import { Change, CurrencySwitch, Dot, Facts, Lead, Stack } from "./parts";
 import { AttentionList } from "./rows";
@@ -31,6 +32,7 @@ const BY: { value: By; label: string }[] = [
   { value: "instrument", label: "Актив" },
 ];
 const TOP = 6;
+const TO: Record<string, string> = { UAH: "гривні", USD: "долара", EUR: "євро" };
 
 const Table = styled.table`
   width: 100%;
@@ -99,8 +101,8 @@ export default function InvestAnalytics() {
   const { currency, returns, result } = data;
   const show = (value: string | number) => money(value, currency);
   const inUah = currency === "UAH";
-  const year = inUah ? returns.xirr_uah : returns.xirr_usd;
-  const time = inUah ? returns.twr_uah : returns.twr_usd;
+  const year = yearly(currency, returns.xirr, returns.xirr_uah, returns.xirr_usd);
+  const time = yearly(currency, returns.twr, returns.twr_uah, returns.twr_usd);
   const settled = returns.days >= 90;
 
   const slices = data.allocation[by].filter((s) => Number(s.value) > 0);
@@ -117,7 +119,7 @@ export default function InvestAnalytics() {
   const parts = [
     { title: "Активи подорожчали", minus: "Активи подешевшали", value: result.price },
     { title: "Купони, дивіденди, відсотки", value: result.income },
-    { title: "Валюта зросла до гривні", minus: "Валюта впала до гривні", value: result.fx },
+    { title: "Зміна курсів валют", text: `Як ваші інші валюти змінилися до ${TO[currency] ?? currency}`, value: result.fx },
     { title: "Комісії", minus: "Комісії", value: result.fees },
   ].filter((p) => !isZero(p.value));
 
@@ -240,7 +242,7 @@ export default function InvestAnalytics() {
               <dt>Уже у вас</dt>
               <dd>
                 {signed(data.realized, currency)}
-                <small>продажі, виплати, комісії</small>
+                <small>купони, виплати, продажі</small>
               </dd>
             </div>
             <div>
@@ -253,11 +255,12 @@ export default function InvestAnalytics() {
           </Facts>
           <Group>
             {parts.map((p) => (
-              <Row key={p.title} title={isNegative(p.value) ? (p.minus ?? p.title) : p.title} trailing={<Change $value={p.value}>{signed(p.value, currency)}</Change>} />
+              <Row key={p.title} title={isNegative(p.value) ? (p.minus ?? p.title) : p.title} subtitle={p.text} wrapSubtitle trailing={<Change $value={p.value}>{signed(p.value, currency)}</Change>} />
             ))}
           </Group>
         </Stack>
       </Section>
+      <AssetResults assets={data.assets ?? []} currency={currency} />
       {settled && year !== null && (
         <Section title="Чи вигідно">
           <Facts>

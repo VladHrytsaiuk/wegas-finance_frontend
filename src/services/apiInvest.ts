@@ -43,10 +43,33 @@ export interface InvestReturns {
   xirr_usd: Num | null;
   twr_uah: Num | null;
   twr_usd: Num | null;
+  /** У валюті показу; старий сервер не віддає. */
+  xirr?: Num | null;
+  twr?: Num | null;
   inflation: Num | null;
   real: Num | null;
   since: string;
   days: number;
+}
+
+/** Виписка про один актив: що дав він сам і що змінив курс. */
+export interface InvestAssetResult {
+  instrument_id: string;
+  name: string;
+  class: string;
+  currency: string;
+  held: boolean;
+  /** У валюті активу. */
+  cost: Num;
+  value: Num;
+  proceeds: Num;
+  own: InvestResult;
+  own_pct: Num;
+  /** Курс до валюти показу: у дні купівлі й сьогодні. */
+  rate_then: Num;
+  rate_now: Num;
+  /** У валюті показу. */
+  result: InvestResult;
 }
 
 export interface InvestPoint {
@@ -145,6 +168,9 @@ export interface InvestHolding {
   gain: Num;
   gain_pct: Num;
   share: Num;
+  /** У валюті активу; старий сервер не віддає. */
+  value_own?: Num;
+  gain_own?: Num;
   maturity_date: string;
 }
 
@@ -301,6 +327,8 @@ export interface InvestInstrumentCard {
   result: InvestResult;
   xirr_uah: Num | null;
   xirr_usd: Num | null;
+  xirr?: Num | null;
+  asset?: InvestAssetResult;
   ytm_held: Num | null;
   ytm_market: Num | null;
   accrued: Num;
@@ -416,6 +444,7 @@ export interface InvestAnalytics {
   series: InvestPoint[];
   allocation: Record<"class" | "currency" | "account" | "country" | "instrument", InvestSlice[]>;
   by_class: { key: AssetClass; name: string; value: Num; result: InvestResult }[];
+  assets?: InvestAssetResult[];
   years: { year: string; realized: Num; income: Num; fees: Num }[];
   net_worth: { date: string; cash: Num; investments: Num }[];
   warnings: InvestAttention[];

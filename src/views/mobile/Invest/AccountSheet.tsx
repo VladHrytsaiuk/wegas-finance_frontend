@@ -163,7 +163,8 @@ export function AccountSheet({ open, onOpenChange, account, nested, onSaved }: P
         <>
           <Group>
             <FieldRow title="Назва" placeholder="Напр. ОВДП у monobank" value={form.name} onChange={(name) => set({ name })} />
-            <Row title="Основна валюта" trailing={<CurrencyPick label="Валюта рахунку" value={form.currency} onChange={(currency) => set({ currency })} />} />
+            {/* Без грошей на рахунку валюта є лише в самих активів: приват продає ОВДП і в гривні, і в доларах, і в євро. */}
+            {form.track_cash && <Row title="Основна валюта" trailing={<CurrencyPick label="Валюта рахунку" value={form.currency} onChange={(currency) => set({ currency })} />} />}
             <PickRow title="Що це" value={form.kind} onChange={(kind) => set({ kind: kind as InvestAccountKind })} options={KINDS} />
             {account && (
               <PickRow

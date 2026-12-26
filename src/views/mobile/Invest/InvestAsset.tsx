@@ -16,7 +16,7 @@ import { AssetFormSheet } from "./AssetFormSheet";
 import { choiceOf } from "./AssetPicker";
 import { LineChart } from "./charts";
 import { ConfirmPayoutSheet } from "./ConfirmPayoutSheet";
-import { amountHeld, countryName, dayText, daysTo, exact, isZero, money, percent, price, PRICE_SOURCE, quantity, shortDay, signed, signedPercent } from "./format";
+import { amountHeld, countryName, dayText, daysTo, exact, isZero, money, percent, price, PRICE_SOURCE, quantity, shortDay, signed, signedPercent, yearly } from "./format";
 import { InvestAdd } from "./lazySheets";
 import { Lazy } from "./layout";
 import type { FormKind } from "./operationForm";
@@ -67,7 +67,7 @@ function Card({ data, onBack }: { data: InvestInstrumentCard; onBack: () => void
   const matured = !!x.maturity_date && daysTo(x.maturity_date) <= 0;
   const close = () => setOpened(null);
   const accountName = (accountId: string) => portfolio?.accounts.find((a) => a.id === accountId)?.name ?? "";
-  const year = currency === "UAH" ? data.xirr_uah : data.xirr_usd;
+  const year = yearly(currency, data.xirr, data.xirr_uah, data.xirr_usd);
   const firstDay = data.operations.length ? data.operations[data.operations.length - 1].date : "";
   const settled = firstDay && -daysTo(firstDay) >= 90;
   const upcoming = data.payouts.filter((p) => p.status !== "received");
@@ -137,6 +137,15 @@ function Card({ data, onBack }: { data: InvestInstrumentCard; onBack: () => void
             <div>
               <dt>Вкладено</dt>
               <dd>{money(data.cost, currency)}</dd>
+            </div>
+          )}
+          {data.asset && !cash && x.currency !== currency && !isZero(data.asset.own.total) && (
+            <div>
+              <dt>Сам актив, без курсу</dt>
+              <dd>
+                {signed(data.asset.own.total, x.currency)}
+                <small>{signedPercent(data.asset.own_pct)} від купівлі, з виплатами</small>
+              </dd>
             </div>
           )}
           {held && now && !deposit && !cash && (
