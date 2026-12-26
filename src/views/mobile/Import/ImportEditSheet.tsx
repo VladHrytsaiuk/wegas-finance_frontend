@@ -153,15 +153,12 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
             <Row
               onClick={() => setPicker("counterparty")}
               title="Контрагент"
-              subtitle={unlisted ? (adding ? "буде додано під час імпорту" : "немає у списку") : undefined}
+              subtitle={unlisted ? (adding ? "буде додано" : "немає у списку") : undefined}
               trailing={<Meta>{cp?.name ?? (cpName || "Не вказано")}</Meta>}
               chevron
             />
             {unlisted && role !== "child" && (
               <Row title="Додати в контрагенти" trailing={<Switch label="Додати в контрагенти" checked={adding} onChange={() => setAdding(!adding)} />} />
-            )}
-            {willAdd && (
-              <Row title="Назва" trailing={<RowInput aria-label="Назва нового контрагента" value={newCp.name} onChange={(e) => setNewCp({ ...newCp, name: e.target.value })} />} />
             )}
             <Row
               onClick={() => setPicker("category")}
@@ -170,26 +167,30 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
               chevron
             />
           </Group>
-          {willAdd && (
-            <>
-              <Segmented
-                label="Тип контрагента"
-                value={newCp.type}
-                onChange={(kind) => setNewCp({ ...newCp, type: kind })}
-                options={[
-                  { value: "shop", label: "Магазин" },
-                  { value: "person", label: "Людина" },
-                  { value: "other", label: "Інше" },
-                ]}
-              />
-              <Footnote>
-                {newCp.name.trim().toLowerCase() === cpName.trim().toLowerCase()
-                  ? "Додамо один раз для всіх рядків із цією назвою."
-                  : `Додамо один раз для всіх рядків «${cpName}». Наступна виписка впізнає контрагента, лише якщо назва збігається з банківською.`}
-              </Footnote>
-            </>
-          )}
           {transaction.predicted_category && !catId && <Footnote>Прогноз банку не збігся з жодною вашою категорією.</Footnote>}
+        </Section>
+      )}
+
+      {willAdd && (
+        <Section caption="Новий контрагент">
+          <Segmented
+            label="Тип контрагента"
+            value={newCp.type}
+            onChange={(kind) => setNewCp({ ...newCp, type: kind })}
+            options={[
+              { value: "shop", label: "Магазин" },
+              { value: "person", label: "Людина" },
+              { value: "other", label: "Інше" },
+            ]}
+          />
+          <Group>
+            <Row title="Назва" trailing={<RowInput aria-label="Назва нового контрагента" value={newCp.name} onChange={(e) => setNewCp({ ...newCp, name: e.target.value })} />} />
+          </Group>
+          <Footnote>
+            {newCp.name.trim().toLowerCase() === cpName.trim().toLowerCase()
+              ? "Додамо під час імпорту, один раз для всіх рядків із цією назвою."
+              : `Додамо під час імпорту, один раз для всіх рядків «${cpName}». Наступна виписка впізнає контрагента, лише якщо назва збігається з банківською.`}
+          </Footnote>
         </Section>
       )}
 
