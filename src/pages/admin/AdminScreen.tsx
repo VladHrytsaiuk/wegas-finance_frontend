@@ -24,7 +24,7 @@ export const ListAndDetail = styled.div<{ $wideList?: boolean }>`
   gap: ${FRAME_GAP}px;
   align-items: start;
 
-  @container board (min-width: 721px) {
+  @container board (min-width: 753px) {
     & > * {
       max-height: calc(100dvh - ${2 * FRAME_GAP}px);
       overflow-y: auto;
@@ -36,7 +36,7 @@ export const ListAndDetail = styled.div<{ $wideList?: boolean }>`
     }
   }
 
-  @container board (max-width: 720px) {
+  @container board (max-width: 752px) {
     grid-template-columns: minmax(0, 1fr);
   }
 `;

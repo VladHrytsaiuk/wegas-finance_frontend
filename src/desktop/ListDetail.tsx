@@ -160,6 +160,7 @@ export function ListDetail({ base, list, detail, deep }: ListDetailProps) {
 }
 
 export const Scroller = styled.div`
+  container: board / inline-size;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -168,7 +169,6 @@ export const Scroller = styled.div`
 /** Дошка: блоки лежать на власних панелях, тож сам екран тла й полів не має. */
 export const BoardFrame = styled.div`
   ${frame}
-  container: board / inline-size;
 
   & > [data-m-screen],
   & > [data-m-screen] > div {
