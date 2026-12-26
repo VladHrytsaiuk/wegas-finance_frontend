@@ -2,6 +2,7 @@ import { isSameDay, subDays } from "date-fns";
 
 import { plural } from "../../mobile/plural";
 import type { AuditLog } from "../../services/apiAdminUsers";
+import { DATA_KINDS } from "./dataKinds";
 
 // Журнал словами: сервер зберігає коди подій і JSON з подробицями.
 
@@ -22,6 +23,7 @@ const ACTIONS: Record<string, string> = {
   force_logout: "Сеанси завершено",
   grant_admin: "Надано доступ до адмін-панелі",
   revoke_admin: "Забрано доступ до адмін-панелі",
+  purge_data: "Дані стерто назавжди",
   create_category: "Додано категорію",
   update_category: "Змінено категорію",
   archive_category: "Категорію прибрано в архів",
@@ -91,7 +93,7 @@ export function auditSubject(log: AuditLog) {
 
 /** Що варто помітити: невдалі входи, блокування, доступ до панелі. */
 export const isAlarming = (log: AuditLog) =>
-  ["sign_in_failed", "block_user", "grant_admin"].includes(log.action) ||
+  ["sign_in_failed", "block_user", "grant_admin", "purge_data"].includes(log.action) ||
   (log.action === "toggle_maintenance" && !!changesOf(log).enabled);
 
 const FIELDS: Record<string, string> = {
@@ -100,6 +102,9 @@ const FIELDS: Record<string, string> = {
   device: "Пристрій",
   attempts: "Спроб",
   name: "Назва",
+  kind: "Що саме",
+  deleted_only: "Лише видалене",
+  removed: "Записів",
   type: "Тип",
   icon: "Іконка",
   color: "Колір",
@@ -114,6 +119,7 @@ export function auditFields(log: AuditLog): { label: string; value: string }[] {
     const value = changes[key];
     if (value === undefined || value === null || value === "") return [];
     if (typeof value === "boolean") return [{ label, value: value ? "Так" : "Ні" }];
+    if (key === "kind" && log.action === "purge_data") return [{ label, value: DATA_KINDS[String(value)]?.title ?? String(value) }];
     if (key === "logo" && value === "svg") return [{ label, value: "Свій SVG" }];
     return [{ label, value: key === "type" ? (TYPE_NAMES[String(value)] ?? String(value)) : String(value) }];
   });

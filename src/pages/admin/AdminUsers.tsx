@@ -17,6 +17,7 @@ import { SearchField } from "../../mobile/ui/SearchField";
 import { Sheet, SheetTextButton } from "../../mobile/ui/Sheet";
 import type { AdminUser } from "../../services/apiAdminUsers";
 import { AdminScreen, ListAndDetail, Loading, LoadProblem, Pager, Panel } from "./AdminScreen";
+import { UserData } from "./UserData";
 
 // Користувачі: список із пошуком, поруч (на телефоні — у панелі) сам акаунт і
 // все, що з ним можна зробити.
@@ -130,6 +131,7 @@ function Account({ user }: { user: AdminUser }) {
   const access = useSetAccess();
   const sessions = useEndSessions();
   const [ask, setAsk] = useState<Ask>(null);
+  const [showData, setShowData] = useState(false);
   const isMe = me?.id === user.id;
   const busy = block.isPending || access.isPending || sessions.isPending;
   const name = user.name || user.email;
@@ -209,6 +211,10 @@ function Account({ user }: { user: AdminUser }) {
         </Group>
         {isMe && <Footnote>Це ваш акаунт: заблокувати себе чи забрати власний доступ не можна.</Footnote>}
       </Section>
+      <Group>
+        <Row onClick={() => setShowData((on) => !on)} expanded={showData} title="Керувати даними" />
+      </Group>
+      {showData && <UserData userId={user.id} />}
       <ConfirmSheet
         open={!!ask}
         onOpenChange={(next) => !next && setAsk(null)}

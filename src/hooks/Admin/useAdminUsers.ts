@@ -4,9 +4,12 @@ import {
   endUserSessionsApi,
   getAdminUsersApi,
   getAuditApi,
+  getUserDataApi,
+  purgeUserDataApi,
   setUserAccessApi,
   setUserBlockedApi,
   type AuditKind,
+  type PurgeInput,
 } from "../../services/apiAdminUsers";
 import { useAdminAction } from "./useAdminAction";
 
@@ -31,6 +34,12 @@ export const useSetAccess = () =>
   useAdminAction(({ id, on }: Target) => setUserAccessApi(id, on), ({ on }) => (on ? "Доступ надано" : "Доступ забрано"));
 
 export const useEndSessions = () => useAdminAction((id: string) => endUserSessionsApi(id), () => "Сеанси завершено");
+
+export const useUserData = (id: string) =>
+  useQuery({ queryKey: ["admin", "user-data", id], queryFn: () => getUserDataApi(id) });
+
+export const usePurgeData = (id: string) =>
+  useAdminAction((input: PurgeInput) => purgeUserDataApi(id, input), () => "Стерто назавжди");
 
 export const useAudit = (page = 0, kind: AuditKind = "", limit = ADMIN_PAGE) =>
   useQuery({

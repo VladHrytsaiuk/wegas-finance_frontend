@@ -50,6 +50,44 @@ export const setUserAccessApi = async (id: string, is_platform_admin: boolean) =
   await api.post(`/admin/users/${id}/role`, { is_platform_admin });
 };
 
+export interface AdminDataAccount {
+  id: string;
+  name: string;
+  owner_name: string;
+  currency: string;
+  is_synced: boolean;
+  deleted_at: number | null;
+  operations: number;
+  /** Перекази, друга половина яких на іншому рахунку зникне теж. */
+  shared_transfers: number;
+}
+
+export interface AdminDataSection {
+  kind: string;
+  total: number;
+  /** З них уже видалені в застосунку, але ще є в базі. */
+  deleted: number;
+}
+
+export interface AdminUserData {
+  family: string;
+  members: string[];
+  accounts: AdminDataAccount[];
+  sections: AdminDataSection[];
+}
+
+export interface PurgeInput {
+  kind: string;
+  account_id?: string;
+  deleted_only?: boolean;
+}
+
+export const getUserDataApi = async (id: string) => (await api.get<AdminUserData>(`/admin/users/${id}/data`)).data;
+
+/** Стирає назавжди; повертає, скільки записів зникло. */
+export const purgeUserDataApi = async (id: string, input: PurgeInput) =>
+  (await api.post<{ removed: number }>(`/admin/users/${id}/data/purge`, input)).data;
+
 /** accounts — події людей (входи, реєстрації, сім'ї); admin — дії в панелі; порожньо — усе. */
 export type AuditKind = "" | "accounts" | "admin";
 
