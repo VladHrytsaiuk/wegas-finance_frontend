@@ -75,6 +75,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   const [failed, setFailed] = useState(false);
   const [detectedBank, setDetectedBank] = useState<{ bank: string; corrected: boolean } | null>(null);
   const [transactions, setTransactions] = useState<ExtendedTransaction[]>([]);
+  const [general, setGeneral] = useState<Record<string, string>>({});
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(
     new Set(),
   );
@@ -130,8 +131,13 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
       const data = await uploadBankStatementApi(account.id, autoDetect ? "auto" : bankType, file);
       if (data.bank_type) setDetectedBank({ bank: data.bank_type, corrected: !!data.bank_corrected });
 
+      // Загальну «Інше» сервер міг щойно створити: тоді її ще немає в нашому списку
+      const missing = [...data.transactions.map((tx) => tx.predicted_category), ...Object.values(data.general_categories ?? {})]
+        .some((id) => id && !categories.some((c) => c.id === id));
+      const known = missing ? await queryClient.fetchQuery({ queryKey: ["categories"], queryFn: getCategoriesApi, staleTime: 0 }) : categories;
+
       const processed = data.transactions.map((tx): ExtendedTransaction => {
-        const foundCategory = categories.find(
+        const foundCategory = known.find(
           (c: Category) => c.id === tx.predicted_category,
         );
         const foundCounterparty = counterparties.find(
@@ -145,6 +151,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
         };
       });
 
+      setGeneral(data.general_categories ?? {});
       setTransactions(processed);
 
       const initialSelected = new Set<number>();
@@ -186,20 +193,25 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   };
 
   const handleFillEmptyCategories = () => {
-    let fallbackCat = categories.find(
-      (c: Category) => c.name.toLowerCase() === "інше",
-    );
-    if (!fallbackCat && categories.length > 0) fallbackCat = categories[0];
-    if (!fallbackCat) {
+    // «Інше» є майже в кожному розділі: беремо загальну свого типу, інакше покупка
+    // опинялась у чужому розділі чи навіть у доходах.
+    const fallbackFor = (type: string) => {
+      const fromServer = categories.find((c) => c.id === general[type]);
+      if (fromServer) return fromServer;
+      const named = categories.filter((c: Category) => c.type === type && c.name.toLowerCase() === "інше");
+      return named.find((c) => !c.parent_id) ?? (named.length === 1 ? named[0] : undefined);
+    };
+    const empty = transactions.filter((tx) => !tx.category_id && !tx.is_duplicate && tx.type !== "transfer");
+    if (empty.some((tx) => !fallbackFor(tx.type))) {
       toast.error(
-        t("export_import:importModal.error_no_categories", "Не знайдено жодної категорії"),
+        t("export_import:importModal.error_no_categories", "Загальної категорії «Інше» немає. Виберіть категорію в рядку."),
       );
       return;
     }
 
     const updatedTransactions = transactions.map((tx) => {
       if (tx.category_id || tx.is_duplicate || tx.type === "transfer") return tx;
-      return { ...tx, category_id: fallbackCat.id };
+      return { ...tx, category_id: fallbackFor(tx.type)!.id, category_unsure: true };
     });
 
     setTransactions(updatedTransactions);
@@ -210,7 +222,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
     });
     setSelectedIndices(newSelected);
 
-    toast.success(t("export_import:importModal.success_fill", { name: fallbackCat.name }));
+    toast.success(t("export_import:importModal.success_fill", { name: "Інше" }));
   };
 
   const handleSaveEdit = (updated: Partial<ExtendedTransaction>) => {

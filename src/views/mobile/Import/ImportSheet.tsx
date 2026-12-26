@@ -8,6 +8,7 @@ import styled from "styled-components";
 import { useImportModal } from "../../../hooks/Import/useImportModal";
 import { useSettings } from "../../../context/SettingsContext";
 import { createCounterpartyApi } from "../../../services/apiCounterparties";
+import type { ExtendedTransaction } from "../../../components/import/ImportTypes";
 import type { Account } from "../../../services/apiAccounts";
 import type { Counterparty } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
@@ -157,6 +158,9 @@ interface Props {
   onAnotherFile?: () => void;
 }
 
+/** Без категорії або з загальною, бо магазин не впізнано. */
+const toCheck = (t: ExtendedTransaction) => !t.is_duplicate && t.type !== "transfer" && (!t.category_id || (!!t.category_unsure && !t.is_potential_duplicate));
+
 export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount, onAnotherFile }: Props) {
   const queryClient = useQueryClient();
   const { language } = useSettings();
@@ -182,7 +186,8 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
     const fresh = transactions.filter((t) => !t.is_duplicate && !t.is_potential_duplicate);
     const transfers = fresh.filter((t) => t.type === "transfer" && t.target_account_id).length;
     const unsure = fresh.filter((t) => t.own_transfer && t.type !== "transfer").length;
-    return { transfers, unsure, total: transactions.length, exact, similar, fresh: transactions.length - exact - similar, noCat };
+    const check = transactions.filter(toCheck).length;
+    return { check, transfers, unsure, total: transactions.length, exact, similar, fresh: transactions.length - exact - similar, noCat };
   }, [transactions]);
 
   const visible = useMemo(
@@ -190,7 +195,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
       transactions
         .map((tx, index) => ({ tx, index }))
         .filter(({ tx }) =>
-          filter === "all" ? true : filter === "dups" ? tx.is_duplicate || tx.is_potential_duplicate : !tx.is_duplicate && tx.type !== "transfer" && !tx.category_id,
+          filter === "all" ? true : filter === "dups" ? tx.is_duplicate || tx.is_potential_duplicate : toCheck(tx),
         ),
     [transactions, filter],
   );
@@ -316,7 +321,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
             onChange={setFilter}
             options={[
               { value: "all", label: "Усі" },
-              { value: "nocat", label: counts.noCat ? `Без категорії · ${counts.noCat}` : "Без категорії" },
+              { value: "nocat", label: counts.check ? `Перевірити · ${counts.check}` : "Перевірити" },
               { value: "dups", label: counts.exact + counts.similar ? `Дублікати · ${counts.exact + counts.similar}` : "Дублікати" },
             ]}
           />
@@ -354,6 +359,11 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
                         <Sub $warn={!cat && tx.type !== "transfer" && !tx.is_duplicate}>
                           {format(new Date(tx.date), "dd.MM HH:mm")} · {cat ?? "Без категорії"}
                         </Sub>
+                        {tx.category_unsure && toCheck(tx) && !tx.own_transfer && (
+                          <Tags>
+                            <Tag $color="var(--m-warn)">Перевірте категорію</Tag>
+                          </Tags>
+                        )}
                         {tx.own_transfer && tx.type !== "transfer" && !tx.is_duplicate && !tx.is_potential_duplicate && (
                           <Tags>
                             <Tag $color="var(--m-warn)">Схоже на переказ</Tag>
@@ -375,7 +385,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
               })
             )}
           </Group>
-          <Footnote style={{ margin: 0 }}>Категорії й контрагенти визначені автоматично: натисніть на рядок, щоб перевірити або змінити.</Footnote>
+          <Footnote style={{ margin: 0 }}>Категорії й контрагенти визначені автоматично. Що не впізнали, потрапляє в загальну «Інше» з позначкою: натисніть на рядок, щоб змінити.</Footnote>
         </>
       )}
 

@@ -23,6 +23,8 @@ export interface ImportPreviewTransaction {
   existing_transaction?: ExistingTransactionDB;
   /** Схоже на переказ між своїми рахунками чи обмін валют. */
   own_transfer?: boolean;
+  /** Магазин не впізнано: категорія загальна («Інше») або порожня. */
+  category_unsure?: boolean;
   target_account_id?: string;
   /** Сума на другому рахунку, коли там інша валюта. */
   target_amount?: number;

@@ -82,6 +82,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
       counterparty_id: type === "transfer" ? "" : cpId,
       counterparty_name: type === "transfer" ? "" : cp?.name ?? cpName,
       category_id: type === "transfer" ? "" : catId,
+      category_unsure: false,
       ...(type === "transfer"
         ? {
             transfer_direction: incoming ? "in" : "out",

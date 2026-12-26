@@ -15,6 +15,8 @@ export interface ImportPreviewTransaction {
   existing_transaction?: ExistingTransactionDB;
   /** Схоже на переказ між своїми рахунками чи обмін валют. */
   own_transfer?: boolean;
+  /** Магазин не впізнано: категорія загальна («Інше») або порожня. */
+  category_unsure?: boolean;
   target_account_id?: string;
   /** Сума на другому рахунку, коли там інша валюта. */
   target_amount?: number;
@@ -28,6 +30,8 @@ export interface ImportPreviewResponse {
   bank_type?: "monobank" | "privatbank" | "oschadbank";
   /** Обраний банк не збігся з файлом — використано визначений. */
   bank_corrected?: boolean;
+  /** Загальна категорія («Інше») для кожного типу операцій. */
+  general_categories?: Record<string, string>;
 }
 
 export interface ExistingTransactionDB {
