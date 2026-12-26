@@ -6,6 +6,7 @@ import { uk, enUS } from "date-fns/locale";
 
 import { DesktopOverview } from "../../../desktop/lazyScreens";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useUserRole } from "../../../hooks/useUserRole";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { Logo } from "../../../mobile/ui/Logo";
 import { Screen } from "../../../mobile/ui/Screen";
@@ -15,7 +16,8 @@ import { AccountSheet } from "../Accounts/AccountSheet";
 import { AttentionList, BudgetList, Card, MemberAvatars, MonthCard, PlansList, RecentList, StartSteps, TotalBalance } from "./blocks";
 import { Skeleton } from "../../../mobile/ui/Skeleton";
 import { HasykCard } from "./HasykCard";
-import { useHasykTip } from "./hasykTip";
+import { useHasykTip, type HasykTip } from "./hasykTip";
+import { FirstSteps, useFirstSteps } from "../Onboarding/FirstSteps";
 import { useMobileOverview } from "./useMobileOverview";
 
 // Огляд: одна головна сума з місяцем, порада Гасика, далі лише те, що треба
@@ -54,7 +56,21 @@ function MobileOverview() {
   usePageTitle("Огляд");
   const isMobile = useIsMobile();
   const data = useMobileOverview(isMobile ? 5 : 8);
-  const { tip, hide } = useHasykTip(data);
+  const { tip: advice, hide: hideAdvice } = useHasykTip(data);
+  const steps = useFirstSteps(data);
+  const { isStartupper } = useUserRole();
+  // Гасик радить по одному: поки йдуть перші кроки, звичайна порада чекає.
+  const done: HasykTip = {
+    key: "first-steps-done",
+    pose: "uspikh",
+    title: "Основне є",
+    text: isStartupper ? "Тепер заведімо ціль." : "Тепер навчу застосунок працювати за вас.",
+    action: isStartupper ? "До цілей" : "Підключення",
+    to: isStartupper ? "/goals" : "/settings/integrations",
+  };
+  const tip = steps.finished ? done : steps.active ? undefined : advice;
+  const hide = steps.finished ? steps.hide : hideAdvice;
+  const firstSteps = steps.active && !steps.finished;
   const compared = !!tip?.key.startsWith("compare-");
   const navigate = useNavigate();
   const [addingAccount, setAddingAccount] = useState(false);
@@ -77,7 +93,12 @@ function MobileOverview() {
             <Card><Skeleton /></Card>
           ) : (
             <>
-              {data.isNew && (
+              {firstSteps && (
+                <Card>
+                  <FirstSteps data={data} steps={steps} onAddAccount={() => setAddingAccount(true)} />
+                </Card>
+              )}
+              {data.isNew && !firstSteps && (
                 <Card>
                   <StartSteps data={data} onAddAccount={() => setAddingAccount(true)} />
                 </Card>
@@ -98,7 +119,7 @@ function MobileOverview() {
           )}
         </>
       ) : (
-        <DesktopOverview data={data} tip={tip} onHideTip={hide} today={today} onAddAccount={() => setAddingAccount(true)} />
+        <DesktopOverview data={data} tip={tip} onHideTip={hide} steps={firstSteps ? steps : undefined} today={today} onAddAccount={() => setAddingAccount(true)} />
       )}
 
       {addingAccount && (

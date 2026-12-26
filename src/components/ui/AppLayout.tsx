@@ -13,6 +13,7 @@ import { useOutboxSync } from "../../offline/useOutboxSync";
 
 import DesktopShell from "../../desktop/DesktopShell";
 import MobileLayout from "../../layouts/MobileLayout";
+import Onboarding from "../../views/mobile/Onboarding/Onboarding";
 
 function AppLayout() {
   const { t } = useTranslation(["common", "accounts", "settings"]);
@@ -81,11 +82,12 @@ function AppLayout() {
   useWebSocketAuth(onWebSocketMessage);
 
   // 5. Switch Layouts
-  if (isMobile) {
-    return <MobileLayout />;
-  }
-
-  return <DesktopShell />;
+  return (
+    <>
+      {isMobile ? <MobileLayout /> : <DesktopShell />}
+      <Onboarding />
+    </>
+  );
 }
 
 export default AppLayout;

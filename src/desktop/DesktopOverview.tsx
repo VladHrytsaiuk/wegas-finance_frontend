@@ -30,6 +30,7 @@ import {
   TotalBalance,
 } from "../views/mobile/Overview/blocks";
 import { HasykCard } from "../views/mobile/Overview/HasykCard";
+import { FirstSteps, type FirstStepsState } from "../views/mobile/Onboarding/FirstSteps";
 import type { HasykTip } from "../views/mobile/Overview/hasykTip";
 import type { useMobileOverview } from "../views/mobile/Overview/useMobileOverview";
 import { TrendChart } from "../views/mobile/Statistics/TrendChart";
@@ -189,9 +190,11 @@ interface DesktopOverviewProps {
   onHideTip: () => void;
   today: string;
   onAddAccount: () => void;
+  /** «Перші кроки», поки вони не пройдені. */
+  steps?: FirstStepsState;
 }
 
-export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount }: DesktopOverviewProps) {
+export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount, steps }: DesktopOverviewProps) {
   const [hidden, setHidden] = useState(readHidden);
   const [choosing, setChoosing] = useState(false);
   const shown = (key: BlockKey) => !hidden.includes(key);
@@ -238,10 +241,17 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount }: D
             </Block>
           )}
           {!data.isLoading && shownTip && <HasykCard key={shownTip.key} tip={shownTip} onHide={onHideTip} />}
+          {steps && (
+            <Block>
+              <FirstSteps data={data} steps={steps} onAddAccount={onAddAccount} />
+            </Block>
+          )}
           {data.isLoading ? null : data.isNew ? (
+            !steps && (
             <Block>
               <StartSteps data={data} onAddAccount={onAddAccount} />
             </Block>
+            )
           ) : (
             <>
               <Block>{shown("trend") && <MonthTrend data={data} />}</Block>

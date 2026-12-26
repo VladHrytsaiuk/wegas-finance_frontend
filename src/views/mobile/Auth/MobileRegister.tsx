@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useLogin } from "../../../hooks/Auth/useLogin";
 import { useRegister } from "../../../hooks/Auth/useRegister";
 import { usePageTitle } from "../../../hooks/usePageTitle";
+import { NEW_ACCOUNT } from "../Onboarding/state";
 import { AuthLink, AuthShell } from "./AuthShell";
 import {
   FieldGroup,
@@ -26,8 +27,11 @@ export default function MobileRegister() {
   // Email і пароль щойно ввели — після реєстрації входимо самі, а не просимо їх ще раз.
   const { state: loginState, actions: loginActions } = useLogin({ setToken: noop });
   const { state, actions, t } = useRegister({
-    onRegistered: (credentials) =>
-      loginActions.login(credentials, { onError: () => navigate("/login") }),
+    onRegistered: (credentials) => {
+      // Після першого входу Гасик познайомить із застосунком.
+      localStorage.setItem(NEW_ACCOUNT, credentials.email.trim().toLowerCase());
+      loginActions.login(credentials, { onError: () => navigate("/login") });
+    },
   });
   usePageTitle(t("auth:auth.register_title", "Реєстрація"));
   const [tried, setTried] = useState(false);

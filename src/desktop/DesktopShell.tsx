@@ -9,6 +9,7 @@ import { MobileTokens } from "../mobile/tokens";
 import { ConnectionNotice } from "../mobile/ui/ConnectionNotice";
 import { isModifierPressed } from "../utils/platform";
 import { AddSheet } from "../views/mobile/AddSheet/AddSheet";
+import { ADD_EVENT } from "../views/mobile/Onboarding/state";
 import { UploadSheet } from "../views/mobile/Import/UploadSheet";
 import { InvestAdd, InvestUpload } from "../views/mobile/Invest/lazySheets";
 import { DETAIL_WIDTH, FRAME_GAP } from "./frame";
@@ -83,6 +84,12 @@ export default function DesktopShell() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    const open = () => setAdding(true);
+    window.addEventListener(ADD_EVENT, open);
+    return () => window.removeEventListener(ADD_EVENT, open);
   }, []);
 
   // Файл, перетягнутий будь-куди у вікно, відкриває те саме завантаження.
