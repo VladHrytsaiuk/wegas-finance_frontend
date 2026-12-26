@@ -8,6 +8,7 @@ import { formatMoney } from "../../../utils/helpers";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { AccountTile } from "../../../mobile/accountTile";
 import { Sheet } from "../../../mobile/ui/Sheet";
+import { AccountGroups } from "../../../mobile/ui/AccountGroups";
 import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Tile } from "../../../mobile/ui/Tile";
@@ -111,7 +112,7 @@ interface AccountPickerProps {
   language: string;
 }
 
-// Як у старій формі: рахунки згруповані за власником (мої — першими), у групі
+// Рахунки згруповані за власником (мої — першими), далі за видом; у кожному виді
 // звичайні рахунки перед синхронізованими з банком.
 export function AccountPicker({
   open,
@@ -165,8 +166,9 @@ export function AccountPicker({
           key={owner.userId}
           caption={owners.length > 1 ? owner.caption : undefined}
         >
-          <Group>
-            {owner.items.map((account) => (
+          <AccountGroups
+            accounts={owner.items}
+            row={(account) => (
               <Row
                 key={account.id}
                 onClick={() => {
@@ -189,8 +191,8 @@ export function AccountPicker({
                   )
                 }
               />
-            ))}
-          </Group>
+            )}
+          />
         </Section>
       ))}
     </Sheet>

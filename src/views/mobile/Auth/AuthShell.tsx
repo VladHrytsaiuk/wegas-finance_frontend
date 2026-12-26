@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import styled from "styled-components";
 
 import { desk } from "../../../desktop/pane";
+import { ENGLISH_ENABLED } from "../../../i18n";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { useTheme } from "../../../context/ThemeContext";
 import { MobileTokens } from "../../../mobile/tokens";
@@ -280,24 +281,26 @@ export function AuthShell({
       <FormSide>
       <TopBar>
         <Logo height={24} />
-        <Pill role="group" aria-label="Language">
-          <LangButton
-            type="button"
-            $active={isUk}
-            aria-pressed={isUk}
-            onClick={() => changeLanguage("uk")}
-          >
-            UA
-          </LangButton>
-          <LangButton
-            type="button"
-            $active={!isUk}
-            aria-pressed={!isUk}
-            onClick={() => changeLanguage("en")}
-          >
-            EN
-          </LangButton>
-        </Pill>
+        {ENGLISH_ENABLED && (
+          <Pill role="group" aria-label="Language">
+            <LangButton
+              type="button"
+              $active={isUk}
+              aria-pressed={isUk}
+              onClick={() => changeLanguage("uk")}
+            >
+              UA
+            </LangButton>
+            <LangButton
+              type="button"
+              $active={!isUk}
+              aria-pressed={!isUk}
+              onClick={() => changeLanguage("en")}
+            >
+              EN
+            </LangButton>
+          </Pill>
+        )}
         <RoundButton
           type="button"
           aria-label={t("common:themeSwitcher.theme_toggle_tip")}

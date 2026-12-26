@@ -235,12 +235,12 @@ export default function MobileTransaction({ id }: { id?: string }) {
     enabled: !!tx,
   });
 
-  // Переказ в інвестиції: замість рахунку-партнера показуємо, яка це операція там.
+  // Переказ в інвестиції (замість рахунку-партнера) чи виплата з них: яка це операція там.
   const { isStartupper } = useUserRole();
   const { data: invested } = useQuery({
     queryKey: ["invest", "transaction", transactionId],
     queryFn: () => getTransactionLinkApi(transactionId),
-    enabled: !isStartupper && !!tx?.type?.toLowerCase().startsWith("transfer") && !tx.related_transaction,
+    enabled: !isStartupper && /^(transfer|income)/.test(tx?.type?.toLowerCase() ?? "") && !tx?.related_transaction,
   });
 
   // Ті самі назва, іконка й логотип, що й у рядку списку операцій.
@@ -429,6 +429,16 @@ export default function MobileTransaction({ id }: { id?: string }) {
     setConfirm({ message: "Фото буде видалено з операції.", actions });
   };
 
+  const investedRow = invested && (
+    <Row
+      to={`/investments/operations/${invested.operation_id}`}
+      leading={<Tile icon={<HiOutlineBriefcase size={18} />} tint="gray" size={30} />}
+      title="Інвестиції"
+      subtitle={invested.title}
+      chevron
+    />
+  );
+
   return (
     <Page>
       <NavBar
@@ -447,7 +457,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
                 label: "Видалити операцію",
                 icon: deleteIcon,
                 destructive: true,
-                blocked: isBank ? "Її завантажив банк" : undefined,
+                blocked: isBank ? "Її завантажив банк" : invested ? "Видаляється в «Інвестиціях»" : undefined,
                 confirm: isTransfer ? "Переказ буде видалено з обох рахунків." : "Операцію буде видалено, баланс рахунку повернеться.",
                 onSelect: () => remove.mutate(),
               },
@@ -542,13 +552,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
                 title={type === "transfer_in" ? "Куди" : "Звідки"}
                 trailing={<Meta>{account?.name ?? "Видалений рахунок"}</Meta>}
               />
-              <Row
-                to={`/investments/operations/${invested.operation_id}`}
-                leading={<Tile icon={<HiOutlineBriefcase size={18} />} tint="gray" size={30} />}
-                title="Інвестиції"
-                subtitle={invested.title}
-                chevron
-              />
+              {investedRow}
             </>
           ) : isTransfer ? (
             <>
@@ -570,15 +574,18 @@ export default function MobileTransaction({ id }: { id?: string }) {
               />
             </>
           ) : (
-            <Row
-              leading={
-                account ? (
-                  <AccountTile account={account} size={30} />
-                ) : undefined
-              }
-              title="Рахунок"
-              trailing={<Meta>{account?.name ?? "Видалений рахунок"}</Meta>}
-            />
+            <>
+              <Row
+                leading={
+                  account ? (
+                    <AccountTile account={account} size={30} />
+                  ) : undefined
+                }
+                title="Рахунок"
+                trailing={<Meta>{account?.name ?? "Видалений рахунок"}</Meta>}
+              />
+              {investedRow}
+            </>
           )}
           {!!tx.tags?.length && (
             <Row

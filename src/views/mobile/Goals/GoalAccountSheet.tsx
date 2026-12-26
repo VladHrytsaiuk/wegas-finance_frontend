@@ -9,6 +9,7 @@ import { getStorageTypesApi } from "../../../services/apiStorageTypes";
 import type { Goal } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
 import { AccountTile } from "../../../mobile/accountTile";
+import { AccountGroups } from "../../../mobile/ui/AccountGroups";
 import { Footnote } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Sheet } from "../../../mobile/ui/Sheet";
@@ -65,8 +66,9 @@ export function GoalAccountSheet({ open, onOpenChange, goal }: Props) {
       </Group>
       {free.length > 0 && (
         <Section caption="Наявні рахунки">
-          <Group>
-            {free.map((account) => (
+          <AccountGroups
+            accounts={free}
+            row={(account) => (
               <Row
                 key={account.id}
                 onClick={pick(account.id)}
@@ -74,8 +76,8 @@ export function GoalAccountSheet({ open, onOpenChange, goal }: Props) {
                 title={account.name}
                 trailing={<Meta>{formatMoney(account.balance ?? 0, account.currency, language)}</Meta>}
               />
-            ))}
-          </Group>
+            )}
+          />
         </Section>
       )}
       {isSuccess && free.length === 0 && <Footnote>Вільних скарбничок і готівки немає: решта вже прив'язана до інших цілей.</Footnote>}

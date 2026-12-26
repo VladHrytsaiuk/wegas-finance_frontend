@@ -26,7 +26,8 @@ export function ConfirmPayoutSheet({ payout, onClose }: { payout: InvestPayout; 
   const [picking, setPicking] = useState(false);
 
   const toCard = !!account && !account.track_cash;
-  const move = { direction: "in" as const, date, currency: payout.currency, amount: toNum(amount) };
+  const earning = payout.kind !== "redemption";
+  const move = { direction: "in" as const, date, currency: payout.currency, amount: toNum(amount), earning };
   const { data: candidates = [] } = useCardCandidates(move, toCard);
   const exact = candidates.filter((c) => c.exact);
   const finance = card !== undefined ? card : exact.length === 1 ? candidateChoice(exact[0]) : null;
@@ -67,7 +68,15 @@ export function ConfirmPayoutSheet({ payout, onClose }: { payout: InvestPayout; 
           {other && <NumberRow title="Зарахувалося" unit={finance.currency} value={toInput(finance.amount)} onChange={(value) => setCard({ ...finance, amount: toNum(value) })} />}
         </Group>
         {toCard && (
-          <Footnote>{finance ? "У бюджеті це буде переказ, а не дохід." : "Вкажіть картку, щоб у бюджеті ці гроші не порахувалися доходом удруге."}</Footnote>
+          <Footnote>
+            {earning
+              ? finance
+                ? "У бюджеті це дохід."
+                : "Вкажіть рахунок, щоб виплата була серед доходів у бюджеті."
+              : finance
+                ? "У бюджеті це буде переказ, а не дохід."
+                : "Вкажіть картку, щоб у бюджеті ці гроші не порахувалися доходом."}
+          </Footnote>
         )}
       </Section>
       {toCard && <CardPicker open={picking} onOpenChange={setPicking} move={move} value={finance} onPick={setCard} />}

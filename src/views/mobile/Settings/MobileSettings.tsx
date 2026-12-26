@@ -130,7 +130,7 @@ function MobileSettings() {
             to="/settings/general"
             leading={icon(<HiOutlineCog6Tooth size={18} />)}
             title="Загальні"
-            trailing={<Meta>Тема, мова, валюта</Meta>}
+            trailing={<Meta>Тема, валюта</Meta>}
             chevron
           />
           <Row

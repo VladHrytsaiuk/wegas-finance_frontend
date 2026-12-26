@@ -5,6 +5,7 @@ import { HiCheck } from "react-icons/hi2";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getFinanceCandidatesApi } from "../../../services/apiInvest";
 import { AccountTile } from "../../../mobile/accountTile";
+import { AccountGroups } from "../../../mobile/ui/AccountGroups";
 import { Footnote } from "../../../mobile/ui/Field";
 import { Amount, Group, Row, Section } from "../../../mobile/ui/Group";
 import { ActivityIndicator } from "../../../mobile/ui/Loader";
@@ -14,13 +15,16 @@ import { shortDay } from "./format";
 import { candidateChoice, type FinanceChoice } from "./operationForm";
 
 // Звідки пішли чи куди прийшли гроші. Операцію, яку вже приніс банк, просто
-// позначаємо переказом; для готівки створюємо переказ самі.
+// позначаємо переказом; для готівки створюємо переказ самі. Купон, дивіденди й
+// відсотки (earning) — справжній дохід, ним вони в бюджеті й лишаються.
 
 export interface CardMove {
   direction: "in" | "out";
   date: string;
   currency: string;
   amount: string;
+  /** Виплата, а не повернення вкладених грошей. */
+  earning?: boolean;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -50,6 +54,7 @@ export function CardPicker({ open, onOpenChange, move, value, onPick, allowNone 
   const exactOnes = candidates.filter((c) => c.exact);
   const others = candidates.filter((c) => !c.exact).slice(0, 15);
   const out = move.direction === "out";
+  const earning = !!move.earning;
   const pick = (choice: FinanceChoice | null) => {
     onPick(choice);
     onOpenChange(false);
@@ -69,7 +74,9 @@ export function CardPicker({ open, onOpenChange, move, value, onPick, allowNone 
   return (
     <Sheet nested open={open} onOpenChange={onOpenChange} title={out ? "Звідки гроші" : "Куди прийшли гроші"}>
       <Footnote style={{ margin: 0 }}>
-        Обрана операція стане переказом в інвестиції, а не {out ? "витратою" : "доходом"}: у бюджеті вона більше не рахуватиметься.
+        {earning
+          ? "Виплата лишиться в бюджеті доходом і матиме посилання на інвестицію."
+          : `Обрана операція стане переказом в інвестиції, а не ${out ? "витратою" : "доходом"}: у бюджеті вона більше не рахуватиметься.`}
       </Footnote>
       {!move.amount && <Footnote style={{ margin: 0 }}>Введіть суму, і тут зʼявляться схожі операції з карток.</Footnote>}
       {isLoading && <ActivityIndicator label="Шукаємо схожі операції" />}
@@ -80,18 +87,19 @@ export function CardPicker({ open, onOpenChange, move, value, onPick, allowNone 
       )}
       {byHand.length > 0 && (
         <Section caption="Рахунки, які ведете самі">
-          <Group>
-            {byHand.map((a) => (
+          <AccountGroups
+            accounts={byHand}
+            row={(a) => (
               <Row
                 key={a.id}
                 onClick={() => pick({ account_id: a.id, label: a.name, currency: a.currency })}
                 leading={<AccountTile account={a} size={30} />}
                 title={a.name}
-                subtitle="Переказ додамо самі"
+                subtitle={earning ? "Дохід додамо самі" : "Переказ додамо самі"}
                 trailing={value?.account_id === a.id ? check : undefined}
               />
-            ))}
-          </Group>
+            )}
+          />
         </Section>
       )}
       {others.length > 0 && (

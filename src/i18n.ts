@@ -21,6 +21,14 @@ const otherLanguages: BackendModule = {
   },
 };
 
+/**
+ * Перемикач мови вимкнено (Vlad, 2026-12-26): більшість нових екранів англійською не
+ * перекладено. true повертає перемикачі й мову з налаштувань акаунта.
+ */
+export const ENGLISH_ENABLED = false;
+
+export const allowedLanguage = (language?: string) => (ENGLISH_ENABLED && language?.split("-")[0]) || "uk";
+
 /** Виконується, коли тексти потрібної мови вже на місці. */
 export const i18nReady = i18n
   .use(otherLanguages)
@@ -30,6 +38,7 @@ export const i18nReady = i18n
     resources: { uk },
     partialBundledLanguages: true,
     load: "languageOnly",
+    lng: ENGLISH_ENABLED ? undefined : "uk",
     fallbackLng: "uk",
     defaultNS: "common",
     ns: Object.keys(uk),

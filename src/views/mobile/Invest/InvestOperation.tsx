@@ -47,7 +47,7 @@ export default function InvestOperation() {
     mutationFn: (data: InvestFinanceInput) => linkInvestOperationApi(id, data),
     onSuccess: async (_saved, data) => {
       await refresh(true);
-      toast.success(data.tx_id || data.account_id ? "Тепер це переказ" : "Зв'язок прибрано");
+      toast.success(data.tx_id || data.account_id ? (op && isPayout(op.type) ? "Пов'язано з доходом" : "Тепер це переказ") : "Зв'язок прибрано");
     },
     onError: showError("Не вдалося змінити зв'язок із карткою"),
   });
@@ -63,6 +63,7 @@ export default function InvestOperation() {
   }
 
   const linked = !!op.finance_tx_id;
+  const earning = isPayout(op.type);
   const hasFee = Number(op.fee) > 0;
   const hasTax = Number(op.tax) > 0;
   const foreign = !!op.currency && op.currency !== "UAH" && Number(op.fx_rate) > 0 && Number(op.amount) > 0;
@@ -70,7 +71,7 @@ export default function InvestOperation() {
   // Скільки грошей пройшло насправді: разом із комісією чи без утриманого податку.
   const sameFee = hasFee && (!op.fee_currency || op.fee_currency === op.currency) ? op.fee : "0";
   const cardSum = op.can_link === "in" ? subtract(subtract(op.amount, op.tax), op.type === "sell" || op.type === "redemption" ? sameFee : "0") : op.type === "buy" ? add(op.amount, sameFee) : op.amount;
-  const move = op.can_link ? { direction: op.can_link, date: op.date, currency: op.currency, amount: cardSum } : null;
+  const move = op.can_link ? { direction: op.can_link, date: op.date, currency: op.currency, amount: cardSum, earning } : null;
 
   return (
     <Page>
@@ -88,7 +89,7 @@ export default function InvestOperation() {
                     {
                       label: "Відв'язати від картки",
                       icon: <HiOutlineLinkSlash size={20} aria-hidden="true" />,
-                      confirm: op.finance_own ? "Переказ у бюджеті, який ми створили, буде видалено." : `Операція на картці знову стане ${op.can_link === "in" ? "доходом" : "витратою"}.`,
+                      confirm: op.finance_own ? `${earning ? "Дохід" : "Переказ"} у бюджеті, який ми створили, буде видалено.` : earning ? "Операція на картці лишиться доходом, але без посилання сюди." : `Операція на картці знову стане ${op.can_link === "in" ? "доходом" : "витратою"}.`,
                       onSelect: () => link.mutate({}),
                     },
                   ]
@@ -143,15 +144,17 @@ export default function InvestOperation() {
           <Section title={op.can_link === "in" ? "Куди прийшли гроші" : "Звідки гроші"}>
             <Group>
               {linked ? (
-                <Row to={`/transactions/${op.finance_tx_id}`} title={op.finance_account || "Операція в бюджеті"} subtitle="Переказ у бюджеті" chevron />
+                <Row to={`/transactions/${op.finance_tx_id}`} title={op.finance_account || "Операція в бюджеті"} subtitle={earning ? "Дохід у бюджеті" : "Переказ у бюджеті"} chevron />
               ) : (
                 <Row onClick={() => setLinking(true)} disabled={link.isPending} title={<span style={{ color: "var(--m-accent)" }}>Знайти на картці</span>} />
               )}
             </Group>
             <Footnote>
               {linked
-                ? op.finance_note || `У бюджеті ці гроші не вважаються ${op.can_link === "in" ? "доходом" : "витратою"}.`
-                : `Якщо ця сума вже є серед ваших ${op.can_link === "in" ? "доходів" : "витрат"}, вкажіть її: вона стане переказом і не псуватиме бюджет.`}
+                ? op.finance_note || (earning ? "У бюджеті ці гроші серед доходів." : `У бюджеті ці гроші не вважаються ${op.can_link === "in" ? "доходом" : "витратою"}.`)
+                : earning
+                  ? "Якщо ця виплата вже є серед ваших доходів, вкажіть її: з операції можна буде перейти сюди."
+                  : `Якщо ця сума вже є серед ваших ${op.can_link === "in" ? "доходів" : "витрат"}, вкажіть її: вона стане переказом і не псуватиме бюджет.`}
             </Footnote>
           </Section>
         )}

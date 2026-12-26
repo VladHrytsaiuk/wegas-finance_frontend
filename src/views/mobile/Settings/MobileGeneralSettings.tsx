@@ -2,13 +2,14 @@ import { HiOutlineSparkles } from "react-icons/hi2";
 
 import { useGeneralSettings } from "../../../hooks/Settings/useGeneralSettings";
 import { usePageTitle } from "../../../hooks/usePageTitle";
+import { ENGLISH_ENABLED } from "../../../i18n";
 import { Footnote, Switch } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { Tile } from "../../../mobile/ui/Tile";
 import { SettingsScreen } from "./SettingsScreen";
 
-// Загальні: тема, мова, валюта (зберігаються одразу) і перевірка чеків.
+// Загальні: тема, мова (поки вимкнена), валюта (зберігаються одразу) і перевірка чеків.
 
 const LANGUAGES = [
   { value: "uk", label: "Українська" },
@@ -45,14 +46,16 @@ export default function MobileGeneralSettings() {
         </Group>
       </Section>
 
-      <Section caption="Мова інтерфейсу">
-        <Segmented
-          label="Мова інтерфейсу"
-          options={LANGUAGES}
-          value={language}
-          onChange={actions.setLocalLanguage}
-        />
-      </Section>
+      {ENGLISH_ENABLED && (
+        <Section caption="Мова інтерфейсу">
+          <Segmented
+            label="Мова інтерфейсу"
+            options={LANGUAGES}
+            value={language}
+            onChange={actions.setLocalLanguage}
+          />
+        </Section>
+      )}
 
       <Section caption="Основна валюта">
         <Segmented

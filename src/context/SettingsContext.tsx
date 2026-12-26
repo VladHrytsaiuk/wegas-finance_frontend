@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import { AxiosError } from "axios";
-import i18n from "i18next";
+import i18n, { allowedLanguage } from "../i18n";
 import { settingsService, type AppSettings } from "../services/apiSettings";
 import { readSnapshot, writeSnapshot } from "../utils/snapshot";
 import { useTheme } from "./ThemeContext";
@@ -39,21 +39,19 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
   const token = localStorage.getItem("token");
 
   // Поки сервер не відповів: останні відомі налаштування, а без них типові.
-  const [settings, setSettingsState] = useState<AppSettings>(
-    () =>
-      readSnapshot<AppSettings>(SNAPSHOT) ?? {
-        base_currency: "UAH",
-        language: (i18n.resolvedLanguage || i18n.language || "uk").split("-")[0],
-        theme: "light",
-        require_receipt_review: true,
-      },
-  );
+  const [settings, setSettingsState] = useState<AppSettings>(() => ({
+    base_currency: "UAH",
+    theme: "light",
+    require_receipt_review: true,
+    ...readSnapshot<AppSettings>(SNAPSHOT),
+    language: allowedLanguage(i18n.resolvedLanguage || i18n.language),
+  }));
   const [isLoading, setIsLoading] = useState(true);
 
   const reloadSettings = useCallback(async () => {
     try {
       const data = await settingsService.getSettings();
-      const language = data.language?.split("-")[0] || "uk";
+      const language = allowedLanguage(data.language);
 
       setSettingsState({ ...data, language });
       if (language !== i18n.language) void i18n.changeLanguage(language);

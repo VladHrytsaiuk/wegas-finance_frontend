@@ -137,7 +137,7 @@ export function OperationSheet({ open, onOpenChange, onUpload, operation, start 
 
   // --- картка: звідки пішли чи куди прийшли гроші ---
   const direction = cardDirection(f.kind, here);
-  const move = { direction: direction || ("out" as const), date: f.date, currency: f.currency, amount: cardAmount(f) };
+  const move = { direction: direction || ("out" as const), date: f.date, currency: f.currency, amount: cardAmount(f), earning: f.kind === "payout" };
   const { data: candidates } = useCardCandidates(move, !!direction && !operation && ready && f.date <= today());
   const matches = (candidates ?? []).filter((c) => c.exact);
   const suggestion = !operation && !f.financeTouched && matches.length === 1 ? candidateChoice(matches[0]) : null;
@@ -320,6 +320,10 @@ export function OperationSheet({ open, onOpenChange, onUpload, operation, start 
           <Footnote>
             {!move.amount
               ? "Коли введете суму, знайдемо відповідну операцію на ваших картках."
+              : move.earning
+                ? finance
+                  ? "У бюджеті це дохід."
+                  : "Вкажіть рахунок, щоб виплата була серед доходів у бюджеті."
               : finance
                 ? `У бюджеті це буде переказ, а не ${direction === "out" ? "витрата" : "дохід"}.`
                 : `Вкажіть рахунок, щоб у бюджеті ці гроші не вважалися ${direction === "out" ? "витратою" : "доходом"}.`}

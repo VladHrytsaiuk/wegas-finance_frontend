@@ -12,6 +12,7 @@ import { detectStatementApi, type DetectedStatement } from "../../../services/ap
 import { createInboxPhotoApi, ingestReceiptUrlApi, ingestReceiptXmlApi, type InboxEntry } from "../../../services/apiInbox";
 import { compressImage } from "../../../utils/compressor";
 import { AccountTile } from "../../../mobile/accountTile";
+import { AccountGroups } from "../../../mobile/ui/AccountGroups";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Hasyk } from "../../../mobile/ui/Hasyk";
@@ -205,7 +206,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
         )}
         {others.length > 0 && (
           <Section caption={likely.length > 0 ? "Інші рахунки" : "Рахунки"}>
-            <Group>{others.map(row)}</Group>
+            <AccountGroups accounts={others} row={row} />
           </Section>
         )}
       </Sheet>
