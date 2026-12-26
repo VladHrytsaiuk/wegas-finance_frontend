@@ -35,7 +35,7 @@ const SUGGESTIONS = ["templates", "suggestions"];
 
 export function useSuggestions() {
   const queryClient = useQueryClient();
-  const { data: suggestions = [] } = useQuery({ queryKey: SUGGESTIONS, queryFn: getTemplateSuggestionsApi });
+  const { data: suggestions = [], isLoading } = useQuery({ queryKey: SUGGESTIONS, queryFn: getTemplateSuggestionsApi });
   const refresh = () => queryClient.invalidateQueries({ queryKey: SUGGESTIONS });
   const undo = async (key: string) => {
     try {
@@ -66,5 +66,5 @@ export function useSuggestions() {
     },
     onSettled: () => Promise.all(TEMPLATE_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] }))),
   });
-  return { suggestions, dismiss, addAll };
+  return { suggestions, isLoading, dismiss, addAll };
 }

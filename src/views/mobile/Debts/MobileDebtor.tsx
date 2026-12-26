@@ -228,7 +228,7 @@ export default function MobileDebtor() {
     return (
       <Page>
         <NavBar backLabel="Борги" onBack={back} />
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading detail />
       </Page>
     );
   }

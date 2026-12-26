@@ -336,7 +336,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
     return (
       <Page>
         <NavBar backLabel="Операції" onBack={back} />
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading detail />
       </Page>
     );
   }

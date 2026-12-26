@@ -18,6 +18,7 @@ import {
 import { desk } from "../../../desktop/pane";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { AvatarFace } from "../../../mobile/ui/Avatar";
+import { Bone } from "../../../mobile/ui/Skeleton";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { useWaitingOperations } from "../../../offline/outbox";
 import { formatMoney } from "../../../utils/helpers";
@@ -218,7 +219,7 @@ export function TotalBalance({ data }: BlockProps) {
         {isMobile && <ScopeSwitch />}
       </BalanceHead>
       <Balance to="/accounts" aria-label={data.isMine ? "Мої рахунки" : data.person ? `Рахунки: ${data.person.name}` : "Усі рахунки"}>
-      <Big>{data.balance === undefined ? "…" : <MoneyText value={formatMoney(data.balance, data.currency, data.language)} />}</Big>
+      <Big>{data.balance === undefined ? data.isLoading ? <Bone $w={200} $h={36} $round={10} /> : "…" : <MoneyText value={formatMoney(data.balance, data.currency, data.language)} />}</Big>
       </Balance>
     </div>
   );

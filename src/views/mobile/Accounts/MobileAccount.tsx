@@ -68,7 +68,7 @@ export default function MobileAccount() {
     return (
       <Page>
         <NavBar backLabel="Рахунки" onBack={() => navigate("/accounts")} />
-        <ScreenState loading={isLoading}>{isLoading ? "Завантаження…" : "Рахунок не знайдено"}</ScreenState>
+        <ScreenState detail loading={isLoading}>Рахунок не знайдено</ScreenState>
       </Page>
     );
   }

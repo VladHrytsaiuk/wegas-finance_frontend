@@ -42,7 +42,7 @@ export default function MobileProfile() {
   return (
     <SettingsScreen title="Профіль">
       {isLoading ? (
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading />
       ) : (
         <Form onSubmit={submit} noValidate>
           <AvatarPicker roleId={user?.role_id} value={avatar} onChange={actions.setAvatar} disabled={isUpdating} />

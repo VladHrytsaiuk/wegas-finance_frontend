@@ -112,7 +112,7 @@ export default function MobileTemplates() {
   );
   const lists = (
     <>
-      {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+      {isLoading && <ScreenState loading />}
       {regular.length > 0 && (
         <Section title="Регулярні" action={<SectionAction to="/payments">Календар</SectionAction>}>
           <Group>{regular.map(row)}</Group>
@@ -153,7 +153,7 @@ export default function MobileTemplates() {
       ) : (
         <Columns>
           <Column style={{ gridColumn: "1 / -1" }}>
-            <Block>
+            <Block $fill={templates.length === 0}>
               <LargeTitle
                 title="Шаблони"
                 trailing={

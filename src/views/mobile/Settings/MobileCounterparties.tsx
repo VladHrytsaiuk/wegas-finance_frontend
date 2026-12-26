@@ -133,7 +133,7 @@ export default function MobileCounterparties() {
       <SearchField value={query} onChange={setQuery} label="Пошук контрагентів" />
 
       {isLoading ? (
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading />
       ) : sections.length === 0 ? (
         query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="katehorii" title="Контрагентів ще немає">Натисніть «+», щоб додати.</Empty>
       ) : (

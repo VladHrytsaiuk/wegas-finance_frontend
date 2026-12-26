@@ -19,6 +19,8 @@ export function useWebSocketAuth(onMessage?: (data: WebSocketMessage) => void) {
   const socketRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
   const connectRef = useRef<() => void>(() => {});
+  /** Невдалі спроби підряд: чим їх більше, тим рідше пробуємо (3 с … 2 хв). */
+  const failuresRef = useRef(0);
   
   // 1. Use a ref to store the latest onMessage callback.
   // This allows the effect to access the latest logic without re-running 
@@ -60,6 +62,7 @@ export function useWebSocketAuth(onMessage?: (data: WebSocketMessage) => void) {
 
     socket.onopen = () => {
       setIsConnected(true);
+      failuresRef.current = 0;
       if (reconnectTimeoutRef.current) {
         window.clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = null;
@@ -82,12 +85,14 @@ export function useWebSocketAuth(onMessage?: (data: WebSocketMessage) => void) {
       setIsConnected(false);
       socketRef.current = null;
 
-      // Auto-reconnect after 3 seconds, but only if we're not currently unmounting
+      // Проксі може не пропускати живе зʼєднання зовсім: тоді частими спробами не смітимо.
+      const delay = Math.min(3000 * 2 ** failuresRef.current, 120_000);
+      failuresRef.current += 1;
       if (!reconnectTimeoutRef.current) {
         reconnectTimeoutRef.current = window.setTimeout(() => {
           reconnectTimeoutRef.current = null;
           connectRef.current();
-        }, 3000);
+        }, delay);
       }
     };
 

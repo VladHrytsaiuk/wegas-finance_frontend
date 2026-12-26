@@ -16,6 +16,8 @@ export interface Pane {
   back?: boolean;
   /** Адреса розділу («/goals»): посилання на його деталі зберігають фільтри списку. */
   base?: string;
+  /** Список порожній: деталей не буде, тож він займає всю ширину. */
+  onEmpty?: (empty: boolean) => void;
 }
 
 export const PaneContext = createContext<Pane>({ kind: "phone" });

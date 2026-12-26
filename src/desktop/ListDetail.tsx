@@ -1,9 +1,10 @@
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
 import { useIsMobile } from "../hooks/useIsMobile";
+import { SkeletonScreen } from "../mobile/ui/Skeleton";
 import { FRAME_GAP, frame, panelSurface } from "./frame";
 import { PaneContext, type Pane } from "./pane";
 
@@ -11,7 +12,7 @@ import { PaneContext, type Pane } from "./pane";
 // Список не перемонтовується, коли відкривають інший запис, тож зберігає місце
 // прокрутки й пошук.
 
-const Split = styled.div`
+export const Split = styled.div`
   ${frame}
   display: grid;
   grid-template-columns: minmax(320px, 3fr) minmax(0, 7fr);
@@ -27,13 +28,15 @@ const Split = styled.div`
   }
 `;
 
-const Column = styled.div`
+export const PaneColumn = styled.div`
   ${panelSurface}
   --m-gutter: 24px;
   min-width: 0;
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Вибране клавішею Tab не ховається під смугою з назвою (NavBar). */
+  scroll-padding-top: 66px;
 
   &[data-pane="detail"] {
     --m-gutter: 32px;
@@ -58,6 +61,20 @@ interface ListDetailProps {
   deep?: boolean;
 }
 
+const KNOWN = "sections-filled";
+const readKnown = (): Record<string, boolean> => {
+  try {
+    return JSON.parse(localStorage.getItem(KNOWN) ?? "{}") ?? {};
+  } catch {
+    return {};
+  }
+};
+/** Чи були в розділі записи минулого разу: від цього залежить, скільки колонок чекає на відповідь. */
+const remember = (base: string, filled: boolean) => {
+  const known = readKnown();
+  if (known[base] !== filled) localStorage.setItem(KNOWN, JSON.stringify({ ...known, [base]: filled }));
+};
+
 /** Скільки чекаємо на перший рядок, перш ніж визнати список порожнім. */
 const EMPTY_AFTER = 700;
 
@@ -69,7 +86,11 @@ export function ListDetail({ base, list, detail, deep }: ListDetailProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const lastOpened = useRef<string | null>(null);
-  const [isEmpty, setIsEmpty] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(() => !readKnown()[base]);
+  const onEmpty = useCallback((empty: boolean) => {
+    if (empty) remember(base, false);
+    setIsEmpty(empty);
+  }, [base]);
   const hasDetail = detail !== null;
 
   // Нічого не вибрано — відкриваємо перший запис, щоб права частина не була порожня.
@@ -84,6 +105,7 @@ export function ListDetail({ base, list, detail, deep }: ListDetailProps) {
       // Щойно закритий запис могли видалити: чекаємо, доки список оновиться.
       if (first === lastOpened.current && queryClient.isFetching() > 0) return false;
       setIsEmpty(false);
+      remember(base, true);
       navigate({ pathname: first, search }, { replace: true });
       return true;
     };
@@ -116,35 +138,35 @@ export function ListDetail({ base, list, detail, deep }: ListDetailProps) {
     detailRef.current?.scrollTo(0, 0);
   }, [pathname]);
 
-  const listPane = useMemo<Pane>(() => ({ kind: "list", base }), [base]);
+  const listPane = useMemo<Pane>(() => ({ kind: "list", base, onEmpty }), [base, onEmpty]);
   const detailPane = useMemo<Pane>(() => ({ kind: "detail", base, back: deep }), [base, deep]);
 
   if (isMobile) return <>{hasDetail ? detail : list}</>;
 
   return (
     <Split data-single={isEmpty && !hasDetail ? "" : undefined}>
-      <Column ref={listRef} data-pane="list">
+      <PaneColumn ref={listRef} data-pane="list">
         <PaneContext.Provider value={listPane}>{list}</PaneContext.Provider>
-      </Column>
-      {hasDetail && (
-        <Column ref={detailRef} data-pane="detail" data-back={deep ? "" : undefined}>
+      </PaneColumn>
+      {(hasDetail || !isEmpty) && (
+        <PaneColumn ref={detailRef} data-pane="detail" data-back={deep ? "" : undefined}>
           <PaneContext.Provider value={detailPane}>
-            <Suspense fallback={null}>{detail}</Suspense>
+            <Suspense fallback={<SkeletonScreen kind="detail" />}>{detail ?? <SkeletonScreen kind="detail" />}</Suspense>
           </PaneContext.Provider>
-        </Column>
+        </PaneColumn>
       )}
     </Split>
   );
 }
 
-const Scroller = styled.div`
+export const Scroller = styled.div`
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
 `;
 
 /** Дошка: блоки лежать на власних панелях, тож сам екран тла й полів не має. */
-const BoardFrame = styled.div`
+export const BoardFrame = styled.div`
   ${frame}
   container: board / inline-size;
 

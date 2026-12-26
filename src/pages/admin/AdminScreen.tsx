@@ -7,9 +7,9 @@ import { Block, Column } from "../../desktop/Board";
 import { FRAME_GAP } from "../../desktop/frame";
 import { QuietButton } from "../../desktop/QuietButton";
 import { useIsMobile } from "../../hooks/useIsMobile";
-import { ActivityIndicator } from "../../mobile/ui/Loader";
 import { NavBar } from "../../mobile/ui/NavBar";
 import { Body, Page } from "../../mobile/ui/Page";
+import { Skeleton } from "../../mobile/ui/Skeleton";
 import { ADMIN_PAGE } from "../../hooks/Admin/useAdminUsers";
 
 // Спільне для сторінок адмін-панелі: каркас, поділ на список і вибране, стани.
@@ -99,9 +99,7 @@ const State = styled.div`
 `;
 
 export const Loading = () => (
-  <State>
-    <ActivityIndicator size={22} />
-  </State>
+  <Skeleton />
 );
 
 export function LoadProblem({ onRetry }: { onRetry: () => void }) {

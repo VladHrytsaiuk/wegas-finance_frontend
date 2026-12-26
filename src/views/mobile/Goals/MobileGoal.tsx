@@ -173,7 +173,7 @@ export default function MobileGoal() {
     return (
       <Page>
         <NavBar backLabel="Цілі" onBack={back} />
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading detail />
       </Page>
     );
   }

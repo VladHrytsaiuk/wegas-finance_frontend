@@ -159,9 +159,7 @@ export default function MobileAsset() {
     return (
       <Page>
         <NavBar backLabel="Активи" onBack={() => navigate("/assets")} />
-        <ScreenState loading={isLoading}>
-          {isLoading ? "Завантаження…" : "Актив не знайдено"}
-        </ScreenState>
+        <ScreenState detail loading={isLoading}>Актив не знайдено</ScreenState>
       </Page>
     );
   }

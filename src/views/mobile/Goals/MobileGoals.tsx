@@ -193,7 +193,7 @@ export default function MobileGoals() {
           </Section>
         )}
 
-{isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+{isLoading && <ScreenState loading />}
         {!isLoading && goals.length === 0 && (
           <Empty pose="vidkladaiemo" title="Перша ціль" action={{ label: "Створити ціль", onClick: () => setCreating(true) }}>
             Ноутбук, відпустка чи запас на чорний день. Назвіть суму, а Гасик рахуватиме, скільки лишилось.

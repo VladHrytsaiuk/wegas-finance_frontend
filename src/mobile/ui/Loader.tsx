@@ -1,9 +1,11 @@
 import styled, { keyframes } from "styled-components";
 
 import { useConnectionProblem } from "../useConnectionProblem";
+import { desk } from "../../desktop/pane";
 import { Empty, Offline } from "./Empty";
+import { Skeleton } from "./Skeleton";
 
-// Індикатор активності iOS (12 променів) і стан екрана «завантаження / повідомлення».
+// Індикатор активності iOS (12 променів) для дій і стан екрана «вантажиться / нічого немає».
 
 const fade = keyframes`
   from { opacity: 1; }
@@ -58,52 +60,59 @@ export function ActivityIndicator({
   );
 }
 
-const appear = keyframes`
-  from { opacity: 0; }
-  to { opacity: 1; }
-`;
-
 const Center = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 0 32px;
-  margin-top: 36vh;
+  padding: 48px 32px;
   text-align: center;
   color: var(--m-label-2);
   font-size: 15px;
   line-height: 1.4;
-
-  /* Швидка відповідь не блимає індикатором. */
-  &[data-loading] {
-    animation: ${appear} 150ms 250ms ease-out backwards;
-  }
 `;
+
+/** Триває дія, а не завантаження екрана: «Читаємо файл…». */
+export function Busy({ children }: { children: string }) {
+  return (
+    <Center>
+      <ActivityIndicator size={24} />
+      {children}
+    </Center>
+  );
+}
 
 /** Повідомлення замість усього екрана. */
 export const ScreenMessage = styled.div`
   padding: 12vh var(--m-gutter) 0;
 `;
 
-/** Порожній екран із індикатором або повідомленням («Не знайдено»). */
-export function ScreenState({
-  loading,
-  children,
-}: {
+interface ScreenStateProps {
   loading?: boolean;
+  /** Вантажиться екран запису: у нього ще немає ні назви, ні суми. */
+  detail?: boolean;
+  /** Коли завантажилось, а показати нічого: «Рахунок не знайдено». */
   children?: string;
-}) {
-  const { failed } = useConnectionProblem();
-  // Без звʼязку не кажемо «не знайдено»: запис на місці, не відповів сервер.
-  if (!loading)
-    return (
-      <ScreenMessage>{failed ? <Offline /> : <Empty pose="poshuk" title={children} />}</ScreenMessage>
-    );
-  return (
-    <Center data-loading>
-      <ActivityIndicator size={24} />
-      {children}
-    </Center>
-  );
 }
+
+/** Екран без даних: обриси, поки вантажиться, або повідомлення. */
+export function ScreenState({ loading, detail, children }: ScreenStateProps) {
+  const { failed } = useConnectionProblem();
+  if (loading) return detail ? <DetailLoading /> : <Skeleton />;
+  // Без звʼязку не кажемо «не знайдено»: запис на місці, не відповів сервер.
+  return <ScreenMessage>{failed ? <Offline /> : <Empty pose="poshuk" title={children} />}</ScreenMessage>;
+}
+
+const DetailBox = styled.div`
+  padding: 8px var(--m-gutter) 0;
+
+  ${desk} {
+    padding-top: 20px;
+  }
+`;
+
+const DetailLoading = () => (
+  <DetailBox>
+    <Skeleton kind="detail" />
+  </DetailBox>
+);

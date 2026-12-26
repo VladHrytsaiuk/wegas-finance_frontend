@@ -282,7 +282,7 @@ export default function MobileDebts() {
           </Section>
         ))}
 
-{isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+{isLoading && <ScreenState loading />}
         {!isLoading && !hasAny && (
           <Empty pose="borhiv-nema" title="Боргів немає" action={{ label: "Записати борг", onClick: () => setAdding(true) }}>
             Тут буде видно, кому ви позичили й у кого взяли.

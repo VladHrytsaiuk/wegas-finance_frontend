@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-type BootstrapStage = "bootstrap" | "auth" | "resources" | "hidden";
+type BootstrapStage = "bootstrap" | "auth" | "hidden";
 
 interface BootstrapContextValue {
   stage: BootstrapStage;
@@ -19,13 +19,11 @@ const BootstrapContext = createContext<BootstrapContextValue | undefined>(
   undefined,
 );
 
-const STAGE_COPY: Record<
-  Exclude<BootstrapStage, "hidden">,
-  { title: string; subtitle: string }
-> = {
-  bootstrap: { title: "Запускаємо застосунок…", subtitle: "" },
-  auth: { title: "Перевіряємо вхід…", subtitle: "" },
-  resources: { title: "Завантажуємо дані…", subtitle: "" },
+// Екран запуску (index.html) видно лише до першого екрана й під час перевірки входу.
+// Далі кожен екран показує власні обриси: src/mobile/ui/Skeleton.tsx.
+const STAGE_COPY: Record<Exclude<BootstrapStage, "hidden">, string> = {
+  bootstrap: "Запускаємо застосунок…",
+  auth: "Перевіряємо вхід…",
 };
 
 export function BootstrapProvider({ children }: { children: ReactNode }) {
@@ -47,12 +45,10 @@ export function BootstrapProvider({ children }: { children: ReactNode }) {
     }
 
     const titleElement = bootstrapElement.querySelector(".bootstrap-title");
-    const subtitleElement = bootstrapElement.querySelector(".bootstrap-subtitle");
-    const copy = STAGE_COPY[stage];
+    if (titleElement) titleElement.textContent = STAGE_COPY[stage];
 
-    if (titleElement) titleElement.textContent = copy.title;
-    if (subtitleElement) subtitleElement.textContent = copy.subtitle;
-
+    // Одразу після входу екран запуску вже показує обриси застосунку, а не форму.
+    document.documentElement.dataset.boot = localStorage.getItem("token") ? "app" : "guest";
     bootstrapElement.classList.remove("is-hidden");
   }, [stage]);
 

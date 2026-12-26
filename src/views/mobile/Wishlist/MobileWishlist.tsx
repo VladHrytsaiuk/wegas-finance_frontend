@@ -142,7 +142,7 @@ export default function MobileWishlist() {
           </>
         )}
 
-        {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+        {isLoading && <ScreenState loading />}
 
         {shown > 0 && (
           <Section

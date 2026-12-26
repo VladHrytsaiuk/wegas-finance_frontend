@@ -10,6 +10,7 @@ import { Switch } from "../mobile/ui/Field";
 import { Amount, Group, Meta, Row, Section, SectionAction } from "../mobile/ui/Group";
 import { ProgressBar } from "../mobile/ui/Page";
 import { LargeTitle } from "../mobile/ui/Screen";
+import { Skeleton, SkeletonRows } from "../mobile/ui/Skeleton";
 import { ScopeSwitch } from "../mobile/ui/ScopeSwitch";
 import { PrimaryButton, Sheet } from "../mobile/ui/Sheet";
 import { Tile } from "../mobile/ui/Tile";
@@ -227,8 +228,13 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount }: D
               {!data.isNew && shown("month") && data.monthReady && <MonthCard data={data} compared={shownTip?.key.startsWith("compare-")} />}
             </Money>
           </Block>
-          {shownTip && <HasykCard key={shownTip.key} tip={shownTip} onHide={onHideTip} />}
-          {data.isNew ? (
+          {data.isLoading && (
+            <Block>
+              <Skeleton />
+            </Block>
+          )}
+          {!data.isLoading && shownTip && <HasykCard key={shownTip.key} tip={shownTip} onHide={onHideTip} />}
+          {data.isLoading ? null : data.isNew ? (
             <Block>
               <StartSteps data={data} onAddAccount={onAddAccount} />
             </Block>
@@ -246,7 +252,17 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount }: D
             </>
           )}
         </Column>
-        {!data.isNew && (
+        {data.isLoading && (
+          <Column aria-hidden="true">
+            <Block>
+              <SkeletonRows count={3} />
+            </Block>
+            <Block>
+              <SkeletonRows count={5} />
+            </Block>
+          </Column>
+        )}
+        {!data.isLoading && !data.isNew && (
           <Column>
             <Block>{shown("attention") && <AttentionList data={data} />}</Block>
             <Block>{shown("budgets") && <BudgetList data={data} limit={4} />}</Block>

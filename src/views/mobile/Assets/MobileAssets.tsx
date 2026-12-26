@@ -222,7 +222,7 @@ export default function MobileAssets() {
           </ChipRow>
         )}
 
-        {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+        {isLoading && <ScreenState loading />}
 
         {groups.map((group, index) => (
           <Section

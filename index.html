@@ -79,17 +79,135 @@
               theme === "dark" ? "#0b0d0d" : "#eef2f0",
             );
           }
+
+          // Хто ввійшов, бачить обриси екрана; хто ні — чисте тло перед формою входу.
+          document.documentElement.setAttribute("data-boot", localStorage.getItem("token") ? "app" : "guest");
+          var narrow = localStorage.getItem("sidebar-collapsed") === "true" || window.innerWidth < 1000;
+          document.documentElement.style.setProperty("--menu-w", narrow ? "64px" : "228px");
         } catch (error) {
           console.error("Failed to initialize theme before app bootstrap", error);
         }
       })();
     </script>
+    <script>
+      // Запобіжник запуску. Лежить у самій сторінці, а не у файлах застосунку: якщо
+      // котрийсь із них не завантажився або зберігся зіпсованим, інакше крутилося б вічно.
+      (function () {
+        var REPAIRED_AT = "app-repaired-at";
+        var LIMIT = 12000;
+        var settled = false;
+        var hasWorker = function () {
+          return "serviceWorker" in navigator && !!navigator.serviceWorker.controller;
+        };
+        var wait = function (ms) {
+          return new Promise(function (resolve) {
+            setTimeout(resolve, ms);
+          });
+        };
+
+        function online() {
+          return Promise.race([
+            fetch("/index.html?check=" + Date.now(), { cache: "no-store" }).then(
+              function (r) { return r.ok; },
+              function () { return false; },
+            ),
+            wait(5000).then(function () { return false; }),
+          ]);
+        }
+
+        /** Прибрати збережену копію застосунку. Записи, що чекають на мережу, лежать окремо. */
+        function clearCopy() {
+          var jobs = [];
+          if ("serviceWorker" in navigator)
+            jobs.push(
+              navigator.serviceWorker.getRegistrations().then(function (list) {
+                return Promise.all(list.map(function (r) { return r.unregister(); }));
+              }),
+            );
+          if ("caches" in window)
+            jobs.push(
+              caches.keys().then(function (names) {
+                return Promise.all(names.map(function (n) { return caches.delete(n); }));
+              }),
+            );
+          // Safari памʼятає невдалий файл і після перезавантаження: оживляє його запит повз кеш.
+          document.querySelectorAll('script[type="module"][src], link[rel="modulepreload"]').forEach(function (el) {
+            jobs.push(fetch(el.src || el.href, { cache: "reload" }));
+          });
+          return Promise.race([Promise.allSettled(jobs), wait(4000)]);
+        }
+
+        /** Копія зіпсована: беремо свіжу із сервера. Не частіше разу на хвилину. */
+        window.repairApp = function () {
+          try {
+            if (Date.now() - Number(sessionStorage.getItem(REPAIRED_AT) || 0) < 60000) return Promise.resolve(false);
+          } catch {
+            return Promise.resolve(false);
+          }
+          // Без мережі збережена копія — єдина: її не чіпаємо.
+          return online().then(function (ok) {
+            if (!ok) return false;
+            sessionStorage.setItem(REPAIRED_AT, String(Date.now()));
+            return clearCopy().then(function () {
+              window.location.reload();
+              return true;
+            });
+          });
+        };
+
+        function showCard() {
+          var box = document.getElementById("app-bootstrap");
+          if (!box) return;
+          box.classList.remove("is-hidden");
+          box.innerHTML =
+            '<div class="bootstrap-card" role="alert">' +
+            '<img src="/hasyk/pomylka.svg" alt="" width="160" height="160" />' +
+            "<h1>Застосунок не запустився</h1>" +
+            "<p>Перевірте зʼєднання й спробуйте ще раз. Якщо не допоможе, оновіть збережену копію: ваші дані залишаться.</p>" +
+            '<button type="button" id="bootstrap-retry">Перезапустити</button>' +
+            '<button type="button" id="bootstrap-reset">Оновити копію</button>' +
+            "</div>";
+          document.getElementById("bootstrap-retry").onclick = function () {
+            window.location.reload();
+          };
+          document.getElementById("bootstrap-reset").onclick = function () {
+            clearCopy().then(function () {
+              window.location.reload();
+            });
+          };
+        }
+
+        function failed(canRepair) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          (canRepair ? window.repairApp() : Promise.resolve(false)).then(function (fixed) {
+            if (!fixed) showCard();
+          }, showCard);
+        }
+
+        // Збережені файли відкриваються миттєво: якщо копія є, а запуску немає, вона зіпсована.
+        var timer = setTimeout(function () { failed(hasWorker()); }, LIMIT);
+        window.addEventListener("app:ready", function () { settled = true; clearTimeout(timer); }, { once: true });
+        window.addEventListener("app:failed", function () { failed(true); });
+        window.addEventListener(
+          "error",
+          function (e) {
+            if (e.target instanceof HTMLScriptElement && e.target.type === "module") failed(true);
+          },
+          true,
+        );
+      })();
+    </script>
     <style>
-      /* Екран запуску. На телефоні він повторює заставку iOS (той самий знак на
-         тому самому місці), тож застосунок відкривається без стрибка. На ПК, де
-         сторінку часто оновлюють, тло спокійне: зелений спалах заважав би. */
+      /* Екран запуску: обриси майбутнього екрана в тих самих кольорах, тож застосунок
+         проявляється на місці. Кольори повторюють src/mobile/tokens.ts, а форма —
+         src/mobile/ui/Skeleton.tsx. */
       :root {
         --boot-bg: #eef2f0;
+        --boot-card: #ffffff;
+        --boot-bone: #edf0ee;
+        --boot-line: #e3e8e5;
         --boot-label: #5c6372;
         --boot-mark: #22223b;
         --boot-coin: #00a070;
@@ -97,9 +215,23 @@
 
       html[data-theme="dark"] {
         --boot-bg: #0b0d0d;
+        --boot-card: #0f1513;
+        --boot-bone: #222925;
+        --boot-line: #29312d;
         --boot-label: #a5b0aa;
         --boot-mark: #ebebeb;
         --boot-coin: #0ac98c;
+      }
+
+      @media (max-width: 767px) {
+        :root {
+          --boot-bone: #e0e6e3;
+        }
+
+        html[data-theme="dark"] {
+          --boot-card: #161c1a;
+          --boot-bone: #212927;
+        }
       }
 
       * {
@@ -128,22 +260,11 @@
         position: fixed;
         inset: 0;
         z-index: 9999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
+        display: grid;
+        place-items: center;
         background: var(--boot-bg);
         color: var(--boot-label);
         transition: opacity 220ms ease, visibility 220ms ease;
-      }
-
-      @media (max-width: 767px) {
-        #app-bootstrap {
-          --boot-bg: #006d4f;
-          --boot-label: #d5ebe3;
-          --boot-mark: #ffffff;
-          --boot-coin: #0ac98c;
-        }
       }
 
       #app-bootstrap.is-hidden {
@@ -152,44 +273,186 @@
         pointer-events: none;
       }
 
-      .bootstrap-mark {
-        position: absolute;
-        top: 45%;
-        left: 50%;
-        width: 84px;
-        transform: translate(-50%, -50%);
+      #app-bootstrap.is-hidden i {
+        animation: none;
       }
 
-      .bootstrap-name {
+      .bootstrap-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      /* Знак — лише перед формою входу й лише коли запуск затягнувся. */
+      .bootstrap-mark {
+        display: none;
+        width: 72px;
+        opacity: 0;
+        animation: boot-late 300ms ease 700ms forwards;
+      }
+
+      html[data-boot="guest"] .bootstrap-mark {
+        display: block;
+      }
+
+      html[data-boot="guest"] .boot-app {
         display: none;
       }
 
-      @media (max-width: 767px) {
-        .bootstrap-mark {
-          width: min(36vw, 160px);
-        }
+      .boot-app {
+        width: 100%;
+        height: 100%;
+        display: grid;
+        grid-template-columns: var(--menu-w, 228px) minmax(0, 1fr);
+        overflow: hidden;
+      }
 
-        .bootstrap-name {
-          display: block;
-          position: absolute;
-          top: 88.7%;
-          left: 50%;
-          width: min(42vw, 190px);
-          height: auto;
-          transform: translate(-50%, -50%);
+      .boot-app i {
+        display: block;
+        flex-shrink: 0;
+        border-radius: 8px;
+        background: var(--boot-bone);
+        animation: boot-pulse 1.4s ease-in-out infinite alternate;
+      }
+
+      .boot-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        padding: 26px 20px;
+        overflow: hidden;
+      }
+
+      .boot-menu i {
+        width: 62%;
+        height: 14px;
+      }
+
+      .boot-menu i:first-child {
+        width: 84%;
+        height: 30px;
+        margin-bottom: 8px;
+      }
+
+      .boot-page {
+        display: grid;
+        grid-template-columns: minmax(320px, 3fr) minmax(0, 7fr);
+        gap: 16px;
+        padding: 16px;
+      }
+
+      .boot-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        min-width: 0;
+        padding: 24px;
+        border: 1px solid var(--boot-line);
+        border-radius: 16px;
+        background: var(--boot-card);
+        overflow: hidden;
+      }
+
+      .boot-title {
+        width: 42%;
+        max-width: 200px;
+        height: 24px;
+      }
+
+      .boot-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+      }
+
+      .boot-row i {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+      }
+
+      .boot-row i + i {
+        width: 46%;
+        height: 14px;
+        border-radius: 7px;
+      }
+
+      .boot-row:nth-child(odd) i + i {
+        width: 58%;
+      }
+
+      .boot-tabs {
+        display: none;
+      }
+
+      @media (max-width: 1100px) {
+        .boot-page {
+          grid-template-columns: 300px minmax(0, 1fr);
         }
       }
 
-      .bootstrap-wait {
-        position: absolute;
-        top: calc(45% + 84px);
-        left: 24px;
-        right: 24px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        opacity: 0;
-        animation: boot-late 300ms ease 700ms forwards;
+      @media (max-width: 767px) {
+        .boot-app {
+          display: flex;
+          flex-direction: column;
+        }
+
+        .boot-menu,
+        .boot-panel + .boot-panel {
+          display: none;
+        }
+
+        .boot-page {
+          display: block;
+          flex: 1;
+          padding: calc(env(safe-area-inset-top) + 22px) 20px 0;
+        }
+
+        .boot-panel {
+          gap: 0;
+          padding: 0;
+          border: none;
+          border-radius: 0;
+          background: none;
+        }
+
+        .boot-title {
+          height: 28px;
+          margin-bottom: 32px;
+        }
+
+        .boot-row {
+          box-sizing: border-box;
+          padding: 11px 16px;
+          background: var(--boot-card);
+        }
+
+        .boot-title + .boot-row {
+          border-radius: 18px 18px 0 0;
+        }
+
+        .boot-row:last-child {
+          border-radius: 0 0 18px 18px;
+        }
+
+        .boot-tabs {
+          display: flex;
+          align-items: center;
+          justify-content: space-around;
+          height: calc(58px + env(safe-area-inset-bottom));
+          padding-bottom: env(safe-area-inset-bottom);
+          border-top: 1px solid var(--boot-line);
+          background: var(--boot-card);
+        }
+
+        .boot-tabs i {
+          width: 26px;
+          height: 26px;
+        }
       }
 
       /* Запуск не вдався: пояснення й кнопки (main.tsx). */
@@ -198,7 +461,8 @@
         flex-direction: column;
         align-items: center;
         gap: 8px;
-        max-width: 340px;
+        max-width: 388px;
+        padding: 24px;
         text-align: center;
         font-size: 16px;
         line-height: 1.45;
@@ -234,50 +498,9 @@
         color: inherit;
       }
 
-      .ios-spinner {
-        position: relative;
-        width: 22px;
-        height: 22px;
-        color: var(--boot-label);
-      }
-
-      .ios-spinner i {
-        position: absolute;
-        left: 10px;
-        top: 0;
-        width: 2px;
-        height: 6px;
-        border-radius: 1px;
-        background: currentColor;
-        transform-origin: 1px 11px;
-        opacity: 0.15;
-        animation: boot-fade 1.2s linear infinite;
-      }
-
-      .ios-spinner i:nth-child(1) { transform: rotate(0deg); animation-delay: -1.2s; }
-      .ios-spinner i:nth-child(2) { transform: rotate(30deg); animation-delay: -1.1s; }
-      .ios-spinner i:nth-child(3) { transform: rotate(60deg); animation-delay: -1s; }
-      .ios-spinner i:nth-child(4) { transform: rotate(90deg); animation-delay: -0.9s; }
-      .ios-spinner i:nth-child(5) { transform: rotate(120deg); animation-delay: -0.8s; }
-      .ios-spinner i:nth-child(6) { transform: rotate(150deg); animation-delay: -0.7s; }
-      .ios-spinner i:nth-child(7) { transform: rotate(180deg); animation-delay: -0.6s; }
-      .ios-spinner i:nth-child(8) { transform: rotate(210deg); animation-delay: -0.5s; }
-      .ios-spinner i:nth-child(9) { transform: rotate(240deg); animation-delay: -0.4s; }
-      .ios-spinner i:nth-child(10) { transform: rotate(270deg); animation-delay: -0.3s; }
-      .ios-spinner i:nth-child(11) { transform: rotate(300deg); animation-delay: -0.2s; }
-      .ios-spinner i:nth-child(12) { transform: rotate(330deg); animation-delay: -0.1s; }
-
-      .bootstrap-title {
-        margin-top: 14px;
-        min-height: 18px;
-        font-size: 14px;
-        line-height: 18px;
-        text-align: center;
-      }
-
-      @keyframes boot-fade {
+      @keyframes boot-pulse {
         from { opacity: 1; }
-        to { opacity: 0.15; }
+        to { opacity: 0.45; }
       }
 
       @keyframes boot-late {
@@ -285,20 +508,42 @@
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .ios-spinner i { animation: none; opacity: 0.5; }
+        .boot-app i { animation: none; }
       }
     </style>
   </head>
   <body>
     <div id="app-bootstrap" role="status" aria-live="polite" aria-busy="true">
+      <span class="bootstrap-title">Запускаємо застосунок…</span>
       <svg class="bootstrap-mark" viewBox="0 0 616 472" fill="none" aria-hidden="true">
         <path d="M56 68L181 416L308 284L435 416L560 68" stroke="var(--boot-mark)" stroke-width="112" stroke-linecap="round" stroke-linejoin="round" />
         <circle cx="308" cy="88" r="88" fill="var(--boot-coin)" />
       </svg>
-      <img class="bootstrap-name" src="/OurBranding/logo/row-on-green.svg" alt="WEGAS Finance" width="3731" height="476" />
-      <div class="bootstrap-wait">
-        <div class="ios-spinner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="bootstrap-title">Запускаємо застосунок…</div>
+      <div class="boot-app" aria-hidden="true">
+        <div class="boot-menu"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="boot-page">
+          <div class="boot-panel">
+            <i class="boot-title"></i>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+          </div>
+          <div class="boot-panel">
+            <i class="boot-title"></i>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+            <div class="boot-row"><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="boot-tabs"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
     </div>
     <div id="root"></div>

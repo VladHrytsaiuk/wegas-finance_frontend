@@ -20,7 +20,7 @@ const missingKind = (error: unknown) => {
 export function DataState({ query, missing }: { query: State; missing?: string }) {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
-  if (query.isPending) return <ScreenState loading>Завантаження…</ScreenState>;
+  if (query.isPending) return <ScreenState loading />;
 
   const kind = missingKind(query.error);
   if (missing && (!query.isError || kind === "record")) return <ScreenState>{missing}</ScreenState>;

@@ -22,6 +22,9 @@ export default defineConfig({
         enabled: false,
       },
       workbox: {
+        // Назва збереженої копії. Файли в ній упізнаються за адресою, тож зіпсований
+        // пережив би й оновлення сайту; нова назва змушує завантажити все наново.
+        cacheId: "wegas-2",
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

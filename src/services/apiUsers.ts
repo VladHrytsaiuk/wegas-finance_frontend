@@ -29,7 +29,7 @@ export interface UpdateUserData {
 
 // Отримати дані про себе (хто залогінився)
 export const getMeApi = async (): Promise<UserProfile> => {
-  const response = await api.get<UserProfile>("/users/me");
+  const response = await api.get<UserProfile>("/users/me", { timeout: 12_000 });
   return response.data;
 };
 export const getFamilyMembers = async (): Promise<UserProfile[]> => {

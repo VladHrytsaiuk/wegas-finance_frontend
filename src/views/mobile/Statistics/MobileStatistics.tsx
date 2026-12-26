@@ -344,7 +344,7 @@ export default function MobileStatistics() {
     </>
   );
   const state = loading ? (
-    <ScreenState loading>Завантаження…</ScreenState>
+    <ScreenState loading />
   ) : trend.length === 0 && rows.length === 0 ? (
     <Empty pose="statystyka" title={`За цей період немає ${flow === "expense" ? "витрат" : "доходів"}`}>Змініть період чи рахунки.</Empty>
   ) : null;

@@ -2,6 +2,7 @@ import { Suspense, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 
+import { SkeletonScreen } from "../mobile/ui/Skeleton";
 import { DETAIL_WIDTH, FRAME_GAP, FRAME_MAX, panelSurface } from "./frame";
 import { Transaction } from "./lazyScreens";
 import { closeTransaction } from "./openTransaction";
@@ -56,7 +57,7 @@ export function TransactionPanel() {
   return (
     <Aside aria-label="Операція">
       <PaneContext.Provider value={PANEL}>
-        <Suspense fallback={null}>
+        <Suspense fallback={<SkeletonScreen kind="detail" />}>
           <Transaction key={transactionId} />
         </Suspense>
       </PaneContext.Provider>

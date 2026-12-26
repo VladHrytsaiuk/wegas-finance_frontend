@@ -94,7 +94,7 @@ export default function MobileBudget() {
     return (
       <Page>
         <NavBar backLabel="Бюджети" onBack={back} />
-        <ScreenState loading={isLoading}>{isLoading ? "Завантаження…" : "Такого ліміту немає"}</ScreenState>
+        <ScreenState detail loading={isLoading}>Такого ліміту немає</ScreenState>
       </Page>
     );
   }

@@ -193,7 +193,7 @@ function MobileAccountsList() {
         </Section>
       ))}
 
-{isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+{isLoading && <ScreenState loading />}
       {isSuccess && total === 0 && (
         <>
           <Empty pose="moneta" title="Де лежать гроші?" action={{ label: "Додати рахунок", onClick: () => setCreating(true) }}>

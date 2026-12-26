@@ -100,9 +100,7 @@ export default function MobileWishlistItems() {
     return (
       <Page>
         <NavBar backLabel="Вішліст" onBack={() => navigate("/wishlist")} />
-        <ScreenState loading={loadingGroups}>
-          {loadingGroups ? "Завантаження…" : "Групу не знайдено"}
-        </ScreenState>
+        <ScreenState detail loading={loadingGroups}>Групу не знайдено</ScreenState>
       </Page>
     );
   }
@@ -156,7 +154,7 @@ export default function MobileWishlistItems() {
           </>
         )}
 
-        {loading && <ScreenState loading>Завантаження…</ScreenState>}
+        {loading && <ScreenState loading />}
 
         {visible.length > 0 && (
           <Section

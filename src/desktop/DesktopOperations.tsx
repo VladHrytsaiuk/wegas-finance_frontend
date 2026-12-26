@@ -25,6 +25,7 @@ import { ScopeSwitch } from "../mobile/ui/ScopeSwitch";
 import { SearchField } from "../mobile/ui/SearchField";
 import { Segmented } from "../mobile/ui/Segmented";
 import { parseDecimal } from "../mobile/decimal";
+import { Skeleton, SkeletonScreen } from "../mobile/ui/Skeleton";
 import { useTxRow } from "../mobile/ui/useTxRow";
 import { getAccountsApi } from "../services/apiAccounts";
 import { getCategoriesApi } from "../services/apiCategories";
@@ -547,6 +548,7 @@ export default function DesktopOperations() {
             </Day>
           ))
         )}
+        {result.isLoading && <Skeleton />}
         {!result.isLoading && rows.length === 0 && (
           filtered ? (
             <NothingFound>Змініть період або приберіть частину фільтрів.</NothingFound>
@@ -584,9 +586,10 @@ export default function DesktopOperations() {
       </Pane>
       {split && (
         <Pane data-pane="detail">
+          {!openedId && !firstId && result.isLoading && <SkeletonScreen kind="detail" />}
           {!openedId && firstId && (
             <PaneContext.Provider value={DETAIL_PANE}>
-              <Suspense fallback={null}>
+              <Suspense fallback={<SkeletonScreen kind="detail" />}>
                 <Transaction key={firstId} id={firstId} />
               </Suspense>
             </PaneContext.Provider>

@@ -8,7 +8,7 @@ import { useIsMobile } from "../../../hooks/useIsMobile";
 import { uploadImportApi } from "../../../services/apiInvest";
 import { Footnote } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
-import { ScreenState } from "../../../mobile/ui/Loader";
+import { Busy } from "../../../mobile/ui/Loader";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { AccountSheet } from "./AccountSheet";
 import { InvestAccountTile } from "./parts";
@@ -73,7 +73,7 @@ export function UploadSheet({ open, onOpenChange, dropped, accountId }: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={choosing ? "З якого рахунку файл?" : "Завантажити файл"}>
       {upload.isPending ? (
-        <ScreenState loading>Читаємо файл…</ScreenState>
+        <Busy>Читаємо файл…</Busy>
       ) : choosing ? (
         <Section>
           <Group>

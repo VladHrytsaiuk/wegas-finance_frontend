@@ -69,6 +69,7 @@ import {
   InvestTaxesPage,
   InvestTaxRulesPage,
 } from "./desktop/investPages";
+import { ScreenFallback } from "./desktop/ScreenFallback";
 import { lazyPage } from "./utils/lazyPage";
 import { clearSnapshots, readSnapshot, writeSnapshot } from "./utils/snapshot";
 import { getMeApi, type UserProfile } from "./services/apiUsers";
@@ -165,16 +166,13 @@ type ModalLocationState = {
   background?: Location;
 };
 
-function RouteStageFallback({
-  stage,
-}: {
-  stage: "bootstrap" | "resources";
-}) {
+/** Екран входу: доки його файл вантажиться, лишається екран запуску. */
+function LaunchFallback() {
   const { setStage } = useBootstrap();
 
   useEffect(() => {
-    setStage(stage);
-  }, [setStage, stage]);
+    setStage("bootstrap");
+  }, [setStage]);
 
   return null;
 }
@@ -200,12 +198,9 @@ function RouteStageReady({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-function withRouteSuspense(
-  element: React.ReactNode,
-  stage: "bootstrap" | "resources",
-) {
+function withRouteSuspense(element: React.ReactNode, fallback: React.ReactNode = <ScreenFallback />) {
   return (
-    <Suspense fallback={<RouteStageFallback stage={stage} />}>
+    <Suspense fallback={fallback}>
       <RouteStageReady>{element}</RouteStageReady>
     </Suspense>
   );
@@ -272,7 +267,7 @@ function AppRoutes() {
             element={
               <AppLock>
                 <ProtectedRoute>
-                  {withRouteSuspense(<AppLayout />, "resources")}
+                  {withRouteSuspense(<AppLayout />)}
                 </ProtectedRoute>
               </AppLock>
             }
@@ -280,199 +275,195 @@ function AppRoutes() {
             <Route
               index
               element={withRouteSuspense(
-                <Navigate replace to="dashboard" />,
-                "resources",
-              )}
+                <Navigate replace to="dashboard" />)}
             />
             <Route
               path="dashboard"
-              element={withRouteSuspense(<OverviewPage />, "resources")}
+              element={withRouteSuspense(<OverviewPage />)}
             />
             <Route
               path="inbox"
-              element={withRouteSuspense(<ReceiptsPage />, "resources")}
+              element={withRouteSuspense(<ReceiptsPage />)}
             />
             <Route
               path="inbox/:inboxId"
-              element={withRouteSuspense(<ReceiptsPage />, "resources")}
+              element={withRouteSuspense(<ReceiptsPage />)}
             />
-            <Route path="admin" element={withRouteSuspense(<AdminGuard />, "resources")}>
-              <Route index element={withRouteSuspense(<AdminOverview />, "resources")} />
-              <Route path="categories" element={withRouteSuspense(<AdminCatalog />, "resources")} />
-              <Route path="counterparties" element={withRouteSuspense(<AdminCatalog />, "resources")} />
-              <Route path="banks" element={withRouteSuspense(<AdminBanks />, "resources")} />
-              <Route path="places" element={withRouteSuspense(<AdminPlaces />, "resources")} />
-              <Route path="users" element={withRouteSuspense(<AdminUsers />, "resources")} />
-              <Route path="audit" element={withRouteSuspense(<AdminAudit />, "resources")} />
+            <Route path="admin" element={withRouteSuspense(<AdminGuard />)}>
+              <Route index element={withRouteSuspense(<AdminOverview />)} />
+              <Route path="categories" element={withRouteSuspense(<AdminCatalog />)} />
+              <Route path="counterparties" element={withRouteSuspense(<AdminCatalog />)} />
+              <Route path="banks" element={withRouteSuspense(<AdminBanks />)} />
+              <Route path="places" element={withRouteSuspense(<AdminPlaces />)} />
+              <Route path="users" element={withRouteSuspense(<AdminUsers />)} />
+              <Route path="audit" element={withRouteSuspense(<AdminAudit />)} />
             </Route>
             <Route
               path="accounts"
-              element={withRouteSuspense(<AccountsPage />, "resources")}
+              element={withRouteSuspense(<AccountsPage />)}
             />
             <Route
               path="accounts/:accountId"
-              element={withRouteSuspense(<AccountsPage />, "resources")}
+              element={withRouteSuspense(<AccountsPage />)}
             />
             <Route
               path="transactions"
-              element={withRouteSuspense(<OperationsPage />, "resources")}
+              element={withRouteSuspense(<OperationsPage />)}
             />
             <Route
               path="transactions/:transactionId"
-              element={withRouteSuspense(<TransactionPage />, "resources")}
+              element={withRouteSuspense(<TransactionPage />)}
             />
             <Route
               path="statistics"
-              element={withRouteSuspense(<StatisticsPage />, "resources")}
+              element={withRouteSuspense(<StatisticsPage />)}
             />
             <Route
               path="statistics/:by/:id"
-              element={withRouteSuspense(<StatDetailPage />, "resources")}
+              element={withRouteSuspense(<StatDetailPage />)}
             />
             <Route
               path="debts"
-              element={withRouteSuspense(<DebtsPage />, "resources")}
+              element={withRouteSuspense(<DebtsPage />)}
             />
             <Route
               path="debts/:id"
-              element={withRouteSuspense(<DebtsPage />, "resources")}
+              element={withRouteSuspense(<DebtsPage />)}
             />
             <Route
               path="budgets"
-              element={withRouteSuspense(<BudgetsPage />, "resources")}
+              element={withRouteSuspense(<BudgetsPage />)}
             />
             <Route
               path="budgets/:id"
-              element={withRouteSuspense(<BudgetsPage />, "resources")}
+              element={withRouteSuspense(<BudgetsPage />)}
             />
             <Route
               path="goals"
-              element={withRouteSuspense(<GoalsPage />, "resources")}
+              element={withRouteSuspense(<GoalsPage />)}
             />
             <Route
               path="goals/:id"
-              element={withRouteSuspense(<GoalsPage />, "resources")}
+              element={withRouteSuspense(<GoalsPage />)}
             />
             <Route
               path="assets"
-              element={withRouteSuspense(<AssetsPage />, "resources")}
+              element={withRouteSuspense(<AssetsPage />)}
             />
             <Route
               path="assets/:id"
-              element={withRouteSuspense(<AssetsPage />, "resources")}
+              element={withRouteSuspense(<AssetsPage />)}
             />
             <Route
               path="templates"
-              element={withRouteSuspense(<TemplatesPage />, "resources")}
+              element={withRouteSuspense(<TemplatesPage />)}
             />
             <Route
               path="payments"
-              element={withRouteSuspense(<PaymentsPage />, "resources")}
+              element={withRouteSuspense(<PaymentsPage />)}
             />
             <Route
               path="reminders"
-              element={withRouteSuspense(<RemindersPage />, "resources")}
+              element={withRouteSuspense(<RemindersPage />)}
             />
             <Route
               path="utility"
-              element={withRouteSuspense(<UtilityPage />, "resources")}
+              element={withRouteSuspense(<UtilityPage />)}
             />
             <Route
               path="utility/analytics"
-              element={withRouteSuspense(<UtilityPage />, "resources")}
+              element={withRouteSuspense(<UtilityPage />)}
             />
             <Route
               path="utility/:id"
-              element={withRouteSuspense(<UtilityPage />, "resources")}
+              element={withRouteSuspense(<UtilityPage />)}
             />
             <Route
               path="utility/:id/analytics"
               element={withRouteSuspense(
-                <UtilityPage />,
-                "resources",
-              )}
+                <UtilityPage />)}
             />
             <Route
               path="shopping"
-              element={withRouteSuspense(<ShoppingPage />, "resources")}
+              element={withRouteSuspense(<ShoppingPage />)}
             />
             <Route
               path="shopping/:id"
-              element={withRouteSuspense(<ShoppingPage />, "resources")}
+              element={withRouteSuspense(<ShoppingPage />)}
             />
             <Route
               path="wishlist"
-              element={withRouteSuspense(<WishlistPage />, "resources")}
+              element={withRouteSuspense(<WishlistPage />)}
             />
             <Route
               path="wishlist/:groupId"
-              element={withRouteSuspense(<WishlistPage />, "resources")}
+              element={withRouteSuspense(<WishlistPage />)}
             />
             <Route
               path="more"
-              element={withRouteSuspense(<MorePage />, "resources")}
+              element={withRouteSuspense(<MorePage />)}
             />
-            <Route path="investments" element={withRouteSuspense(<InvestGate />, "resources")}>
+            <Route path="investments" element={withRouteSuspense(<InvestGate />)}>
               <Route index element={<Navigate replace to="/investments/dashboard" />} />
-              <Route path="dashboard" element={withRouteSuspense(<InvestOverviewPage />, "resources")} />
-              <Route path="portfolio" element={withRouteSuspense(<InvestPortfolioPage />, "resources")} />
-              <Route path="portfolio/account/:accountId" element={withRouteSuspense(<InvestPortfolioPage />, "resources")} />
-              <Route path="portfolio/:id" element={withRouteSuspense(<InvestPortfolioPage />, "resources")} />
-              <Route path="operations" element={withRouteSuspense(<InvestOperationsPage />, "resources")} />
-              <Route path="operations/:id" element={withRouteSuspense(<InvestOperationsPage />, "resources")} />
-              <Route path="payouts" element={withRouteSuspense(<InvestPayoutsPage />, "resources")} />
-              <Route path="analytics" element={withRouteSuspense(<InvestAnalyticsPage />, "resources")} />
-              <Route path="plan" element={withRouteSuspense(<InvestPlanPage />, "resources")} />
-              <Route path="goals" element={withRouteSuspense(<InvestGoalsPage />, "resources")} />
-              <Route path="goals/:id" element={withRouteSuspense(<InvestGoalsPage />, "resources")} />
-              <Route path="taxes" element={withRouteSuspense(<InvestTaxesPage />, "resources")} />
-              <Route path="taxes/rules" element={withRouteSuspense(<InvestTaxRulesPage />, "resources")} />
-              <Route path="sources" element={withRouteSuspense(<InvestSourcesPage />, "resources")} />
-              <Route path="sources/:id" element={withRouteSuspense(<InvestSourcesPage />, "resources")} />
-              <Route path="settings" element={withRouteSuspense(<InvestSettingsPage />, "resources")} />
-              <Route path="settings/history" element={withRouteSuspense(<InvestHistoryPage />, "resources")} />
-              <Route path="more" element={withRouteSuspense(<InvestMorePage />, "resources")} />
+              <Route path="dashboard" element={withRouteSuspense(<InvestOverviewPage />)} />
+              <Route path="portfolio" element={withRouteSuspense(<InvestPortfolioPage />)} />
+              <Route path="portfolio/account/:accountId" element={withRouteSuspense(<InvestPortfolioPage />)} />
+              <Route path="portfolio/:id" element={withRouteSuspense(<InvestPortfolioPage />)} />
+              <Route path="operations" element={withRouteSuspense(<InvestOperationsPage />)} />
+              <Route path="operations/:id" element={withRouteSuspense(<InvestOperationsPage />)} />
+              <Route path="payouts" element={withRouteSuspense(<InvestPayoutsPage />)} />
+              <Route path="analytics" element={withRouteSuspense(<InvestAnalyticsPage />)} />
+              <Route path="plan" element={withRouteSuspense(<InvestPlanPage />)} />
+              <Route path="goals" element={withRouteSuspense(<InvestGoalsPage />)} />
+              <Route path="goals/:id" element={withRouteSuspense(<InvestGoalsPage />)} />
+              <Route path="taxes" element={withRouteSuspense(<InvestTaxesPage />)} />
+              <Route path="taxes/rules" element={withRouteSuspense(<InvestTaxRulesPage />)} />
+              <Route path="sources" element={withRouteSuspense(<InvestSourcesPage />)} />
+              <Route path="sources/:id" element={withRouteSuspense(<InvestSourcesPage />)} />
+              <Route path="settings" element={withRouteSuspense(<InvestSettingsPage />)} />
+              <Route path="settings/history" element={withRouteSuspense(<InvestHistoryPage />)} />
+              <Route path="more" element={withRouteSuspense(<InvestMorePage />)} />
             </Route>
             <Route
               path="settings"
-              element={withRouteSuspense(<SettingsPage />, "resources")}
+              element={withRouteSuspense(<SettingsPage />)}
             >
               <Route
                 path="general"
-                element={withRouteSuspense(<General />, "resources")}
+                element={withRouteSuspense(<General />)}
               />
               <Route path="finance" element={<Navigate replace to="/settings/general" />} />
               <Route
                 path="profile"
-                element={withRouteSuspense(<Profile />, "resources")}
+                element={withRouteSuspense(<Profile />)}
               />
               <Route
                 path="integrations"
-                element={withRouteSuspense(<Integrations />, "resources")}
+                element={withRouteSuspense(<Integrations />)}
               />
               <Route
                 path="security"
-                element={withRouteSuspense(<Security />, "resources")}
+                element={withRouteSuspense(<Security />)}
               />
               <Route
                 path="users"
-                element={withRouteSuspense(<FamilySettings />, "resources")}
+                element={withRouteSuspense(<FamilySettings />)}
               />
               <Route
                 path="categories"
-                element={withRouteSuspense(<Categories />, "resources")}
+                element={withRouteSuspense(<Categories />)}
               />
               <Route
                 path="tags"
-                element={withRouteSuspense(<Tags />, "resources")}
+                element={withRouteSuspense(<Tags />)}
               />
               <Route
                 path="counterparties"
-                element={withRouteSuspense(<Counterparties />, "resources")}
+                element={withRouteSuspense(<Counterparties />)}
               />
               <Route
                 path="export"
-                element={withRouteSuspense(<Export />, "resources")}
+                element={withRouteSuspense(<Export />)}
               />
             </Route>
           </Route>
@@ -480,21 +471,19 @@ function AppRoutes() {
           <Route
             path="login"
             element={withRouteSuspense(
-              <Login setToken={NOOP_SET_TOKEN} />,
-              "bootstrap",
-            )}
+              <Login setToken={NOOP_SET_TOKEN} />, <LaunchFallback />)}
           />
           <Route
             path="pin-login"
-            element={withRouteSuspense(<PinLogin />, "bootstrap")}
+            element={withRouteSuspense(<PinLogin />, <LaunchFallback />)}
           />
           <Route
             path="register"
-            element={withRouteSuspense(<Register />, "bootstrap")}
+            element={withRouteSuspense(<Register />, <LaunchFallback />)}
           />
           <Route
             path="*"
-            element={withRouteSuspense(<PageNotFound />, "bootstrap")}
+            element={withRouteSuspense(<PageNotFound />, <LaunchFallback />)}
           />
         </Routes>
 

@@ -280,7 +280,7 @@ export default function MobileInboxEntry() {
     return (
       <Page>
         <NavBar backLabel="Чеки" onBack={back} />
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading detail />
       </Page>
     );
   }

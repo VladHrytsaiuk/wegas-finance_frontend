@@ -13,6 +13,7 @@ import { useIsMobile } from "../../../hooks/useIsMobile";
 import { plural } from "../../../mobile/plural";
 import { Empty } from "../../../mobile/ui/Empty";
 import { Amount, Group, Row, Section } from "../../../mobile/ui/Group";
+import { ScreenState } from "../../../mobile/ui/Loader";
 import { Tile } from "../../../mobile/ui/Tile";
 import {
   getInboxApi,
@@ -112,7 +113,7 @@ export function ReceiptList() {
   const [matching, setMatching] = useState(false);
 
   if (entries.length === 0)
-    return inbox.isLoading ? null : (
+    return inbox.isLoading ? <ScreenState loading /> : (
       <Empty pose="cheky" title="Усі чеки розібрано">
         {isMobile
           ? "Новий можна додати кнопкою «+»: сфотографувати або завантажити файл."

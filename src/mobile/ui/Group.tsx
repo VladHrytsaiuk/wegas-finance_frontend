@@ -432,9 +432,11 @@ interface RowProps {
   wrapSubtitle?: boolean;
   /** Рядок із позначкою: дотик вмикає або знімає її. */
   checked?: boolean;
+  /** Що зробить дотик, коли сама назва цього не каже. */
+  label?: string;
 }
 
-export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, disabled, current, expanded, wrapSubtitle, checked }: RowProps) {
+export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, disabled, current, expanded, wrapSubtitle, checked, label }: RowProps) {
   const compact = !subtitle;
   const content = (
     <>
@@ -468,6 +470,7 @@ export function Row({ leading, title, subtitle, trailing, chevron, to, onClick, 
         }}
         role={checked === undefined ? undefined : "checkbox"}
         aria-checked={checked}
+        aria-label={label}
         disabled={disabled}
         aria-current={current ? "page" : undefined}
         aria-expanded={expanded}

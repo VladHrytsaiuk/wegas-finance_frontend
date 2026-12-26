@@ -70,7 +70,7 @@ export function useMobileOverview(recentLimit = 5) {
     queryKey: ["stats", "recent", "overview", owner ?? ""],
     queryFn: () => statsService.getRecent([], { owner }),
   });
-  const { data: accounts = [], isSuccess: accountsLoaded } = useQuery({
+  const { data: accounts = [], isSuccess: accountsLoaded, isLoading: accountsLoading } = useQuery({
     queryKey: ["accounts"],
     queryFn: getAccountsApi,
   });
@@ -231,6 +231,8 @@ export function useMobileOverview(recentLimit = 5) {
     // undefined, доки не завантажилось: «0 ₴» виглядало б як порожні рахунки.
     balance: balanceQuery.data?.total_balance,
     monthReady: !!monthQuery.data,
+    /** Перше завантаження: блоки зʼявляються разом, а не по одному, розсуваючи екран. */
+    isLoading: balanceQuery.isLoading || monthQuery.isLoading || recentQuery.isLoading || accountsLoading,
     prevMonthEnd: prevTo,
     monthExpense: monthQuery.data?.total_expense ?? 0,
     monthIncome: monthQuery.data?.total_income ?? 0,

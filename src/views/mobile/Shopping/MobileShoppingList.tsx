@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -7,7 +7,6 @@ import {
   HiOutlineCog6Tooth,
   HiOutlineEyeSlash,
   HiOutlineLockClosed,
-  HiOutlinePlusCircle,
   HiOutlineTrash,
 } from "react-icons/hi2";
 import styled from "styled-components";
@@ -19,7 +18,9 @@ import {
 import { useUsers } from "../../../hooks/Settings/useUsers";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { usePageTitle } from "../../../hooks/usePageTitle";
+import { desk } from "../../../desktop/pane";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
+import { Hasyk } from "../../../mobile/ui/Hasyk";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { MoreMenu, type MenuAction } from "../../../mobile/ui/MoreMenu";
@@ -33,8 +34,9 @@ import { useShoppingActions } from "./useShoppingActions";
 import { Page, Body, SortButton } from "../../../mobile/ui/Page";
 import { Empty } from "../../../mobile/ui/Empty";
 
-// Один список: пункти з відміткою «куплено», додавання підряд, перейменування,
-// видалення, «Куплено» окремо з очищенням, налаштування й видалення списку.
+// Один список: поле додавання завжди вгорі, дотик до рядка — «куплено». Куплене
+// стоїть стисло внизу, і звідти його повертають одним дотиком. Назви й видалення
+// пунктів — у режимі «Змінити».
 
 const Head = styled.div`
   display: flex;
@@ -83,7 +85,7 @@ const Sub = styled.span`
   color: var(--m-label-2);
 `;
 
-const ItemInput = styled.input<{ $done?: boolean }>`
+const ItemInput = styled.input`
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -93,33 +95,157 @@ const ItemInput = styled.input<{ $done?: boolean }>`
   outline: none;
   font: inherit;
   font-size: 16px;
-  color: ${(p) => (p.$done ? "var(--m-label-2)" : "var(--m-label)")};
-  text-decoration: ${(p) => (p.$done ? "line-through" : "none")};
+  color: var(--m-label);
 
   &::placeholder {
     color: var(--m-placeholder);
   }
 `;
 
-const Circle = styled.button<{ $on: boolean }>`
-  position: relative;
-  display: grid;
-  place-items: center;
+/** Додавання завжди перед очима: поле лишається вгорі й над довгим списком. */
+const AddForm = styled.form`
+  position: sticky;
+  top: calc(var(--m-navbar-h) + env(safe-area-inset-top));
+  z-index: 5;
+  margin: -8px 0;
+  padding: 8px 0;
+  background: var(--m-bg);
+
+  ${desk} {
+    top: 57px;
+  }
+`;
+
+const AddField = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 6px 0 16px;
+  box-sizing: border-box;
+  border: 1.5px solid transparent;
+  border-radius: var(--m-radius-group);
+  background: var(--m-field);
+  cursor: text;
+
+  &:focus-within {
+    border-color: var(--m-accent);
+  }
+`;
+
+const AddButton = styled.button`
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 10px;
+  background: var(--m-accent);
+  color: var(--m-on-accent);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    opacity: 0.8;
+  }
+`;
+
+const Content = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+
+  /* Вибраний рядок не ховається під полем додавання. */
+  [data-row],
+  [role="checkbox"] {
+    scroll-margin-top: calc(var(--m-navbar-h) + env(safe-area-inset-top) + 76px);
+  }
+
+  /* Через увесь широкий екран рядок із одного слова важко простежити очима. */
+  ${desk} {
+    max-width: 720px;
+    gap: 24px;
+  }
+`;
+
+const Circle = styled.span`
   flex-shrink: 0;
   width: 26px;
   height: 26px;
-  padding: 0;
+  box-sizing: border-box;
+  border: 1.5px solid var(--m-label-3);
   border-radius: 50%;
-  cursor: pointer;
-  color: var(--m-on-accent);
-  border: 1.5px solid ${(p) => (p.$on ? "var(--m-accent)" : "var(--m-label-3)")};
-  background: ${(p) => (p.$on ? "var(--m-accent)" : "transparent")};
+`;
 
-  /* Кружок малий, а зона дотику — 46px. */
-  &::before {
-    content: "";
-    position: absolute;
-    inset: -10px;
+const Done = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    font-size: 17px;
+    line-height: 1.3;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin-top: 2px;
+    font-size: 15px;
+    line-height: 1.4;
+    color: var(--m-label-2);
+    text-wrap: pretty;
+  }
+`;
+
+const BoughtRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+`;
+
+const BoughtChip = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 14px 0 12px;
+  border: none;
+  border-radius: 22px;
+  background: var(--m-field);
+  color: var(--m-label-2);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--m-accent);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      color: var(--m-label);
+    }
+  }
+
+  ${desk} {
+    min-height: 36px;
+    font-size: 14px;
   }
 `;
 
@@ -142,15 +268,14 @@ const Bar = styled.div`
   gap: 4px;
 `;
 
-interface ItemRowProps {
+interface EditRowProps {
   item: ShoppingItem;
-  editing: boolean;
-  onToggle: (item: ShoppingItem) => void;
   onRename: (item: ShoppingItem, name: string) => void;
   onDelete: (item: ShoppingItem) => void;
 }
 
-function ItemRow({ item, editing, onToggle, onRename, onDelete }: ItemRowProps) {
+/** Пункт у режимі змін: назва й видалення. */
+function EditRow({ item, onRename, onDelete }: EditRowProps) {
   const [name, setName] = useState(item.name);
 
   const commit = () => {
@@ -161,25 +286,11 @@ function ItemRow({ item, editing, onToggle, onRename, onDelete }: ItemRowProps) 
 
   return (
     <Row
-      leading={
-        <Circle
-          type="button"
-          role="checkbox"
-          aria-checked={item.is_bought}
-          aria-label={`${item.is_bought ? "Повернути в список" : "Куплено"}: ${item.name}`}
-          $on={item.is_bought}
-          onClick={() => onToggle(item)}
-        >
-          {item.is_bought && <HiCheck size={16} />}
-        </Circle>
-      }
       title={
         <ItemInput
           type="text"
           aria-label="Назва пункту"
-          $done={item.is_bought}
           value={name}
-          readOnly={item.is_bought}
           enterKeyHint="done"
           onChange={(e) => setName(e.target.value)}
           onBlur={commit}
@@ -189,15 +300,9 @@ function ItemRow({ item, editing, onToggle, onRename, onDelete }: ItemRowProps) 
         />
       }
       trailing={
-        editing ? (
-          <IconButton
-            type="button"
-            aria-label={`Видалити: ${item.name}`}
-            onClick={() => onDelete(item)}
-          >
-            <HiOutlineTrash size={22} />
-          </IconButton>
-        ) : undefined
+        <IconButton type="button" aria-label={`Видалити: ${item.name}`} onClick={() => onDelete(item)}>
+          <HiOutlineTrash size={22} aria-hidden="true" />
+        </IconButton>
       }
     />
   );
@@ -209,6 +314,7 @@ export default function MobileShoppingList() {
   const { user } = useUserRole();
   const { users } = useUsers();
   const actions = useShoppingActions();
+  const addRef = useRef<HTMLInputElement>(null);
   const [newItem, setNewItem] = useState("");
   const [editing, setEditing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -230,9 +336,7 @@ export default function MobileShoppingList() {
     return (
       <Page>
         {back}
-        <ScreenState loading={isLoading}>
-          {isLoading ? "Завантаження…" : "Список не знайдено"}
-        </ScreenState>
+        <ScreenState detail loading={isLoading}>Список не знайдено</ScreenState>
       </Page>
     );
   }
@@ -260,6 +364,7 @@ export default function MobileShoppingList() {
   const addItem = (e: React.FormEvent) => {
     e.preventDefault();
     const name = newItem.trim();
+    addRef.current?.focus();
     if (!name) return;
     actions.addItem.mutate({ id: recordId(), listId: list.id, name });
     setNewItem(""); // фокус лишається в полі — можна вводити наступний товар
@@ -302,7 +407,7 @@ export default function MobileShoppingList() {
         onBack={() => navigate("/shopping")}
         trailing={
           <Bar>
-            {editing && (
+            {editing && active.length === 0 && (
               <NavButton type="button" onClick={() => setEditing(false)}>
                 Готово
               </NavButton>
@@ -346,77 +451,99 @@ export default function MobileShoppingList() {
           </HeadText>
         </Head>
 
-        <form onSubmit={addItem}>
-          <Group>
-            <Row
-              leading={
-                <HiOutlinePlusCircle
-                  size={26}
-                  color="var(--m-accent)"
-                  aria-hidden="true"
-                />
-              }
-              title={
-                <ItemInput
-                  type="text"
-                  aria-label="Додати пункт"
-                  placeholder="Додати пункт"
-                  value={newItem}
-                  enterKeyHint="done"
-                  onChange={(e) => setNewItem(e.target.value)}
-                />
-              }
-            />
-          </Group>
-        </form>
-
-        {active.length > 0 && (
-          <Group>
-            {active.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                editing={editing}
-                onToggle={toggle}
-                onRename={(it, name) =>
-                  actions.renameItem.mutate({ id: it.id, name })
-                }
-                onDelete={(it) => actions.deleteItem.mutate(it.id)}
+        <Content>
+          <AddForm onSubmit={addItem}>
+            <AddField onClick={() => addRef.current?.focus()}>
+              <ItemInput
+                ref={addRef}
+                type="text"
+                aria-label="Додати пункт"
+                placeholder="Що купити?"
+                autoComplete="off"
+                value={newItem}
+                enterKeyHint="done"
+                onChange={(e) => setNewItem(e.target.value)}
               />
-            ))}
-          </Group>
-        )}
+              <AddButton type="submit">Додати</AddButton>
+            </AddField>
+          </AddForm>
 
-        {list.items.length === 0 && (
-          <Empty pose="pokupky" title="Що купуємо?">У списку ще нічого немає. Додайте перший товар.</Empty>
-        )}
-        {list.items.length > 0 && active.length === 0 && (
-          <Empty pose="uspikh" title="Усе куплено" />
-        )}
+          {active.length > 0 && (
+            <Section
+              title={`Купити · ${active.length}`}
+              action={<SortButton onClick={() => setEditing((v) => !v)}>{editing ? "Готово" : "Змінити"}</SortButton>}
+            >
+              <Group>
+                {active.map((item) =>
+                  editing ? (
+                    <EditRow
+                      key={item.id}
+                      item={item}
+                      onRename={(it, name) => actions.renameItem.mutate({ id: it.id, name })}
+                      onDelete={(it) => actions.deleteItem.mutate(it.id)}
+                    />
+                  ) : (
+                    <Row
+                      key={item.id}
+                      leading={<Circle />}
+                      title={item.name}
+                      checked={false}
+                      label={`Куплено: ${item.name}`}
+                      onClick={() => toggle(item)}
+                    />
+                  ),
+                )}
+              </Group>
+            </Section>
+          )}
 
-        {bought.length > 0 && (
-          <Section
-            caption={`Куплено · ${bought.length}`}
-            action={
-              <SortButton onClick={() => setClearOpen(true)}>
-                Очистити
-              </SortButton>
-            }
-          >
-            <Group>
-              {bought.map((item) => (
-                <ItemRow
-                  key={item.id}
-                  item={item}
-                  editing={editing}
-                  onToggle={toggle}
-                  onRename={() => undefined}
-                  onDelete={(it) => actions.deleteItem.mutate(it.id)}
-                />
-              ))}
-            </Group>
-          </Section>
-        )}
+          {list.items.length === 0 && (
+            <Empty pose="pokupky" title="Що купуємо?">Впишіть товар у поле вгорі й натисніть «Додати».</Empty>
+          )}
+          {list.items.length > 0 && active.length === 0 && (
+            <Done>
+              <Hasyk pose="uspikh" width={84} />
+              <div>
+                <h2>Усе куплено</h2>
+                <p>Щось знову закінчилось? Натисніть його нижче, і воно повернеться в список.</p>
+              </div>
+            </Done>
+          )}
+
+          {bought.length > 0 && (
+            <Section title={`Куплено · ${bought.length}`} action={<SortButton onClick={() => setClearOpen(true)}>Очистити</SortButton>}>
+              {editing ? (
+                <Group>
+                  {bought.map((item) => (
+                    <EditRow
+                      key={item.id}
+                      item={item}
+                      onRename={(it, name) => actions.renameItem.mutate({ id: it.id, name })}
+                      onDelete={(it) => actions.deleteItem.mutate(it.id)}
+                    />
+                  ))}
+                </Group>
+              ) : (
+                <BoughtRow>
+                  {bought.map((item) => (
+                    <BoughtChip
+                      key={item.id}
+                      type="button"
+                      role="checkbox"
+                      aria-checked
+                      aria-label={`Повернути в список: ${item.name}`}
+                      title="Повернути в список"
+                      onClick={() => toggle(item)}
+                    >
+                      <HiCheck size={16} aria-hidden="true" />
+                      <span>{item.name}</span>
+                    </BoughtChip>
+                  ))}
+                </BoughtRow>
+              )}
+            </Section>
+          )}
+        </Content>
       </Body>
 
       <ConfirmSheet

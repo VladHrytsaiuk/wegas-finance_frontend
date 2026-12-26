@@ -110,7 +110,7 @@ export default function MobileShopping() {
           </>
         )}
 
-        {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+        {isLoading && <ScreenState loading />}
 
         {visible.length > 0 && (
           <Section

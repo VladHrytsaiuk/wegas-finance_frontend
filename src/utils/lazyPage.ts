@@ -38,6 +38,20 @@ const refetchBroken = async () => {
   await Promise.allSettled(urls.map((url) => fetch(url, { cache: "reload" })));
 };
 
+/**
+ * Збережений на пристрої файл відкривається миттєво. Якщо відповіді немає так довго,
+ * копія зависла. Без копії файл іде мережею, і повільній мережі даємо більше часу.
+ */
+const STUCK_COPY = 8_000;
+const STUCK_NETWORK = 30_000;
+const orStuck = <T,>(loading: Promise<T>) =>
+  Promise.race([
+    loading,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Screen file is stuck")), navigator.serviceWorker?.controller ? STUCK_COPY : STUCK_NETWORK),
+    ),
+  ]);
+
 type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
 
 /**
@@ -66,10 +80,12 @@ export function lazyPage<P extends object = object>(load: Loader<P>) {
   // Завантаження наперед могло обірватись тихо. Коли екран справді потрібен,
   // пробуємо ще раз і лише тоді перезавантажуємо сторінку.
   const Lazy = lazy(() =>
-    preload()
-      .catch(() => refetchBroken().then(preload))
-      .catch((error) => {
+    orStuck(preload())
+      .catch(() => refetchBroken().then(() => orStuck(preload())))
+      .catch(async (error) => {
         if (reloadForNewVersion()) return new Promise<never>(() => {});
+        // Перезавантаження не допомогло: файл зіпсований у збереженій копії.
+        if (navigator.serviceWorker?.controller && (await window.repairApp?.())) return new Promise<never>(() => {});
         throw error;
       }),
   ) as unknown as ComponentType<P>;

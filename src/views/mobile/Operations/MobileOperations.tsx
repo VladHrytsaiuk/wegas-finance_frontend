@@ -206,7 +206,7 @@ function MobileOperations() {
               </Group>
             </Section>
           ))}
-{list.isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+{list.isLoading && <ScreenState loading />}
           {!list.isLoading && groups.length === 0 && (
             debouncedSearch || accountId || period !== "all" || filter !== "all" ? (
               <NothingFound title={debouncedSearch ? undefined : "Таких операцій поки немає"} />

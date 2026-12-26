@@ -22,13 +22,15 @@ export const Column = styled.div`
 `;
 
 /** Блок на власній панелі. Порожній блок не лишає по собі порожньої рамки. */
-export const Block = styled.div`
+export const Block = styled.div<{ $fill?: boolean }>`
   ${panelSurface}
   display: flex;
   flex-direction: column;
   gap: 24px;
   min-width: 0;
   padding: 20px 24px;
+  /* Розділ, у якому ще нічого немає: панель на всю висоту, як і в розділах зі списком. */
+  min-height: ${(p) => (p.$fill ? `calc(100dvh - ${2 * FRAME_GAP}px)` : "auto")};
 
   &:empty {
     display: none;

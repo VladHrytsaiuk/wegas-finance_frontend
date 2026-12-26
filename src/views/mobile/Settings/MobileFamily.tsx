@@ -74,7 +74,7 @@ export default function MobileFamily() {
       }
     >
       {isLoading ? (
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading />
       ) : members.length === 0 ? (
         <Empty pose="rodyna" title="Родина порожня" />
       ) : (

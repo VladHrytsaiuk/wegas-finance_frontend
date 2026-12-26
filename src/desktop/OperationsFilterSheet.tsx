@@ -9,6 +9,7 @@ import type { UserProfile } from "../services/apiUsers";
 import type { Category, Counterparty } from "../types";
 import { MultiPickSheet, type PickOption } from "../views/mobile/Settings/MultiPickSheet";
 import { categoryPickOptions, counterpartyPickOptions } from "../views/mobile/Settings/pickOptions";
+import { byAccountSection } from "../mobile/accountSection";
 import { AccountTile } from "../mobile/accountTile";
 import { EMPTY_FILTERS, SORTS, type OperationFilters } from "./operationFilters";
 
@@ -54,16 +55,18 @@ export function OperationsFilterSheet({
       accounts: {
         title: "Рахунки",
         all: "Усі",
-        options: accounts
-          .filter((a) => !(a as { is_group?: boolean }).is_group)
-          .map((a) => {
+        options: byAccountSection(accounts.filter((a) => !(a as { is_group?: boolean }).is_group)).flatMap(({ caption, list }) =>
+          // Свої рахунки вгорі розділу.
+          [...list.filter((a) => a.user_id === meId), ...list.filter((a) => a.user_id !== meId)].map((a) => {
             const owner = a.user_id !== meId ? users.find((u) => u.id === a.user_id)?.name : undefined;
             return {
               id: a.id,
               label: owner ? `${a.name} · ${owner}` : a.name,
               leading: <AccountTile account={a} size={30} />,
+              section: caption,
             };
           }),
+        ),
       },
       categories: { title: "Категорії", all: "Усі", options: categoryPickOptions(categories) },
       counterparties: { title: "Контрагенти", all: "Усі", options: counterpartyPickOptions(counterparties) },

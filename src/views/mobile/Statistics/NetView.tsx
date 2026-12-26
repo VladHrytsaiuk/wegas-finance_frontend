@@ -49,7 +49,7 @@ export function NetView({ filters, layout }: Props) {
     return dates.map((date, i) => ({ date, income: totals[0][i], expense: totals[1][i] }));
   }, [income, expense]);
 
-  if (!data || !income || !expense) return layout(<ScreenState loading>Завантаження…</ScreenState>, null);
+  if (!data || !income || !expense) return layout(<ScreenState loading />, null);
 
   const got = data.total_income;
   const spent = data.total_expense;

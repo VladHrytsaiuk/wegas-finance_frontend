@@ -34,6 +34,8 @@ const api = axios.create({
 
 // 1. Додаємо токен до запитів
 api.interceptors.request.use((config) => {
+  // Запит без відповіді не має тримати екран вічно. Файли й копії бази — довгі, їх не чіпаємо.
+  if ((config.method ?? "get") === "get" && !config.timeout && config.responseType !== "blob") config.timeout = 30_000;
   const token = localStorage.getItem("token");
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;

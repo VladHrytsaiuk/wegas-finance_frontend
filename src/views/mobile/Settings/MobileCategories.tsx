@@ -93,7 +93,7 @@ export default function MobileCategories() {
       {categories.length > 6 && <SearchField value={query} onChange={setQuery} label="Пошук категорій" />}
 
       {isLoading ? (
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading />
       ) : roots.length === 0 ? (
         query ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="katehorii" title={`Ще немає категорій ${kind === "expense" ? "витрат" : "доходів"}`} />
       ) : (

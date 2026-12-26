@@ -99,7 +99,7 @@ export default function MobileUtilityAnalytics() {
       <Body>
         <LargeTitle title="Аналітика" subtitle="Витрати за останній рік" />
 
-        {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+        {isLoading && <ScreenState loading />}
         {!isLoading && !hasData && (
           <Empty pose="statystyka" title="Даних ще немає">За цей період рахувати нічого.</Empty>
         )}

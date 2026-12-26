@@ -106,7 +106,7 @@ export default function MobileReminders() {
 
   const lists = (
     <>
-      {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+      {isLoading && <ScreenState loading />}
       {now.length > 0 && (
         <Section title="Зараз">
           <Group>{now.map(row)}</Group>
@@ -154,8 +154,8 @@ export default function MobileReminders() {
         </Body>
       ) : (
         <Columns>
-          <Column>
-            <Block>
+          <Column style={settings ? undefined : { gridColumn: "1 / -1" }}>
+            <Block $fill={items.length === 0}>
               <LargeTitle
                 title="Нагадування"
                 trailing={

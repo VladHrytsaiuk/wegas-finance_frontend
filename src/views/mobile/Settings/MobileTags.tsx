@@ -98,7 +98,7 @@ export default function MobileTags() {
       {tags.length > 6 && <SearchField value={query} onChange={setQuery} label="Пошук тегів" />}
 
       {isLoading ? (
-        <ScreenState loading>Завантаження…</ScreenState>
+        <ScreenState loading />
       ) : visible.length === 0 ? (
         tags.length > 0 ? <NothingFound>Спробуйте інше слово.</NothingFound> : <Empty pose="katehorii" title="Тегів ще немає">Натисніть «+», щоб додати.</Empty>
       ) : (

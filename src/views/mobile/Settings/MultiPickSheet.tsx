@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { HiCheck } from "react-icons/hi2";
 
-import { Group, Row } from "../../../mobile/ui/Group";
+import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import { matches } from "./catalog";
@@ -17,6 +17,8 @@ export interface PickOption {
   children?: string[];
   /** Вкладений пункт показується з відступом. */
   nested?: boolean;
+  /** Заголовок, під яким стоїть пункт («Картки»). Пункти одного розділу йдуть підряд. */
+  section?: string;
 }
 
 interface MultiPickSheetProps {
@@ -32,6 +34,13 @@ export function MultiPickSheet({ open, onOpenChange, title, options, value, onCh
   const [query, setQuery] = useState("");
   const selected = new Set(value);
   const visible = options.filter((o) => matches(o.label, query));
+
+  const sections: { title?: string; list: PickOption[] }[] = [];
+  for (const option of visible) {
+    const last = sections.at(-1);
+    if (last && last.title === option.section) last.list.push(option);
+    else sections.push({ title: option.section, list: [option] });
+  }
 
   const toggle = (option: PickOption) => {
     const ids = [option.id, ...(option.children ?? [])];
@@ -62,17 +71,21 @@ export function MultiPickSheet({ open, onOpenChange, title, options, value, onCh
       }
     >
       {options.length > 6 && <SearchField value={query} onChange={setQuery} label={`Пошук: ${title}`} />}
-      <Group>
-        {visible.map((option) => (
-          <Row
-            key={option.id}
-            onClick={() => toggle(option)}
-            leading={option.nested ? <span style={{ display: "flex", paddingLeft: 22 }}>{option.leading}</span> : option.leading}
-            title={option.label}
-            trailing={selected.has(option.id) ? <HiCheck size={20} color="var(--m-accent)" aria-label="Обрано" /> : undefined}
-          />
-        ))}
-      </Group>
+      {sections.map(({ title: caption, list }) => (
+        <Section key={caption ?? ""} caption={caption}>
+          <Group>
+            {list.map((option) => (
+              <Row
+                key={option.id}
+                onClick={() => toggle(option)}
+                leading={option.nested ? <span style={{ display: "flex", paddingLeft: 22 }}>{option.leading}</span> : option.leading}
+                title={option.label}
+                trailing={selected.has(option.id) ? <HiCheck size={20} color="var(--m-accent)" aria-label="Обрано" /> : undefined}
+              />
+            ))}
+          </Group>
+        </Section>
+      ))}
     </Sheet>
   );
 }

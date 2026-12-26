@@ -106,7 +106,7 @@ export default function MobilePayments() {
   const [asked, setMonth] = useUrlState<string>("month", now);
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && asked >= now && asked <= last ? asked : now;
   const { list, totals, templates, accounts, today, isLoading, isSuccess } = usePlanned(month);
-  const { suggestions, dismiss, addAll } = useSuggestions();
+  const { suggestions, isLoading: searching, dismiss, addAll } = useSuggestions();
   const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: getCategoriesApi });
   const [selected, setSelected] = useState("");
   const [paying, setPaying] = useState<OperationTemplate | null>(null);
@@ -270,8 +270,12 @@ export default function MobilePayments() {
     </Section>
   );
 
-  const main = isLoading ? (
-    <ScreenState loading>Завантаження…</ScreenState>
+  // Пропозиції стоять поруч: доки їх шукаємо, не вирішуємо, порожньо тут чи ні.
+  const waiting = isLoading || (empty && searching);
+  // Праворуч нічого показати: одна панель на весь екран.
+  const single = !found && !summary;
+  const main = waiting ? (
+    <ScreenState loading />
   ) : empty ? (
     <Empty pose="vidkladaiemo" title="Платежів ще немає" action={{ label: "Додати платіж", onClick: add }}>
       Додайте оренду, інтернет чи підписку, і тут буде видно, що й коли доведеться заплатити.
@@ -303,8 +307,8 @@ export default function MobilePayments() {
         </>
       ) : (
         <Columns>
-          <Column>
-            <Block>
+          <Column style={single ? { gridColumn: "1 / -1" } : undefined}>
+            <Block $fill={waiting || empty}>
               <LargeTitle
                 title="Платежі"
                 trailing={
@@ -317,10 +321,12 @@ export default function MobilePayments() {
               {main}
             </Block>
           </Column>
-          <Column>
-            <Block>{found}</Block>
-            <Block>{summary}</Block>
-          </Column>
+          {!single && (
+            <Column>
+              <Block>{found}</Block>
+              <Block>{summary}</Block>
+            </Column>
+          )}
         </Columns>
       )}
 

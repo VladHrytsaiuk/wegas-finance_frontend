@@ -114,7 +114,7 @@ export default function MobileBudgets() {
           </Section>
         )}
 
-{isLoading && <ScreenState loading>Завантаження…</ScreenState>}
+{isLoading && <ScreenState loading />}
         {isSuccess && budgets.length === 0 && (
           <Empty pose="biudzhet-spokiy" title="Лімітів ще немає" action={{ label: "Поставити ліміт", onClick: () => setCreating(true) }}>
             Поставте місячний ліміт на категорію, наприклад «Кафе», і тут буде видно, скільки ще можна витратити.

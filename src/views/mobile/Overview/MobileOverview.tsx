@@ -13,6 +13,7 @@ import { Section } from "../../../mobile/ui/Group";
 import { Empty } from "../../../mobile/ui/Empty";
 import { AccountSheet } from "../Accounts/AccountSheet";
 import { AttentionList, BudgetList, Card, MemberAvatars, MonthCard, PlansList, RecentList, StartSteps, TotalBalance } from "./blocks";
+import { Skeleton } from "../../../mobile/ui/Skeleton";
 import { HasykCard } from "./HasykCard";
 import { useHasykTip } from "./hasykTip";
 import { useMobileOverview } from "./useMobileOverview";
@@ -72,23 +73,29 @@ function MobileOverview() {
             <TotalBalance data={data} />
             {data.monthReady && !data.isNew && <MonthCard data={data} compared={compared} />}
           </Card>
-          {data.isNew && (
-            <Card>
-              <StartSteps data={data} onAddAccount={() => setAddingAccount(true)} />
-            </Card>
+          {data.isLoading ? (
+            <Card><Skeleton /></Card>
+          ) : (
+            <>
+              {data.isNew && (
+                <Card>
+                  <StartSteps data={data} onAddAccount={() => setAddingAccount(true)} />
+                </Card>
+              )}
+              {tip && <HasykCard key={tip.key} tip={tip} onHide={hide} />}
+              <Card><AttentionList data={data} /></Card>
+              <Card><BudgetList data={data} /></Card>
+              <Card><PlansList data={data} /></Card>
+              {data.noOperations && !data.isNew && (
+                <Card>
+                  <Section title="Останні операції">
+                    <Empty>{data.isMine ? "На ваших рахунках операцій ще немає." : data.person ? `На рахунках (${data.person.name}) операцій ще немає.` : "Операцій ще немає. Додайте першу кнопкою «+» унизу: витрату, дохід, переказ або борг."}</Empty>
+                  </Section>
+                </Card>
+              )}
+              <Card><RecentList data={data} /></Card>
+            </>
           )}
-          {tip && <HasykCard key={tip.key} tip={tip} onHide={hide} />}
-          <Card><AttentionList data={data} /></Card>
-          <Card><BudgetList data={data} /></Card>
-          <Card><PlansList data={data} /></Card>
-          {data.noOperations && !data.isNew && (
-            <Card>
-              <Section title="Останні операції">
-                <Empty>{data.isMine ? "На ваших рахунках операцій ще немає." : data.person ? `На рахунках (${data.person.name}) операцій ще немає.` : "Операцій ще немає. Додайте першу кнопкою «+» унизу: витрату, дохід, переказ або борг."}</Empty>
-              </Section>
-            </Card>
-          )}
-          <Card><RecentList data={data} /></Card>
         </>
       ) : (
         <DesktopOverview data={data} tip={tip} onHideTip={hide} today={today} onAddAccount={() => setAddingAccount(true)} />

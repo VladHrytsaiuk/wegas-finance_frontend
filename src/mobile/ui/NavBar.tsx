@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HiChevronLeft, HiXMark } from "react-icons/hi2";
 import styled from "styled-components";
 
@@ -6,7 +6,8 @@ import { desk, usePane } from "../../desktop/pane";
 
 // Верхня панель вкладеного екрана: «‹ Назад» зліва, дія справа. Висота однакова
 // всюди, хоч би що стояло праворуч. На ПК список видно поруч, тож «Назад»
-// лишається тільки на глибших екранах, а дії стають у рядок із заголовком.
+// лишається тільки на глибших екранах, а дії стають у рядок із заголовком. Коли
+// список прокрутили, під діями зʼявляється смуга з назвою: рядки ховаються за нею.
 
 const Bar = styled.header`
   position: sticky;
@@ -31,9 +32,33 @@ const Floating = styled.div`
   justify-content: flex-end;
   padding: 0 var(--m-gutter);
 
-  & > div {
+  & > div:last-child {
+    position: relative;
     height: 44px;
     margin-top: 13px;
+  }
+`;
+
+const STRIP = 58;
+
+const Strip = styled.div`
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  height: ${STRIP}px;
+  padding: 0 124px 0 var(--m-gutter);
+  box-sizing: border-box;
+  border-bottom: 1px solid var(--m-separator);
+  background: var(--m-bg);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 `;
 
@@ -89,6 +114,36 @@ export const NavButton = styled.button`
   }
 `;
 
+/** Дії екрана на ПК. Назву для смуги беремо з самого екрана. */
+function FloatingActions({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [title, setTitle] = useState<string | null>(null);
+
+  useEffect(() => {
+    const scroller = ref.current?.closest<HTMLElement>("[data-pane]");
+    if (!scroller) return;
+    const update = () => {
+      const heading = scroller.querySelector("h1");
+      // Смуга зʼявляється, щойно рядок із назвою починає ховатись.
+      setTitle(scroller.scrollTop > 12 ? (heading?.textContent ?? "") : null);
+    };
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    return () => scroller.removeEventListener("scroll", update);
+  }, []);
+
+  return (
+    <Floating data-floating="" ref={ref}>
+      {title !== null && (
+        <Strip aria-hidden="true">
+          <span>{title}</span>
+        </Strip>
+      )}
+      <Trailing>{children}</Trailing>
+    </Floating>
+  );
+}
+
 interface NavBarProps {
   backLabel: string;
   onBack: () => void;
@@ -98,11 +153,7 @@ interface NavBarProps {
 export function NavBar({ backLabel, onBack, trailing }: NavBarProps) {
   const pane = usePane();
   if (pane.kind === "list" || pane.kind === "page" || (pane.kind === "detail" && !pane.back))
-    return trailing ? (
-      <Floating data-floating="">
-        <Trailing>{trailing}</Trailing>
-      </Floating>
-    ) : null;
+    return trailing ? <FloatingActions>{trailing}</FloatingActions> : null;
   const isPanel = pane.kind === "panel";
   return (
     <Bar>

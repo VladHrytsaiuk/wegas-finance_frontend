@@ -68,9 +68,7 @@ export default function MobileMeter() {
     return (
       <Page>
         <NavBar backLabel="Комуналка" onBack={back} />
-        <ScreenState loading={isLoading}>
-          {isLoading ? "Завантаження…" : "Лічильник не знайдено"}
-        </ScreenState>
+        <ScreenState detail loading={isLoading}>Лічильник не знайдено</ScreenState>
       </Page>
     );
   }

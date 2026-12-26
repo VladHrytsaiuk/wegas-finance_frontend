@@ -1,15 +1,16 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import styled from "styled-components";
 import { HiCheck } from "react-icons/hi2";
 
 import type { Account } from "../../../services/apiAccounts";
 import type { UserProfile } from "../../../services/apiUsers";
+import { byAccountSection } from "../../../mobile/accountSection";
 import { AccountTile } from "../../../mobile/accountTile";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 
-// Які рахунки враховувати: усі або вибрані, згруповані за власником.
+// Які рахунки враховувати: усі або вибрані, згруповані за власником, а далі за видом.
 
 const TextAction = styled.button.attrs({ type: "button" })`
   min-height: 44px;
@@ -21,6 +22,14 @@ const TextAction = styled.button.attrs({ type: "button" })`
   font: inherit;
   font-size: 15px;
   cursor: pointer;
+`;
+
+const Kind = styled.h3`
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  font-weight: 500;
+  color: var(--m-label-2);
 `;
 
 interface Props {
@@ -100,18 +109,23 @@ export function AccountsFilterSheet({ open, onOpenChange, accounts, users, meId,
               ) : undefined
             }
           >
-            <Group>
-              {g.list.map((a) => (
-                <Row
-                  key={a.id}
-                  leading={<AccountTile account={a} size={36} />}
-                  title={a.name}
-                  subtitle={<Meta>{a.currency}</Meta>}
-                  trailing={value.includes(a.id) ? check : undefined}
-                  onClick={() => toggle(a.id)}
-                />
-              ))}
-            </Group>
+            {byAccountSection(g.list).map((kind) => (
+              <Fragment key={kind.key}>
+                <Kind>{kind.caption}</Kind>
+                <Group>
+                  {kind.list.map((a) => (
+                    <Row
+                      key={a.id}
+                      leading={<AccountTile account={a} size={36} />}
+                      title={a.name}
+                      subtitle={<Meta>{a.currency}</Meta>}
+                      trailing={value.includes(a.id) ? check : undefined}
+                      onClick={() => toggle(a.id)}
+                    />
+                  ))}
+                </Group>
+              </Fragment>
+            ))}
           </Section>
         );
       })}

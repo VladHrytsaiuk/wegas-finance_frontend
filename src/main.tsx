@@ -5,57 +5,6 @@ import { registerSW } from "virtual:pwa-register";
 import { reloadForNewVersion } from "./utils/lazyPage";
 import { validateBankSkinsConfig } from "./components/accounts/bankSkins";
 
-const BOOT_HANG_TIMEOUT_MS = 12000;
-
-function isStandalonePwa() {
-  return (
-    window.matchMedia?.("(display-mode: standalone)")?.matches === true ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
-
-async function resetPwaStateAndReload() {
-  try {
-    if ("serviceWorker" in navigator) {
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(registrations.map((registration) => registration.unregister()));
-    }
-
-    if ("caches" in window) {
-      const cacheNames = await caches.keys();
-      await Promise.all(cacheNames.map((cacheName) => caches.delete(cacheName)));
-    }
-  } catch (error) {
-    console.error("Failed to reset PWA state", error);
-  } finally {
-    window.location.reload();
-  }
-}
-
-function renderBootstrapError(options?: { allowCacheReset?: boolean }) {
-  const bootstrapElement = document.getElementById("app-bootstrap");
-  if (!bootstrapElement) return;
-
-  bootstrapElement.classList.remove("is-hidden");
-  bootstrapElement.innerHTML = `
-    <div class="bootstrap-card" role="alert">
-      <img src="/hasyk/pomylka.svg" alt="" width="160" height="160" />
-      <h1>Застосунок не запустився</h1>
-      <p>Перевірте зʼєднання й спробуйте ще раз.${options?.allowCacheReset ? " Якщо не допоможе, очистіть кеш: дані на сервері залишаться." : ""}</p>
-      <button type="button" id="bootstrap-retry">Перезапустити</button>
-      ${options?.allowCacheReset ? '<button type="button" id="bootstrap-reset">Очистити кеш</button>' : ""}
-    </div>
-  `;
-
-  document.getElementById("bootstrap-retry")?.addEventListener("click", () => {
-    window.location.reload();
-  });
-
-  document.getElementById("bootstrap-reset")?.addEventListener("click", () => {
-    void resetPwaStateAndReload();
-  });
-}
-
 if (import.meta.env.DEV && "serviceWorker" in navigator) {
   navigator.serviceWorker.getRegistrations().then((registrations) => {
     registrations.forEach((registration) => {
@@ -83,18 +32,6 @@ if (!rootElement) {
 }
 
 const root = createRoot(rootElement);
-const bootHangTimer = window.setTimeout(() => {
-  renderBootstrapError({ allowCacheReset: isStandalonePwa() });
-}, BOOT_HANG_TIMEOUT_MS);
-
-window.addEventListener(
-  "app:ready",
-  () => {
-    window.clearTimeout(bootHangTimer);
-  },
-  { once: true },
-);
-
 Promise.all([
   import("./i18n.ts").then(({ i18nReady }) => i18nReady),
   import("./App.tsx").then(async (module) => {
@@ -110,8 +47,8 @@ Promise.all([
     );
   })
   .catch((error) => {
-    window.clearTimeout(bootHangTimer);
     console.error("Application bootstrap failed", error);
     if (reloadForNewVersion()) return;
-    renderBootstrapError({ allowCacheReset: isStandalonePwa() });
+    // Далі діє запобіжник зі сторінки (index.html): відновити копію або пояснити, що сталося.
+    window.dispatchEvent(new Event("app:failed"));
   });

@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, type ReactNode } from "react";
 import styled from "styled-components";
 
-import { desk } from "../../desktop/pane";
+import { desk, usePane } from "../../desktop/pane";
 import { useConnectionProblem } from "../useConnectionProblem";
 import { Hasyk, type HasykPose } from "./Hasyk";
 import { PrimaryButton } from "./Sheet";
@@ -62,6 +62,14 @@ interface EmptyProps {
  */
 export function Empty({ pose, title, children, action }: EmptyProps) {
   const { failed } = useConnectionProblem();
+  const { onEmpty } = usePane();
+  const whole = !!pose;
+  // До малювання: порожній розділ одразу стає на всю ширину.
+  useLayoutEffect(() => {
+    if (!whole || !onEmpty) return;
+    onEmpty(true);
+    return () => onEmpty(false);
+  }, [whole, onEmpty]);
   if (!pose) return <Text>{failed ? "Не вдалося завантажити дані. Перевірте зʼєднання та повторіть." : children}</Text>;
   if (failed) return <Offline />;
   return (
