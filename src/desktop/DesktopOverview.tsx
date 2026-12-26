@@ -161,7 +161,10 @@ const TOP_ACCOUNTS = 6;
 
 function AccountsBlock({ data }: { data: Data }) {
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
-  const open = accounts.filter((a) => !a.is_group && !a.is_archived && (!data.owner || a.user_id === data.owner));
+  // Спершу ті, якими користувались останніми.
+  const open = accounts
+    .filter((a) => !a.is_group && !a.is_archived && (!data.owner || a.user_id === data.owner))
+    .sort((a, b) => (b.last_used_at ?? 0) - (a.last_used_at ?? 0));
   if (open.length === 0) return null;
   return (
     <Section title="Рахунки" action={<SectionAction to="/accounts">{open.length > TOP_ACCOUNTS ? `Усі ${open.length}` : "Усі"}</SectionAction>}>
@@ -220,7 +223,7 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount }: D
 
   return (
     <>
-      <Columns>
+      <Columns data-steady="">
         <Column>
           <Block>
             {head}

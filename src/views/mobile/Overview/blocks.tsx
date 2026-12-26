@@ -24,6 +24,7 @@ import { useWaitingOperations } from "../../../offline/outbox";
 import { formatMoney } from "../../../utils/helpers";
 import { balanceText } from "../../../utils/privacy";
 import { HideAmounts } from "../../../mobile/ui/HideAmounts";
+import { TotalAccounts } from "../../../mobile/ui/TotalAccounts";
 import { plural } from "../../../mobile/plural";
 import { Section, SectionAction, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { MoneyText, ProgressBar } from "../../../mobile/ui/Page";
@@ -233,6 +234,7 @@ export function TotalBalance({ data }: BlockProps) {
       </Balance>
       {data.balance !== undefined && <HideAmounts />}
       </Total>
+      {data.balance !== undefined && <TotalAccounts />}
     </div>
   );
 }

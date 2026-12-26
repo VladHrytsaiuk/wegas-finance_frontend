@@ -49,6 +49,10 @@ export interface Account {
   // System Flags
   is_synced?: boolean; // Чи синхронізовано з Моно
   is_archived?: boolean;
+  /** Дата останньої операції, мс; 0 — операцій ще не було. */
+  last_used_at?: number;
+  /** Не входить у «Усього на рахунках». Поля немає — сервер ще не вміє. */
+  out_of_total?: boolean;
   is_group?: boolean;
 
   calculated_balance?: number; // Може бути undefined
@@ -108,6 +112,10 @@ export const updateMobileAccountsOrderApi = async (accountIds: string[]) => {
   });
   return response.data;
 };
+
+/** Рахувати гроші рахунку в загальній сумі чи ні. */
+export const setOutOfTotalApi = async (id: string, out: boolean) =>
+  (await api.patch<Account>(`/accounts/${id}/total`, { out_of_total: out })).data;
 
 /** В архів і назад: рахунок зникає зі списків і загальної суми, операції лишаються. */
 export const archiveAccountApi = async (id: string, archived: boolean) =>

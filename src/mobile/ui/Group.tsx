@@ -147,6 +147,8 @@ const rowBase = css<{ $compact: boolean }>`
   padding: 9px var(--row-x, 16px);
   box-sizing: border-box;
   overflow: hidden;
+  /* clip, а не hidden: інакше фокус може прокрутити рядок убік і сховати назву. */
+  overflow: clip;
 
   @media (max-width: 359px) {
     gap: 9px;

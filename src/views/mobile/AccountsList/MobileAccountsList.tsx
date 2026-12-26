@@ -127,6 +127,7 @@ function MobileAccountsList() {
     const parts: string[] = [];
     if (account.card_number) parts.push(`•• ${account.card_number.slice(-4)}`);
     if (account.is_synced) parts.push("синхронізується");
+    if (account.out_of_total && !account.is_archived) parts.push("не в загальній сумі");
     // Рахунок іншого члена сім'ї — підписуємо, чий він.
     if (account.user_id && user?.id && account.user_id !== user.id) {
       const owner = members.find((m) => m.id === account.user_id);
