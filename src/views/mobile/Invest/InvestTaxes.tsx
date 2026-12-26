@@ -169,7 +169,7 @@ export default function InvestTaxes() {
       key={s.rule_id}
       onClick={() => setSection(s)}
       title={s.name}
-      subtitle={isZero(s.withheld) ? s.explain : `${s.explain} Утримали ${uah(s.withheld)}.`}
+      subtitle={isZero(s.withheld) ? s.explain : `Під час виплати вже утримали ${uah(s.withheld)} податку.`}
       wrapSubtitle
       trailing={<Amount>{uah(s.proceeds)}</Amount>}
       chevron
@@ -259,7 +259,7 @@ export default function InvestTaxes() {
         )}
         {(data.unfinished || withheld > 0) && (
           <Lead>
-            {withheld > 0 && `${uah(withheld.toFixed(2))} податку вже утримали під час виплат, доплачувати не треба. `}
+            {withheld > 0 && (isZero(data.due) ? `${uah(withheld.toFixed(2))} податку вже утримали під час виплат, доплачувати не треба. ` : `Ще ${uah(withheld.toFixed(2))} податку вже утримали під час виплат, у цю суму вони не входять. `)}
             {data.unfinished && "Рік ще триває, тож сума може змінитися."}
           </Lead>
         )}
