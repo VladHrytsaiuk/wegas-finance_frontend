@@ -99,7 +99,7 @@ export default function MobileAccount() {
   const isImportable =
     account.type === "card" &&
     !locked &&
-    ["privat", "приват", "monobank"].some((bank) => [account.name, account.bank_name, account.icon].some((v) => v?.toLowerCase().includes(bank)));
+    ["privat", "приват", "monobank", "oschad", "ощад"].some((bank) => [account.name, account.bank_name, account.icon].some((v) => v?.toLowerCase().includes(bank)));
 
   const sync = async () => {
     if (isSyncingNow) return;

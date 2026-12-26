@@ -265,12 +265,13 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
           </PrimaryButton>
           <Hidden ref={fileInput} type="file" accept=".pdf,.csv,.xls,.xlsx" onChange={onFile} aria-label="Файл виписки" />
           <Footnote style={{ margin: 0 }}>
-            Monobank (CSV, PDF, Excel) і ПриватБанк (Excel, PDF). Банк визначається автоматично за вмістом файлу.
+            Monobank (CSV, PDF, Excel), ПриватБанк (Excel, PDF) і Ощадбанк (PDF). Банк визначається автоматично за вмістом файлу.
           </Footnote>
           <Section caption="Як отримати виписку">
             <Group>
               <Row title="Monobank" subtitle="Застосунок → картка → «Ще» → «Виписка» → період → надіслати собі як CSV (краще) або PDF" wrapSubtitle />
               <Row title="ПриватБанк" subtitle="Приват24 → Сервіси → Послуги → Довідки → «Виписка по картці» → Excel (XLSX) або PDF" wrapSubtitle />
+              <Row title="Ощадбанк" subtitle="Ощад 24/7 на компʼютері → виписка по картковому рахунку за період → «Друк» → «Зберегти як PDF», усі сторінки" wrapSubtitle />
             </Group>
           </Section>
         </>

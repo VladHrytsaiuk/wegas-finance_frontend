@@ -25,7 +25,7 @@ export interface ImportPreviewTransaction {
 export interface ImportPreviewResponse {
   transactions: ImportPreviewTransaction[];
   /** Банк, за яким файл розібрано (визначений бекендом за вмістом). */
-  bank_type?: "monobank" | "privatbank";
+  bank_type?: "monobank" | "privatbank" | "oschadbank";
   /** Обраний банк не збігся з файлом — використано визначений. */
   bank_corrected?: boolean;
 }
@@ -69,6 +69,8 @@ export const uploadBankStatementApi = async (
 export interface DetectedStatement {
   bank_type: string;
   cards: string[];
+  /** Банк показав лише дві останні цифри картки (Ощадбанк). */
+  card_ends?: string[];
   /** Порожньо — треба спитати. */
   account_id: string;
   suggested: string[];

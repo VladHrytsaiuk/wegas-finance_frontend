@@ -184,7 +184,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
   }
 
   if (statement) {
-    const { bank_type, cards, suggested } = statement.found;
+    const { bank_type, cards, card_ends = [], suggested } = statement.found;
     const usable = accounts.filter((a) => !a.is_group && !a.is_archived);
     const likely = usable.filter((a) => suggested.includes(a.id));
     const others = usable.filter((a) => !suggested.includes(a.id));
@@ -197,7 +197,9 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
           {BANK_LABEL[bank_type] ?? "Банк"}
           {cards.length > 0
             ? `, картка ${cards.map((c) => `•${c}`).join(", ")}. Впишіть ці цифри в рахунку, і наступного разу ми не питатимемо.`
-            : ". Номера картки у файлі немає, тож виберіть рахунок."}
+            : card_ends.length > 0
+              ? `, номер картки закінчується на ${card_ends.join(", ")}. Впишіть останні 4 цифри картки в рахунку, і наступного разу ми не питатимемо.`
+              : ". Номера картки у файлі немає, тож виберіть рахунок."}
         </Footnote>
         {likely.length > 0 && (
           <Section caption="Схоже на">
@@ -281,7 +283,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
               Обрати файли
             </PrimaryButton>
             <Footnote>
-              Чеки (XML або фото), можна багато одразу, чи одна виписка monobank або ПриватБанку (PDF, Excel, CSV). Що це за файл і якого рахунку, визначимо самі.
+              Чеки (XML або фото), можна багато одразу, чи одна виписка monobank, ПриватБанку або Ощадбанку (PDF, Excel, CSV). Що це за файл і якого рахунку, визначимо самі.
               {!isMobile && " Файли можна й просто перетягнути у вікно."}
             </Footnote>
           </div>
