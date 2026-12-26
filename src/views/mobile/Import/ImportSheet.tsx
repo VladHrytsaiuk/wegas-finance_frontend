@@ -179,7 +179,10 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
     const exact = transactions.filter((t) => t.is_duplicate).length;
     const similar = transactions.filter((t) => !t.is_duplicate && t.is_potential_duplicate).length;
     const noCat = transactions.filter((t) => !t.is_duplicate && t.type !== "transfer" && !t.category_id).length;
-    return { total: transactions.length, exact, similar, fresh: transactions.length - exact - similar, noCat };
+    const fresh = transactions.filter((t) => !t.is_duplicate && !t.is_potential_duplicate);
+    const transfers = fresh.filter((t) => t.type === "transfer" && t.target_account_id).length;
+    const unsure = fresh.filter((t) => t.own_transfer && t.type !== "transfer").length;
+    return { transfers, unsure, total: transactions.length, exact, similar, fresh: transactions.length - exact - similar, noCat };
   }, [transactions]);
 
   const visible = useMemo(
@@ -299,6 +302,13 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
             </Section>
           )}
 
+          {(counts.transfers > 0 || counts.unsure > 0) && (
+            <Footnote style={{ margin: 0 }}>
+              {counts.transfers > 0 && `Перекази між вашими рахунками: ${counts.transfers}. Вони не потраплять у витрати й доходи. `}
+              {counts.unsure > 0 && `Схожі на переказ, але другий рахунок невідомий: ${counts.unsure}. Натисніть на такий рядок і виберіть рахунок.`}
+            </Footnote>
+          )}
+
           <Segmented
             label="Що показати"
             value={filter}
@@ -323,7 +333,8 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
                 const on = selectedIndices.has(index);
                 const income = tx.type === "income" || (tx.type === "transfer" && tx.transfer_direction === "in");
                 const label = tx.counterparty_name || tx.description || "Операція";
-                const cat = tx.type === "transfer" ? "Переказ" : categoryLabel(data.categories, tx.category_id);
+                const other = tx.type === "transfer" ? data.accounts.find((a) => a.id === tx.target_account_id) : undefined;
+                const cat = tx.type === "transfer" ? (other ? `Переказ ${income ? "з" : "на"} «${other.name}»` : "Переказ") : categoryLabel(data.categories, tx.category_id);
                 return (
                   <Line key={index} $muted={tx.is_duplicate}>
                     <Check
@@ -342,6 +353,11 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
                         <Sub $warn={!cat && tx.type !== "transfer" && !tx.is_duplicate}>
                           {format(new Date(tx.date), "dd.MM HH:mm")} · {cat ?? "Без категорії"}
                         </Sub>
+                        {tx.own_transfer && tx.type !== "transfer" && !tx.is_duplicate && !tx.is_potential_duplicate && (
+                          <Tags>
+                            <Tag $color="var(--m-warn)">Схоже на переказ</Tag>
+                          </Tags>
+                        )}
                         {(tx.is_duplicate || tx.is_potential_duplicate) && (
                           <Tags>
                             {tx.is_duplicate ? <Tag $color="var(--m-danger)">Вже в базі</Tag> : <Tag $color={on ? "var(--m-accent)" : "var(--m-warn)"}>{on ? "Створити нову" : "Схожа"}</Tag>}
@@ -370,6 +386,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
           transaction={editingTx.data}
           categories={data.categories}
           counterparties={data.counterparties}
+          accounts={data.accounts.filter((a) => a.id !== account.id)}
           currency={account.currency}
           onSave={actions.handleSaveEdit}
           onCreateCounterparty={createCounterparty}

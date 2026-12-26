@@ -2,6 +2,13 @@ import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { useState } from "react";
 import { format } from "date-fns";
 
+import { useQuery } from "@tanstack/react-query";
+
+import { useSettings } from "../../../context/SettingsContext";
+import { useExchangeRates } from "../../../hooks/useExchangeRates";
+import { useUserRole } from "../../../hooks/useUserRole";
+import type { Account } from "../../../services/apiAccounts";
+import { getUsersApi } from "../../../services/apiUsers";
 import type { Category, Counterparty } from "../../../types";
 import type { ExtendedTransaction } from "../../../components/import/ImportTypes";
 import { categoryLabel } from "../../../mobile/categoryLabel";
@@ -9,7 +16,7 @@ import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
-import { CategoryPicker } from "../AddSheet/Pickers";
+import { AccountPicker, CategoryPicker } from "../AddSheet/Pickers";
 import { CounterpartyPicker, type NewCounterparty } from "../AddSheet/CounterpartyPicker";
 
 // Рядок виписки: тип, сума, контрагент, категорія, опис; для дубліката — порівняння з базою.
@@ -26,25 +33,45 @@ interface Props {
   transaction: ExtendedTransaction;
   categories: Category[];
   counterparties: Counterparty[];
+  /** Рахунки для другої половини переказу. */
+  accounts: Account[];
   currency: string;
   onSave: (updated: Partial<ExtendedTransaction>) => void;
   onCreateCounterparty: (data: NewCounterparty) => Promise<Counterparty | undefined>;
   money: (minor: number) => string;
 }
 
-export function ImportEditSheet({ open, onOpenChange, transaction, categories, counterparties, onSave, onCreateCounterparty, money }: Props) {
+export function ImportEditSheet({ open, onOpenChange, transaction, categories, counterparties, accounts, currency, onSave, onCreateCounterparty, money }: Props) {
   const [type, setType] = useState<string>(transaction.type);
   const [amount, setAmount] = useState(moneyInput(Math.abs(transaction.amount)));
   const [desc, setDesc] = useState(transaction.description ?? "");
   const [cpId, setCpId] = useState(transaction.counterparty_id ?? "");
   const [cpName, setCpName] = useState(transaction.counterparty_name ?? "");
   const [catId, setCatId] = useState(transaction.category_id ?? "");
-  const [picker, setPicker] = useState<null | "category" | "counterparty">(null);
+  const [picker, setPicker] = useState<null | "category" | "counterparty" | "account">(null);
+  const incoming = transaction.type === "transfer" ? transaction.transfer_direction === "in" : transaction.type === "income";
+  const [targetId, setTargetId] = useState(transaction.target_account_id ?? "");
+  const [targetAmount, setTargetAmount] = useState(transaction.target_amount ? moneyInput(transaction.target_amount) : "");
+  const { convert } = useExchangeRates();
+  const { language } = useSettings();
+  const { user } = useUserRole();
+  const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
+  const target = accounts.find((a) => a.id === targetId);
+  const paired = !!transaction.pair_transaction_id && targetId === transaction.target_account_id;
+  const exchange = !!target && target.currency !== currency;
+  // Округлення на скарбничку: рахунок для нього вибирають раз на всю виписку.
+  const savings = transaction.type === "transfer" && !transaction.target_account_id;
+  const chooseTarget = (id: string) => {
+    const next = accounts.find((a) => a.id === id);
+    setTargetId(id);
+    const suggested = next && next.currency !== currency ? convert(parseMinor(amount), currency, next.currency) : undefined;
+    setTargetAmount(id === transaction.target_account_id && transaction.target_amount ? moneyInput(transaction.target_amount) : suggested ? moneyInput(Math.round(suggested)) : "");
+  };
   const [creating, setCreating] = useState(false);
 
   const existing = transaction.existing_transaction;
   const cp = counterparties.find((c) => c.id === cpId);
-  const valid = parseMinor(amount) > 0;
+  const valid = parseMinor(amount) > 0 && (type !== "transfer" || savings || (!!target && (!exchange || parseMinor(targetAmount) > 0)));
 
   const save = () => {
     const cents = parseMinor(amount);
@@ -55,6 +82,14 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
       counterparty_id: type === "transfer" ? "" : cpId,
       counterparty_name: type === "transfer" ? "" : cp?.name ?? cpName,
       category_id: type === "transfer" ? "" : catId,
+      ...(type === "transfer"
+        ? {
+            transfer_direction: incoming ? "in" : "out",
+            target_account_id: targetId || undefined,
+            target_amount: exchange ? parseMinor(targetAmount) : undefined,
+            pair_transaction_id: paired ? transaction.pair_transaction_id : undefined,
+          }
+        : { target_account_id: undefined, target_amount: undefined, pair_transaction_id: undefined }),
     });
   };
 
@@ -81,6 +116,25 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
           <Row title="Дата" trailing={<Meta>{format(new Date(transaction.date), "dd.MM.yyyy HH:mm")}</Meta>} />
         </Group>
       </Section>
+
+      {type === "transfer" && (
+        <Section>
+          <Group>
+            <Row onClick={() => setPicker("account")} title={incoming ? "З рахунку" : "На рахунок"} trailing={<Meta>{target?.name ?? (savings ? "Скарбничка" : "Оберіть")}</Meta>} chevron />
+            {exchange && !paired && (
+              <Row
+                title={`Сума в ${target.currency}`}
+                trailing={<RowInput aria-label="Сума на другому рахунку" inputMode="decimal" value={targetAmount} onChange={(e) => setTargetAmount(e.target.value.replace(/[^\d.,]/g, ""))} />}
+              />
+            )}
+          </Group>
+          <Footnote>
+            {paired
+              ? `На «${target?.name}» ця операція вже є${transaction.pair_date ? ` (${format(new Date(transaction.pair_date), "dd.MM HH:mm")})` : ""}. Імпорт обʼєднає їх в один переказ.`
+              : "Рахунки, які синхронізуються з банком, тут не показані: їхню половину переказу надсилає сам банк."}
+          </Footnote>
+        </Section>
+      )}
 
       {type !== "transfer" && (
         <Section>
@@ -116,6 +170,20 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
         </Section>
       )}
 
+      <AccountPicker
+        open={picker === "account"}
+        onOpenChange={(o) => !o && setPicker(null)}
+        title={incoming ? "З рахунку" : "На рахунок"}
+        accounts={accounts.filter((a) => !a.is_group && (a.id === transaction.target_account_id || (!a.is_archived && !a.is_synced)))}
+        users={users}
+        currentUserId={user?.id}
+        value={targetId}
+        onSelect={(id) => {
+          chooseTarget(id);
+          setPicker(null);
+        }}
+        language={language}
+      />
       <CategoryPicker
         open={picker === "category"}
         onOpenChange={(o) => !o && setPicker(null)}

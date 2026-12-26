@@ -21,10 +21,17 @@ export interface ImportPreviewTransaction {
   is_potential_duplicate?: boolean;
   match_reason?: string;
   existing_transaction?: ExistingTransactionDB;
+  /** Схоже на переказ між своїми рахунками чи обмін валют. */
+  own_transfer?: boolean;
+  target_account_id?: string;
+  /** Сума на другому рахунку, коли там інша валюта. */
+  target_amount?: number;
+  /** Друга половина переказу вже є в базі: імпорт звʼяже з нею. */
+  pair_transaction_id?: string;
+  pair_date?: number;
 }
 
 export interface ExtendedTransaction extends ImportPreviewTransaction {
   category_id?: string;
   counterparty_id?: string;
-  target_account_id?: string;
 }

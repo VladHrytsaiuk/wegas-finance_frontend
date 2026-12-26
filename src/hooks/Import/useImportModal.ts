@@ -103,7 +103,8 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   });
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
   const savingsAccounts = accounts.filter((item) => item.type === "piggy_bank" && !item.is_archived && item.currency === account.currency && item.id !== account.id);
-  const hasSelectedTransfers = transactions.some((tx, index) => selectedIndices.has(index) && tx.type === "transfer");
+  // Без названого рахунку переказ іде на скарбничку (округлення залишку).
+  const hasSelectedTransfers = transactions.some((tx, index) => selectedIndices.has(index) && tx.type === "transfer" && !tx.target_account_id);
 
   // (Видалили зайвий запит getAccountsApi — він більше не потрібен)
 
@@ -197,7 +198,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
     }
 
     const updatedTransactions = transactions.map((tx) => {
-      if (tx.category_id || tx.is_duplicate) return tx;
+      if (tx.category_id || tx.is_duplicate || tx.type === "transfer") return tx;
       return { ...tx, category_id: fallbackCat.id };
     });
 
@@ -241,7 +242,9 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
         .map((tx) => ({
           account_id: account.id, // Використовуємо account.id
           target_account_id: tx.type === "transfer" ? (tx.target_account_id || roundUpTargetId) : "",
-	          transfer_direction: tx.transfer_direction || "out",
+          transfer_direction: tx.transfer_direction || "out",
+          target_amount: tx.type === "transfer" && !tx.pair_transaction_id ? tx.target_amount || undefined : undefined,
+          pair_transaction_id: tx.type === "transfer" ? tx.pair_transaction_id : undefined,
           amount: Math.abs(tx.amount),
           date: tx.date,
           note: tx.description || tx.counterparty_name,
@@ -265,7 +268,8 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
       onClose?.();
     },
     onError: (err: unknown) => {
-      const errorMessage = err instanceof Error ? err.message : "Unknown error";
+      const reply = axios.isAxiosError<ImportErrorResponse>(err) ? err.response?.data?.error : undefined;
+      const errorMessage = reply || (err instanceof Error ? err.message : "Unknown error");
       toast.error(t("export_import:importModal.error_save") + ": " + errorMessage);
     },
   });
@@ -294,6 +298,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
     data: {
       categories,
       counterparties,
+      accounts,
     },
     actions: {
       setStep,
