@@ -124,7 +124,7 @@ export default function MobileTemplates() {
         </Section>
       )}
       {isSuccess && templates.length === 0 && (
-        <Empty pose="shablony" title="Шаблонів ще немає" action={{ label: "Новий шаблон", onClick: () => setEdit("new") }}>
+        <Empty pose="kava" title="Шаблонів ще немає" action={{ label: "Новий шаблон", onClick: () => setEdit("new") }}>
           Збережіть те, що повторюється: оренду, інтернет, каву. Далі операція записується одним дотиком, а регулярний платіж нагадає про себе або запишеться сам.
         </Empty>
       )}

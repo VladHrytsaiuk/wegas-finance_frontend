@@ -277,7 +277,7 @@ export default function MobilePayments() {
   const main = waiting ? (
     <ScreenState loading />
   ) : empty ? (
-    <Empty pose="vidkladaiemo" title="Платежів ще немає" action={{ label: "Додати платіж", onClick: add }}>
+    <Empty pose="shablony" title="Платежів ще немає" action={{ label: "Додати платіж", onClick: add }}>
       Додайте оренду, інтернет чи підписку, і тут буде видно, що й коли доведеться заплатити.
     </Empty>
   ) : (
