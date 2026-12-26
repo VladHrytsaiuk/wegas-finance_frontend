@@ -26,10 +26,6 @@ const Box = styled.div`
   gap: 6px;
   padding: 12px 0;
   text-align: center;
-
-  p {
-    text-wrap: balance;
-  }
 `;
 
 const Title = styled.h2`
@@ -78,7 +74,7 @@ export function Empty({ pose, title, children, action }: EmptyProps) {
   if (failed) return <Offline />;
   return (
     <Box>
-      <Hasyk pose={pose} level />
+      <Hasyk pose={pose} width={176} />
       {title && <Title>{title}</Title>}
       {children && <Text>{children}</Text>}
       {action && (
@@ -105,7 +101,7 @@ export function NothingFound({ title = "Нічого не знайдено", chi
 export function Offline() {
   return (
     <Box>
-      <Hasyk pose="nema-internetu" level />
+      <Hasyk pose="nema-internetu" width={176} />
       <Title>Немає звʼязку</Title>
       <Text>Не вдалося завантажити дані. Перевірте зʼєднання та повторіть.</Text>
     </Box>

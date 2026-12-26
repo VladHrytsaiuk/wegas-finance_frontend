@@ -205,7 +205,7 @@ export function FeedbackSheet({ open, onOpenChange }: FeedbackSheetProps) {
     >
       {sent ? (
         <Done>
-          <Hasyk pose="uspikh" height={160} />
+          <Hasyk pose="uspikh" width={170} />
           <strong>{t("common:feedback.success_title")}</strong>
           {t("common:feedback.success_message")}
         </Done>

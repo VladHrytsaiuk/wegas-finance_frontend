@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 
-import BODY from "./hasykBody.json";
-
 // Гасик, бобер-помічник WEGAS Finance. Спершу одразу видно картинку, рух
 // довантажується окремо й починається з того самого, першого кадру. Програвши кілька
 // разів, Гасик завмирає: постійний рух біля цифр заважає читати.
@@ -11,15 +9,6 @@ export type HasykPose =
   | "aktyvy" | "aptechka" | "biudzhet" | "biudzhet-spokiy" | "borh" | "borhiv-nema" | "cheky" | "investytsii" | "katehorii" | "kava" | "komunalka" | "moneta" | "nema-internetu" | "perekaz" | "pokupky" | "pomylka"
   | "poshuk" | "privit" | "rekord" | "rodyna" | "shablony" | "spokiy" | "statystyka" | "sviata" | "tsil" | "tykho" | "uspikh" | "vidkladaiemo"
   | "vishlist" | "zakhyst" | "zavantazhennia";
-
-/**
- * Де на полотні сам Гасик: скільки над чубчиком і скільки від чубчика до лап. Поруч із
- * галочкою, монетами чи конфеті він намальований дрібнішим. Міряє dev-tools/e2e/tools/hasyk_stills.js.
- */
-const BODIES = BODY as unknown as Partial<Record<HasykPose, [top: number, height: number]>>;
-
-/** Наскільки предмети над головою можуть зайти у вільне поле над малюнком. */
-const MAX_LIFT = 56;
 
 /** Полотно, не таке, як звичайне 640 × 640. */
 const CANVAS: Partial<Record<HasykPose, [number, number]>> = {
@@ -80,21 +69,17 @@ const wantsMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)")
 
 interface HasykProps {
   pose: HasykPose;
-  /** Зріст самого Гасика в пікселях, однаковий у всіх позах; для родини — висота малюнка. */
-  height?: number;
-  /** Підняти малюнок так, щоб Гасики в різних розділах стояли на одному рівні. */
-  level?: boolean;
+  /** Ширина в пікселях; висота — за пропорціями малюнка. */
+  width?: number;
   /** Скільки разів програти; типово рухається весь час. Обмежуємо лише поруч із сумами. */
   plays?: number;
   className?: string;
 }
 
-export function Hasyk({ pose, height = 170, level, plays = Infinity, className }: HasykProps) {
+export function Hasyk({ pose, width = 180, plays = Infinity, className }: HasykProps) {
   const stage = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState(false);
   const [w, h] = CANVAS[pose] ?? [640, 640];
-  const [top, body] = BODIES[pose] ?? [0, h];
-  const scale = height / body;
 
   useEffect(() => {
     if (!wantsMotion()) return;
@@ -124,7 +109,7 @@ export function Hasyk({ pose, height = 170, level, plays = Infinity, className }
   }, [pose, plays]);
 
   return (
-    <Box $width={Math.round(w * scale)} style={{ marginTop: level ? -Math.round(Math.min(top * scale, MAX_LIFT)) : undefined, aspectRatio: `${w} / ${h}`, translate: `${SHIFT[pose] ?? 0}% 0` }} className={className} aria-hidden="true" data-hasyk={pose}>
+    <Box $width={width} style={{ aspectRatio: `${w} / ${h}`, translate: `${SHIFT[pose] ?? 0}% 0` }} className={className} aria-hidden="true" data-hasyk={pose}>
       <img src={`/hasyk/${pose}.svg`} alt="" width={w} height={h} hidden={moving} />
       <div ref={stage} />
     </Box>

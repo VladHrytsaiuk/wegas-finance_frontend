@@ -502,7 +502,7 @@ export default function MobileShoppingList() {
           )}
           {list.items.length > 0 && active.length === 0 && (
             <Done>
-              <Hasyk pose="uspikh" height={80} />
+              <Hasyk pose="uspikh" width={84} />
               <div>
                 <h2>Усе куплено</h2>
                 <p>Щось знову закінчилось? Натисніть його нижче, і воно повернеться в список.</p>

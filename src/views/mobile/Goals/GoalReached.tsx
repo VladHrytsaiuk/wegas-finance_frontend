@@ -111,7 +111,7 @@ export function GoalReached({ name, amount, onClose, onTake, onNewGoal }: GoalRe
   return (
     <Screen ref={dialog} aria-labelledby="goal-reached" onClose={onClose}>
       <Words>
-        <Hasyk pose="tsil" height={204} />
+        <Hasyk pose="tsil" width={280} />
         <h1 id="goal-reached">{name}: є!</h1>
         <p>Зібрали {amount}. Хатка стала вищою на одну колоду.</p>
       </Words>

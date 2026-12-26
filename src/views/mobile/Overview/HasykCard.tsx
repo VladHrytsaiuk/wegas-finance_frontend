@@ -137,7 +137,8 @@ export function HasykCard({ tip, onHide }: { tip: HasykTip; onHide: () => void }
           {tip.action}
         </Action>
       </Words>
-      <Hasyk pose={tip.pose} height={126} plays={2} />
+      {/* У свята навколо Гасика конфеті: щоб він сам не був дрібним, малюнок більший. */}
+      <Hasyk pose={tip.pose} width={tip.pose === "tsil" ? 164 : 132} plays={2} />
       <Close type="button" aria-label="Сховати пораду" onClick={onHide}>
         <HiXMark size={18} aria-hidden="true" />
       </Close>

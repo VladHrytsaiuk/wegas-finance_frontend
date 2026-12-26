@@ -74,7 +74,7 @@ export function StatusScreen({
   return (
     <Page role="alert">
       <MobileTokens />
-      <Hasyk pose={pose} height={190} />
+      <Hasyk pose={pose} width={200} />
       <h1>{title}</h1>
       <p>{message}</p>
       {actionLabel && onAction && (
