@@ -219,6 +219,7 @@ const FINANCE: { title?: string; items: Entry[] }[] = [
       { to: "/accounts", label: "Рахунки", icon: <HiOutlineCreditCard /> },
       { to: "/statistics", label: "Статистика", icon: <HiOutlineChartBar /> },
       { to: "/budgets", label: "Бюджети", icon: <HiOutlineChartPie /> },
+      { to: "/payments", label: "Платежі", icon: <HiOutlineCalendarDays /> },
       { to: "/templates", label: "Шаблони", icon: <HiOutlineBookmark /> },
     ],
   },

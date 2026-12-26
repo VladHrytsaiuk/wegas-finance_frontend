@@ -25,6 +25,8 @@ export interface ReminderItem {
   repeat?: ReminderRepeat | "week";
   lead_days: number;
   family?: boolean;
+  /** Число місяця, якого тримається повтор. */
+  anchor_day?: number;
 }
 
 export interface ReminderSettings {

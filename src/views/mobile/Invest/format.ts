@@ -3,6 +3,7 @@ import { uk } from "date-fns/locale";
 
 import type { AssetClass, OperationType } from "../../../services/apiInvest";
 import { CURRENCY_SYMBOLS } from "../../../utils/currency";
+import { inMonthName } from "../../../mobile/months";
 
 // Як показуємо числа й дати в інвестиціях. Сервер рахує точно, тут — лише вигляд.
 
@@ -136,11 +137,10 @@ export const SOURCE_NAME: Record<string, string> = {
   tron: "TRON",
 };
 
-const IN_MONTH = ["січні", "лютому", "березні", "квітні", "травні", "червні", "липні", "серпні", "вересні", "жовтні", "листопаді", "грудні"];
 /** «у січні 2030». */
 export const inMonth = (day: string) => {
   const d = date(day);
-  return `у ${IN_MONTH[d.getMonth()]} ${d.getFullYear()}`;
+  return `${inMonthName(d.getMonth())} ${d.getFullYear()}`;
 };
 
 export const PAYOUT_NAME: Record<string, string> = {

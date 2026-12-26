@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { HiArrowsRightLeft, HiOutlineForward, HiPlus } from "react-icons/hi2";
+import { HiArrowsRightLeft, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { useSettings } from "../../../context/SettingsContext";
@@ -9,13 +9,11 @@ import { QuietButton } from "../../../desktop/QuietButton";
 import { useExchangeRates } from "../../../hooks/useExchangeRates";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePageTitle } from "../../../hooks/usePageTitle";
-import { useTemplateActions, useTemplates } from "../../../hooks/useTemplates";
+import { useTemplates } from "../../../hooks/useTemplates";
 import { categoryLabel } from "../../../mobile/categoryLabel";
 import { Empty } from "../../../mobile/ui/Empty";
-import { Amount, Group, Row, Section } from "../../../mobile/ui/Group";
+import { Amount, Group, Row, Section, SectionAction } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
-import { MoreMenu } from "../../../mobile/ui/MoreMenu";
-import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import { Body, MoneyText, Page } from "../../../mobile/ui/Page";
 import { RowLine } from "../../../mobile/ui/RowLine";
@@ -28,6 +26,7 @@ import type { OperationTemplate } from "../../../services/apiTemplates";
 import type { Category } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
 import { AddSheet } from "../AddSheet/AddSheet";
+import { TemplateMenu } from "./TemplateMenu";
 import { TemplateSheet } from "./TemplateSheet";
 import { initialFromTemplate, monthlyAmount, nextDateText, templateRepeatLabel } from "./templates";
 
@@ -67,7 +66,6 @@ export default function MobileTemplates() {
   const { currency, language } = useSettings();
   const { convert } = useExchangeRates();
   const { templates, isLoading, isSuccess } = useTemplates();
-  const { skip, remove } = useTemplateActions();
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
   const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: getCategoriesApi });
   // Відкрите — в адресі: сюди ведуть нагадування.
@@ -99,20 +97,7 @@ export default function MobileTemplates() {
           wrapSubtitle
           trailing={t.amount > 0 && <Amount $tone={t.type === "income" ? "income" : "default"}>{formatMoney(t.amount, account?.currency ?? currency, language, t.amount % 100 !== 0)}</Amount>}
         />
-        <MoreMenu
-          label={`Дії: ${t.title}`}
-          actions={[
-            { label: "Змінити", icon: editIcon, onSelect: () => setEdit(t.id) },
-            ...(t.repeat ? [{ label: "Пропустити цей раз", icon: <HiOutlineForward size={20} aria-hidden="true" />, onSelect: () => skip.mutate(t) }] : []),
-            {
-              label: "Видалити шаблон",
-              icon: deleteIcon,
-              destructive: true,
-              confirm: `Видалити «${t.title}»? Уже записані операції залишаться.`,
-              onSelect: () => remove.mutate(t),
-            },
-          ]}
-        />
+        <TemplateMenu template={t} onEdit={() => setEdit(t.id)} />
       </RowLine>
     );
   };
@@ -129,7 +114,7 @@ export default function MobileTemplates() {
     <>
       {isLoading && <ScreenState loading>Завантаження…</ScreenState>}
       {regular.length > 0 && (
-        <Section title="Регулярні">
+        <Section title="Регулярні" action={<SectionAction to="/payments">Календар</SectionAction>}>
           <Group>{regular.map(row)}</Group>
         </Section>
       )}

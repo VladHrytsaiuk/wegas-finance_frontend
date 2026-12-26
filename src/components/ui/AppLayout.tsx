@@ -38,7 +38,7 @@ function AppLayout() {
     (data: { type: string; user_id?: unknown }) => {
       // Сервер сам забрав нові операції з банку: оновлюємо все, де видно гроші.
       if (data.type === "transactions_imported") {
-        for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "inbox", "counterparties"]) {
+        for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "inbox", "counterparties", "templates", "reminders"]) {
           queryClient.invalidateQueries({ queryKey: [key] });
         }
         return;

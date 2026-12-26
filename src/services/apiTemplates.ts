@@ -26,9 +26,26 @@ export interface TemplateInput {
   family: boolean;
 }
 
+/** Платіж, який повторюється в історії операцій, але шаблону не має. */
+export interface TemplateSuggestion {
+  /** Щоб більше не пропонувати: hideReminderApi(key). */
+  key: string;
+  title: string;
+  account_id: string;
+  category_id: string;
+  counterparty_id: string;
+  amount: number;
+  repeat: TemplateRepeat;
+  next_date: string;
+  last_date: string;
+  count: number;
+}
+
 export interface OperationTemplate extends TemplateInput {
   id: string;
   user_id: string;
+  /** Число місяця, якого тримається повтор: 31-ше після лютого. */
+  anchor_day?: number;
   /** Чому не вдалося записати самому. */
   auto_error?: string;
 }
@@ -39,6 +56,16 @@ export const getTemplatesApi = async (): Promise<OperationTemplate[]> => {
     return data;
   } catch (error) {
     // Сервер ще старий і шаблонів не знає.
+    if (isAxiosError(error) && error.response?.status === 404) return [];
+    throw error;
+  }
+};
+
+export const getTemplateSuggestionsApi = async (): Promise<TemplateSuggestion[]> => {
+  try {
+    const { data } = await api.get<TemplateSuggestion[]>("/templates/suggestions");
+    return data;
+  } catch (error) {
     if (isAxiosError(error) && error.response?.status === 404) return [];
     throw error;
   }

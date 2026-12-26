@@ -48,10 +48,12 @@ interface Props {
   template?: OperationTemplate;
   /** Заготовка з операції. */
   initial?: TemplateInput;
+  /** Відкрито з календаря платежів: там це «платіж», а не «шаблон». */
+  asPayment?: boolean;
   onClose: () => void;
 }
 
-export function TemplateSheet({ template, initial, onClose }: Props) {
+export function TemplateSheet({ template, initial, asPayment, onClose }: Props) {
   const queryClient = useQueryClient();
   const { language } = useSettings();
   const { user, role } = useUserRole();
@@ -86,7 +88,7 @@ export function TemplateSheet({ template, initial, onClose }: Props) {
   const auto = regular && form.auto && !noAuto;
 
   const problem = !form.title.trim()
-    ? "Дайте шаблону назву"
+    ? "Вкажіть назву"
     : !account
       ? "Оберіть рахунок"
       : isTransfer && (!target || target.id === account.id)
@@ -115,12 +117,12 @@ export function TemplateSheet({ template, initial, onClose }: Props) {
     },
     onSuccess: async () => {
       await Promise.all(TEMPLATE_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
-      toast.success(template ? "Шаблон змінено" : "Шаблон збережено");
+      toast.success(asPayment ? (template ? "Платіж змінено" : "Платіж додано") : template ? "Шаблон змінено" : "Шаблон збережено");
       onClose();
     },
     onError: (error) => {
       const text = (isAxiosError(error) && error.response?.data?.error) || "";
-      toast.error(/[а-яіїєґ]/i.test(text) ? text : "Не вдалося зберегти шаблон");
+      toast.error(/[а-яіїєґ]/i.test(text) ? text : "Не вдалося зберегти");
     },
   });
   const createMerchant = useMutation({
@@ -147,7 +149,7 @@ export function TemplateSheet({ template, initial, onClose }: Props) {
     <Sheet
       open
       onOpenChange={(open) => !open && onClose()}
-      title={template ? "Змінити шаблон" : "Новий шаблон"}
+      title={asPayment ? (template ? "Змінити платіж" : "Новий платіж") : template ? "Змінити шаблон" : "Новий шаблон"}
       footer={
         <PrimaryButton type="button" disabled={save.isPending} onClick={submit}>
           {save.isPending ? "Збереження…" : "Зберегти"}

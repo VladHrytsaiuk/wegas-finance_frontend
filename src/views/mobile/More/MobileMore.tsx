@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   HiOutlineChartBar,
   HiOutlineBookmark,
+  HiOutlineCalendarDays,
   HiOutlineChartPie,
   HiOutlineFlag,
   HiOutlineUsers,
@@ -31,6 +32,7 @@ import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { plural } from "../../../mobile/plural";
 import { Tile } from "../../../mobile/ui/Tile";
 import { budgetTotals } from "../Budgets/budgets";
+import { useLeftToPay } from "../Payments/usePlanned";
 import { FeedbackSheet } from "../../../mobile/FeedbackSheet";
 
 interface Item {
@@ -56,6 +58,7 @@ function MobileMore() {
   });
 
   const remindersNow = useReminders().items.filter((i) => i.active).length;
+  const leftToPay = useLeftToPay();
   const { budgets } = useBudgets();
   const totals = budgetTotals(budgets, useCategories());
   const budgetLeft = totals ? totals.amount - totals.spent : 0;
@@ -86,7 +89,13 @@ function MobileMore() {
             ? `${budgetLeft < 0 ? "понад ліміт" : "лишилось"} ${formatMoney(Math.abs(budgetLeft), totals.currency, language, false)}`
             : undefined,
         },
-        { to: "/templates", label: "Шаблони", icon: <HiOutlineBookmark size={18} />, detail: "і регулярні платежі" },
+        {
+          to: "/payments",
+          label: "Платежі",
+          icon: <HiOutlineCalendarDays size={18} />,
+          detail: leftToPay > 0 ? `ще ${formatMoney(leftToPay, currency, language, false)} цього місяця` : undefined,
+        },
+        { to: "/templates", label: "Шаблони", icon: <HiOutlineBookmark size={18} /> },
       ],
     },
     {

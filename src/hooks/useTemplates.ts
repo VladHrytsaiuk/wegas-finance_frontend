@@ -34,10 +34,10 @@ export function useTemplateActions() {
   const remove = useMutation({
     mutationFn: (t: OperationTemplate) => deleteTemplateApi(t.id),
     onSuccess: async () => {
-      toast.success("Шаблон видалено");
+      toast.success("Видалено");
       await refresh();
     },
-    onError: () => toast.error("Не вдалося видалити шаблон"),
+    onError: () => toast.error("Не вдалося видалити"),
   });
   return { skip, remove };
 }

@@ -29,6 +29,7 @@ const MORE_SECTIONS = [
   "/assets",
   "/reminders",
   "/templates",
+  "/payments",
   "/budgets",
   "/utility",
   "/settings",
