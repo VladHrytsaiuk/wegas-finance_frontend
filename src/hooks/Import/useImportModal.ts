@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { uploadBankStatementApi } from "../../services/apiImport";
 import { batchCreateTransactionsApi } from "../../services/apiTransactions";
 import { getCategoriesApi } from "../../services/apiCategories";
-import { getCounterpartiesApi } from "../../services/apiCounterparties";
+import { createCounterpartyApi, getCounterpartiesApi } from "../../services/apiCounterparties";
 import { createAccountApi, getAccountsApi, setRoundUpTargetApi } from "../../services/apiAccounts";
 import { waitForNextPaint } from "../../utils/render";
 
@@ -228,7 +228,14 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   const handleSaveEdit = (updated: Partial<ExtendedTransaction>) => {
     if (!editingTx) return;
     const newTxs = [...transactions];
+    const name = newTxs[editingTx.index].counterparty_name;
     newTxs[editingTx.index] = { ...newTxs[editingTx.index], ...updated };
+    // Та сама людина чи магазин в інших рядках: рішення про контрагента спільне
+    if (name && "new_counterparty" in updated && !updated.counterparty_id && updated.type !== "transfer") {
+      newTxs.forEach((tx, i) => {
+        if (tx.counterparty_name === name && !tx.counterparty_id && tx.type !== "transfer") newTxs[i] = { ...tx, new_counterparty: updated.new_counterparty };
+      });
+    }
     setTransactions(newTxs);
     setEditingTx(null);
     if (!transactions[editingTx.index].is_duplicate)
@@ -247,10 +254,26 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
     toast.success("Скарбничку створено та вибрано для цієї картки");
   };
 
+  // Створені переживають невдалу спробу імпорту: повтор не робить їх удруге
+  const createdCounterparties = useRef(new Map<string, string>());
+  const addCounterparties = async (rows: ExtendedTransaction[]) => {
+    const ids = createdCounterparties.current;
+    for (const { new_counterparty: draft } of rows) {
+      const key = draft?.name.toLowerCase();
+      if (!draft || !key || ids.has(key)) continue;
+      const known = counterparties.find((c: Counterparty) => c.name.toLowerCase() === key);
+      ids.set(key, known?.id ?? (await createCounterpartyApi(draft)).id);
+    }
+    return ids;
+  };
+
   const { mutate: importBatch, isPending: isSaving } = useMutation({
     mutationFn: async () => {
-      const payload = transactions
+      const chosen = transactions
         .filter((_, i) => selectedIndices.has(i))
+        .map((tx) => (tx.type === "transfer" || tx.counterparty_id ? { ...tx, new_counterparty: undefined } : tx));
+      const added = await addCounterparties(chosen);
+      const payload = chosen
         .map((tx) => ({
           account_id: account.id, // Використовуємо account.id
           target_account_id: tx.type === "transfer" ? (tx.target_account_id || roundUpTargetId) : "",
@@ -260,8 +283,8 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
           amount: Math.abs(tx.amount),
           date: tx.date,
           note: tx.description || tx.counterparty_name,
-          counterparty_name: tx.counterparty_name,
-          counterparty_id: tx.counterparty_id || "",
+          counterparty_name: tx.new_counterparty?.name ?? tx.counterparty_name,
+          counterparty_id: tx.counterparty_id || added.get(tx.new_counterparty?.name.toLowerCase() ?? "") || "",
           category_id: tx.category_id || "",
           type: tx.type,
         }));
@@ -280,6 +303,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
       onClose?.();
     },
     onError: (err: unknown) => {
+      queryClient.invalidateQueries({ queryKey: ["counterparties"] });
       const reply = axios.isAxiosError<ImportErrorResponse>(err) ? err.response?.data?.error : undefined;
       const errorMessage = reply || (err instanceof Error ? err.message : "Unknown error");
       toast.error(t("export_import:importModal.error_save") + ": " + errorMessage);

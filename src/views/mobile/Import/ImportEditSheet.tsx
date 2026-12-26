@@ -12,12 +12,12 @@ import { getUsersApi } from "../../../services/apiUsers";
 import type { Category, Counterparty } from "../../../types";
 import type { ExtendedTransaction } from "../../../components/import/ImportTypes";
 import { categoryLabel } from "../../../mobile/categoryLabel";
-import { Footnote, RowInput } from "../../../mobile/ui/Field";
+import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { AccountPicker, CategoryPicker } from "../AddSheet/Pickers";
-import { CounterpartyPicker, type NewCounterparty } from "../AddSheet/CounterpartyPicker";
+import { CounterpartyPicker, type CounterpartyType, type NewCounterparty } from "../AddSheet/CounterpartyPicker";
 
 // Рядок виписки: тип, сума, контрагент, категорія, опис; для дубліката — порівняння з базою.
 
@@ -47,6 +47,13 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
   const [desc, setDesc] = useState(transaction.description ?? "");
   const [cpId, setCpId] = useState(transaction.counterparty_id ?? "");
   const [cpName, setCpName] = useState(transaction.counterparty_name ?? "");
+  const [adding, setAdding] = useState(!!transaction.new_counterparty);
+  const [newCp, setNewCp] = useState(
+    transaction.new_counterparty ?? {
+      name: transaction.counterparty_name ?? "",
+      type: (transaction.mcc === "4829" || /переказ|(^|\s)від\s/i.test(transaction.description ?? "") ? "person" : "shop") as CounterpartyType,
+    },
+  );
   const [catId, setCatId] = useState(transaction.category_id ?? "");
   const [picker, setPicker] = useState<null | "category" | "counterparty" | "account">(null);
   const incoming = transaction.type === "transfer" ? transaction.transfer_direction === "in" : transaction.type === "income";
@@ -54,7 +61,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
   const [targetAmount, setTargetAmount] = useState(transaction.target_amount ? moneyInput(transaction.target_amount) : "");
   const { convert } = useExchangeRates();
   const { language } = useSettings();
-  const { user } = useUserRole();
+  const { user, role } = useUserRole();
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   const target = accounts.find((a) => a.id === targetId);
   const paired = !!transaction.pair_transaction_id && targetId === transaction.target_account_id;
@@ -71,7 +78,9 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
 
   const existing = transaction.existing_transaction;
   const cp = counterparties.find((c) => c.id === cpId);
-  const valid = parseMinor(amount) > 0 && (type !== "transfer" || savings || (!!target && (!exchange || parseMinor(targetAmount) > 0)));
+  const unlisted = !cpId && !!cpName;
+  const willAdd = unlisted && adding && type !== "transfer";
+  const valid = parseMinor(amount) > 0 && (!willAdd || !!newCp.name.trim()) && (type !== "transfer" || savings || (!!target && (!exchange || parseMinor(targetAmount) > 0)));
 
   const save = () => {
     const cents = parseMinor(amount);
@@ -81,6 +90,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
       description: desc,
       counterparty_id: type === "transfer" ? "" : cpId,
       counterparty_name: type === "transfer" ? "" : cp?.name ?? cpName,
+      new_counterparty: willAdd ? { ...newCp, name: newCp.name.trim() } : undefined,
       category_id: type === "transfer" ? "" : catId,
       category_unsure: false,
       ...(type === "transfer"
@@ -140,12 +150,18 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
       {type !== "transfer" && (
         <Section>
           <Group>
-            <Row onClick={() => setPicker("counterparty")} title="Контрагент" trailing={<Meta>{cp?.name ?? (cpName || "Не вказано")}</Meta>} chevron />
-            {!cpId && (
-              <Row
-                title="Назва вручну"
-                trailing={<RowInput aria-label="Назва контрагента вручну" value={cpName} onChange={(e) => setCpName(e.target.value)} />}
-              />
+            <Row
+              onClick={() => setPicker("counterparty")}
+              title="Контрагент"
+              subtitle={unlisted ? (adding ? "буде додано під час імпорту" : "немає у списку") : undefined}
+              trailing={<Meta>{cp?.name ?? (cpName || "Не вказано")}</Meta>}
+              chevron
+            />
+            {unlisted && role !== "child" && (
+              <Row title="Додати в контрагенти" trailing={<Switch label="Додати в контрагенти" checked={adding} onChange={() => setAdding(!adding)} />} />
+            )}
+            {willAdd && (
+              <Row title="Назва" trailing={<RowInput aria-label="Назва нового контрагента" value={newCp.name} onChange={(e) => setNewCp({ ...newCp, name: e.target.value })} />} />
             )}
             <Row
               onClick={() => setPicker("category")}
@@ -154,6 +170,25 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
               chevron
             />
           </Group>
+          {willAdd && (
+            <>
+              <Segmented
+                label="Тип контрагента"
+                value={newCp.type}
+                onChange={(kind) => setNewCp({ ...newCp, type: kind })}
+                options={[
+                  { value: "shop", label: "Магазин" },
+                  { value: "person", label: "Людина" },
+                  { value: "other", label: "Інше" },
+                ]}
+              />
+              <Footnote>
+                {newCp.name.trim().toLowerCase() === cpName.trim().toLowerCase()
+                  ? "Додамо один раз для всіх рядків із цією назвою."
+                  : `Додамо один раз для всіх рядків «${cpName}». Наступна виписка впізнає контрагента, лише якщо назва збігається з банківською.`}
+              </Footnote>
+            </>
+          )}
           {transaction.predicted_category && !catId && <Footnote>Прогноз банку не збігся з жодною вашою категорією.</Footnote>}
         </Section>
       )}
@@ -217,6 +252,8 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
         isCreating={creating}
         onClear={() => {
           setCpId("");
+          // Збіг зі списком прибрали навмисно: за назвою сервер привʼязав би його знову
+          if (transaction.counterparty_id) setCpName("");
           setPicker(null);
         }}
       />

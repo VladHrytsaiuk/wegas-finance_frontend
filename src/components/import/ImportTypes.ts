@@ -17,6 +17,7 @@ export interface ImportPreviewTransaction {
   type: "income" | "expense" | "transfer";
 	transfer_direction?: "in" | "out";
   predicted_category: string;
+  mcc?: string;
   is_duplicate: boolean;
   is_potential_duplicate?: boolean;
   match_reason?: string;
@@ -36,4 +37,6 @@ export interface ImportPreviewTransaction {
 export interface ExtendedTransaction extends ImportPreviewTransaction {
   category_id?: string;
   counterparty_id?: string;
+  /** Додати в контрагенти під час імпорту (один раз на всі рядки з цією назвою). */
+  new_counterparty?: { name: string; type: "shop" | "person" | "other" };
 }

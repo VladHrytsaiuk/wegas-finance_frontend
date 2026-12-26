@@ -338,7 +338,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
               visible.map(({ tx, index }) => {
                 const on = selectedIndices.has(index);
                 const income = tx.type === "income" || (tx.type === "transfer" && tx.transfer_direction === "in");
-                const label = tx.counterparty_name || tx.description || "Операція";
+                const label = tx.new_counterparty?.name || tx.counterparty_name || tx.description || "Операція";
                 const other = tx.type === "transfer" ? data.accounts.find((a) => a.id === tx.target_account_id) : undefined;
                 const cat = tx.type === "transfer" ? (other ? `Переказ ${income ? "з" : "на"} «${other.name}»` : "Переказ") : categoryLabel(data.categories, tx.category_id);
                 return (
