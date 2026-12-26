@@ -127,7 +127,7 @@ export default function TwoFactorSheet({ enabled, onClose }: Props) {
         }
       >
         <Section>
-          <Hasyk pose="zakhyst" width={130} />
+          <Hasyk pose="zakhyst" height={124} />
           <Footnote style={{ margin: "0 0 12px" }}>Якщо телефон загубиться, увійдете одним із цих кодів замість шести цифр. Кожен спрацює один раз. Більше ми їх не покажемо.</Footnote>
           <Spare>
             {spare.map((c) => (

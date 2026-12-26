@@ -258,7 +258,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
     >
       {busy ? (
         <Working role="status">
-          <Hasyk pose="zavantazhennia" width={150} />
+          <Hasyk pose="zavantazhennia" height={124} />
           {detect.isPending
             ? "Визначаємо банк і рахунок…"
             : batch.isPending

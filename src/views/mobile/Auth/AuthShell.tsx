@@ -273,7 +273,7 @@ export function AuthShell({
         </div>
         {!isMobile && (
           <Family>
-            <Hasyk pose="rodyna" width={640} />
+            <Hasyk pose="rodyna" height={240} />
           </Family>
         )}
       </Side>
@@ -313,7 +313,7 @@ export function AuthShell({
 
       <Main>
         <Hero>
-          {isMobile && <Hasyk pose={pose} width={pose === "rodyna" ? 300 : 150} />}
+          {isMobile && <Hasyk pose={pose} height={pose === "rodyna" ? 112 : 144} />}
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </Hero>
