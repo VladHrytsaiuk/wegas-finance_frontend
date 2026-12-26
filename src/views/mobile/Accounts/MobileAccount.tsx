@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import toast from "react-hot-toast";
 import styled from "styled-components";
@@ -11,9 +11,10 @@ import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useSettings } from "../../../context/SettingsContext";
 import { useSync } from "../../../context/SyncContext";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
-import { getAccountsApi } from "../../../services/apiAccounts";
+import { archiveAccountApi, getAccountsApi } from "../../../services/apiAccounts";
 import { monobankApi } from "../../../services/apiMonobank";
 import { formatMoney } from "../../../utils/helpers";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 import { useBanks } from "../../../hooks/useBanks";
 import { findBank } from "../../../mobile/bankLogo";
 import { AccountTile } from "../../../mobile/accountTile";
@@ -21,7 +22,7 @@ import { Footnote } from "../../../mobile/ui/Field";
 import { Amount, Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { MoreMenu } from "../../../mobile/ui/MoreMenu";
-import { deleteIcon, downloadIcon, editIcon } from "../../../mobile/ui/menuIcons";
+import { archiveIcon, deleteIcon, downloadIcon, editIcon } from "../../../mobile/ui/menuIcons";
 import { NavBar } from "../../../mobile/ui/NavBar";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { AddSheet } from "../AddSheet/AddSheet";
@@ -62,7 +63,17 @@ export default function MobileAccount() {
   const [operation, setOperation] = useState<Kind | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [importing, setImporting] = useState(false);
+  useAmountsHidden();
   usePageTitle(account?.name ?? "Рахунок");
+  const queryClient = useQueryClient();
+  const archive = useMutation({
+    mutationFn: (archived: boolean) => archiveAccountApi(accountId!, archived),
+    onSuccess: async (saved) => {
+      await Promise.all(["account", "accounts", "stats"].map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+      toast.success(saved.is_archived ? "Рахунок в архіві" : "Рахунок повернуто");
+    },
+    onError: () => toast.error("Не вдалося змінити рахунок. Спробуйте ще раз"),
+  });
 
   if (isLoading || !account) {
     return (
@@ -82,13 +93,13 @@ export default function MobileAccount() {
   const recent = recentTransactions.slice(0, 5);
   const hasMore = recentTransactions.length > 5;
   const bankLabel = account.bank_name === "other" ? "" : (findBank(banks, account.bank_name)?.name ?? account.bank_name);
-  const meta = [TYPE_LABEL[account.type] ?? "Рахунок", bankLabel, lastDigits, owner].filter(Boolean).join(" · ");
+  const meta = [TYPE_LABEL[account.type] ?? "Рахунок", bankLabel, lastDigits, owner, account.is_archived && "в архіві"].filter(Boolean).join(" · ");
   const pct = linkedGoal && linkedGoal.target_amount > 0 ? Math.min(100, (linkedGoal.current_amount / linkedGoal.target_amount) * 100) : 0;
   const isSyncingNow = syncing || statusData.is_running;
   const isImportable =
     account.type === "card" &&
     !locked &&
-    ["privat", "monobank"].some((bank) => [account.name, account.bank_name, account.icon].some((v) => v?.toLowerCase().includes(bank)));
+    ["privat", "приват", "monobank"].some((bank) => [account.name, account.bank_name, account.icon].some((v) => v?.toLowerCase().includes(bank)));
 
   const sync = async () => {
     if (isSyncingNow) return;
@@ -112,7 +123,7 @@ export default function MobileAccount() {
         trailing={
           <MoreMenu
             label="Дії з рахунком"
-            disabled={isDeleting}
+            disabled={isDeleting || archive.isPending}
             actions={[
               { label: "Змінити", icon: editIcon, onSelect: () => setEditing(true) },
               {
@@ -126,6 +137,14 @@ export default function MobileAccount() {
                     },
                   }),
               },
+              account.is_archived
+                ? { label: "Повернути з архіву", icon: archiveIcon, onSelect: () => archive.mutate(false) }
+                : {
+                    label: "В архів",
+                    icon: archiveIcon,
+                    confirm: `Прибрати «${account.name}» в архів? Рахунок зникне зі списків${account.balance ? `, а його гроші (${balanceText(formatMoney(account.balance, account.currency, language))}) — із загальної суми` : ""}. Операції й статистика залишаться, повернути можна будь-коли.`,
+                    onSelect: () => archive.mutate(true),
+                  },
               {
                 label: "Видалити рахунок",
                 icon: deleteIcon,
@@ -143,10 +162,17 @@ export default function MobileAccount() {
           title={account.name}
           meta={meta}
           amount={formatMoney(account.balance, account.currency, language)}
-          note={base !== undefined ? `≈ ${formatMoney(base, currency, language, false)}` : undefined}
+          balance
+          note={base !== undefined ? `≈ ${balanceText(formatMoney(base, currency, language, false))}` : undefined}
         />
 
-        {locked ? (
+        {account.is_archived ? (
+          <Actions>
+            <ActionButton $primary disabled={archive.isPending} onClick={() => archive.mutate(false)}>
+              Повернути з архіву
+            </ActionButton>
+          </Actions>
+        ) : locked ? (
           <div>
             <Actions>
               <ActionButton $primary disabled={isSyncingNow} onClick={() => void sync()}>
@@ -182,7 +208,7 @@ export default function MobileAccount() {
 
         <Group>
           <Row title="Оборот за весь час" trailing={<Meta>{money(monthlyStats.turnover)}</Meta>} />
-          {isImportable && <Row onClick={() => setImporting(true)} title="Імпорт виписки" chevron />}
+          {isImportable && !account.is_archived && <Row onClick={() => setImporting(true)} title="Імпорт виписки" chevron />}
         </Group>
 
         {linkedGoal && (
@@ -194,8 +220,8 @@ export default function MobileAccount() {
                 subtitle={
                   <GoalLine>
                     <ProgressBar pct={pct} color={linkedGoal.color || undefined} />
-                    {formatMoney(linkedGoal.current_amount, linkedGoal.currency, language, false)} з{" "}
-                    {formatMoney(linkedGoal.target_amount, linkedGoal.currency, language, false)} · {Math.round(pct)}%
+                    {balanceText(formatMoney(linkedGoal.current_amount, linkedGoal.currency, language, false))} з{" "}
+                    {balanceText(formatMoney(linkedGoal.target_amount, linkedGoal.currency, language, false))} · {Math.round(pct)}%
                   </GoalLine>
                 }
                 chevron

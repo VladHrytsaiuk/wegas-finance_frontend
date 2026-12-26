@@ -77,7 +77,7 @@ const Subtitle = styled.p`
 
 interface LargeTitleProps {
   title: string;
-  subtitle?: string;
+  subtitle?: ReactNode;
   trailing?: ReactNode;
 }
 

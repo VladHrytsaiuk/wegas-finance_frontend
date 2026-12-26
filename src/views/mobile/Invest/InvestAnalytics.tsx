@@ -17,6 +17,7 @@ import { InvestScreen } from "./layout";
 import { Change, CurrencySwitch, Dot, Facts, Lead, Stack } from "./parts";
 import { AttentionList } from "./rows";
 import { useAnalytics } from "./useInvest";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // Аналітика простими словами: скільки заробили і на чому, як це проти інфляції,
 // чи не лежить усе в одному місці, і скільки всього грошей у вас разом.
@@ -74,6 +75,7 @@ const Table = styled.table`
 const nameOf = (by: By, slice: InvestSlice) => (by === "country" ? countryName(slice.name) : by === "currency" ? currencyName(slice.name) : slice.name);
 
 export default function InvestAnalytics() {
+  useAmountsHidden();
   const isMobile = useIsMobile();
   const { data, ...query } = useAnalytics();
   const [by, setBy] = useUrlState<By>("by", "class", BY.map((x) => x.value));

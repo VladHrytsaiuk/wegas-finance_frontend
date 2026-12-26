@@ -15,6 +15,7 @@ import { CurrencySwitch, Dot, Lead, Stack } from "./parts";
 import { RiskSheet } from "./RiskSheet";
 import { TargetsSheet } from "./TargetsSheet";
 import { useOverview, usePlan } from "./useInvest";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // «Що докупити»: порівнюємо портфель із бажаним розподілом і підказуємо, куди
 // спрямувати нові гроші. Продавати не радимо: дешевше вирівнювати докупівлями.
@@ -76,6 +77,7 @@ function ShareRow({ row }: { row: InvestPlanRow }) {
 }
 
 export default function InvestPlan() {
+  useAmountsHidden();
   const [text, setText] = useState("");
   const fresh = useDebounce(toNum(text), 350);
   const { data, ...query } = usePlan(fresh);

@@ -102,7 +102,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
     queryFn: getCounterpartiesApi,
   });
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
-  const savingsAccounts = accounts.filter((item) => item.type === "piggy_bank" && item.currency === account.currency && item.id !== account.id);
+  const savingsAccounts = accounts.filter((item) => item.type === "piggy_bank" && !item.is_archived && item.currency === account.currency && item.id !== account.id);
   const hasSelectedTransfers = transactions.some((tx, index) => selectedIndices.has(index) && tx.type === "transfer");
 
   // (Видалили зайвий запит getAccountsApi — він більше не потрібен)

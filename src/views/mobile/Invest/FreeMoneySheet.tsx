@@ -5,6 +5,7 @@ import { Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import { exact, isZero, money, percent } from "./format";
 import { Picklist } from "./fields";
 import { useInvestSettings, useSaveInvestSettings } from "./useInvest";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 
 // Звідки береться число «вільні гроші»: що на рахунках, скільки лишити на чорний
 // день. Кожен рядок можна змінити просто тут.
@@ -12,6 +13,7 @@ import { useInvestSettings, useSaveInvestSettings } from "./useInvest";
 const MONTHS = [1, 2, 3, 4, 5, 6, 9, 12].map((n) => ({ value: String(n), label: `${n} міс.` }));
 
 export function FreeMoneySheet({ free, onClose }: { free: InvestFreeMoney; onClose: () => void }) {
+  useAmountsHidden();
   const { data: settings } = useInvestSettings();
   const save = useSaveInvestSettings();
   const toggle = (id: string, on: boolean) => {
@@ -72,12 +74,12 @@ export function FreeMoneySheet({ free, onClose }: { free: InvestFreeMoney; onClo
             <Row
               key={a.id}
               title={a.name}
-              subtitle={exact(a.balance, a.currency)}
+              subtitle={balanceText(exact(a.balance, a.currency))}
               trailing={<Switch label={`Враховувати ${a.name}`} checked={a.included} disabled={save.isPending} onChange={(on) => toggle(a.id, on)} />}
             />
           ))}
           {rest.map((a) => (
-            <Row key={a.id} title={a.name} subtitle={a.reason} wrapSubtitle trailing={<Meta>{exact(a.balance, a.currency)}</Meta>} />
+            <Row key={a.id} title={a.name} subtitle={a.reason} wrapSubtitle trailing={<Meta>{balanceText(exact(a.balance, a.currency))}</Meta>} />
           ))}
         </Group>
       </Section>

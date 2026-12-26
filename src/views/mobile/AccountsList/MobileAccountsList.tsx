@@ -16,6 +16,7 @@ import { getMeApi, getUsersApi } from "../../../services/apiUsers";
 import { HiPlus } from "react-icons/hi2";
 import { statsService } from "../../../services/apiStats";
 import { formatMoney } from "../../../utils/helpers";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 import { NavButton } from "../../../mobile/ui/NavBar";
 import { Screen, LargeTitle } from "../../../mobile/ui/Screen";
 import { sortAccountsByPreferredOrder } from "../../../utils/accountSorting";
@@ -25,6 +26,7 @@ import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { ScreenState } from "../../../mobile/ui/Loader";
+import { HideAmounts } from "../../../mobile/ui/HideAmounts";
 import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { ProgressBar, SortButton } from "../../../mobile/ui/Page";
 import { AccountTile } from "../../../mobile/accountTile";
@@ -35,6 +37,19 @@ const HeadActions = styled.div`
   display: flex;
   align-items: center;
   gap: 4px;
+`;
+
+const TotalLine = styled.span`
+  display: flex;
+  align-items: center;
+  font-size: 15px;
+  color: var(--m-label-2);
+  font-variant-numeric: tabular-nums;
+
+  /* На телефоні поруч із заголовком стоїть перемикач, тож сума — окремим рядком під ним. */
+  @media (max-width: 767px) {
+    margin-top: -16px;
+  }
 `;
 
 const SubtitleStack = styled.span`
@@ -50,6 +65,8 @@ function MobileAccountsList() {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const [ordering, setOrdering] = useState(false);
+  const [showArchive, setShowArchive] = useState(false);
+  useAmountsHidden();
   const { user } = useUserRole();
   const { currency, language } = useSettings();
   const { convert } = useExchangeRates();
@@ -81,20 +98,23 @@ function MobileAccountsList() {
   const banks = useBanks();
   const total = accounts.filter((a) => !a.is_group && !a.is_archived).length;
 
-  const sections = useMemo(() => {
+  const { sections, archived } = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = ordered.filter((a) => {
-      if (a.is_group || a.is_archived || (owner && a.user_id !== owner)) return false;
+      if (a.is_group || (owner && a.user_id !== owner)) return false;
       if (words.length === 0) return true;
       const text = [a.name, a.bank_name, findBank(banks, a.bank_name)?.name, a.currency, a.card_number, members.find((m) => m.id === a.user_id)?.name]
         .join(" ")
         .toLowerCase();
       return words.every((w) => text.includes(w));
     });
-    return ACCOUNT_SECTIONS.map((section) => ({
-      ...section,
-      accounts: visible.filter((a) => accountSection(a) === section.key),
-    })).filter((section) => section.accounts.length > 0);
+    return {
+      sections: ACCOUNT_SECTIONS.map((section) => ({
+        ...section,
+        accounts: visible.filter((a) => !a.is_archived && accountSection(a) === section.key),
+      })).filter((section) => section.accounts.length > 0),
+      archived: visible.filter((a) => a.is_archived),
+    };
   }, [ordered, query, members, owner, banks]);
 
   // Порядок зберігаємо для всіх рахунків, навіть коли на екрані лише свої.
@@ -120,18 +140,56 @@ function MobileAccountsList() {
     if (!goal || goal.target_amount <= 0) return null;
     const pct = Math.min(100, Math.round((goal.current_amount / goal.target_amount) * 100));
     // Скільки вже є, видно праворуч як баланс — тут лише частка й мета.
-    const progress = `${pct}% з ${formatMoney(goal.target_amount, goal.currency, language, false)}`;
+    const progress = `${pct}% з ${balanceText(formatMoney(goal.target_amount, goal.currency, language, false))}`;
     // Назву цілі показуємо, лише коли вона не збігається з назвою рахунку.
     return { pct, text: goal.name === account.name ? progress : `${goal.name}, ${progress}` };
   };
+
+  const accountRow = (account: Account) => {
+    const goal = goalFor(account);
+    const subtitle = subtitleFor(account);
+    return (
+      <Row
+        key={account.id}
+        to={`/accounts/${account.id}`}
+        leading={
+          <AccountTile account={account} />
+        }
+        title={account.name}
+        subtitle={
+          goal ? (
+            <SubtitleStack>
+              <ProgressBar pct={goal.pct} height={4} />
+              <span>{goal.text}</span>
+            </SubtitleStack>
+          ) : (
+            subtitle || undefined
+          )
+        }
+        trailing={
+          <>
+            <Amount>{balanceText(formatMoney(account.balance, account.currency, language))}</Amount>
+            {account.currency !== currency && convert(account.balance, account.currency, currency) !== undefined && (
+              <Meta>≈ {balanceText(formatMoney(convert(account.balance, account.currency, currency)!, currency, language, false))}</Meta>
+            )}
+          </>
+        }
+      />
+    );
+  };
+
+  const totalLine = balance && total > 0 && (
+    <TotalLine>
+      Разом {balanceText(formatMoney(balance.total_balance, currency, language))}
+      <HideAmounts />
+    </TotalLine>
+  );
 
   return (
     <Screen>
       <LargeTitle
         title="Рахунки"
-        subtitle={
-          balance && total > 0 ? `Разом ${formatMoney(balance.total_balance, currency, language)}` : undefined
-        }
+        subtitle={isMobile ? undefined : totalLine}
         trailing={
           <HeadActions>
             {isMobile && <ScopeSwitch />}
@@ -141,12 +199,13 @@ function MobileAccountsList() {
           </HeadActions>
         }
       />
+      {isMobile && totalLine}
       {!isMobile && <ScopeSwitch />}
 
       {!isMobile && total > 6 && (
         <SearchField value={query} onChange={setQuery} label="Пошук рахунків" placeholder="Назва, банк, валюта, власник…" />
       )}
-      {total > 0 && sections.length === 0 && (
+      {total > 0 && sections.length === 0 && !(query && archived.length > 0) && (
         query ? <NothingFound /> : <Empty pose="moneta">{person ? `${person.name}: рахунків ще немає.` : "Своїх рахунків у вас ще немає. Рахунки родини — у «Сімʼя»."}</Empty>
       )}
 
@@ -157,43 +216,20 @@ function MobileAccountsList() {
           action={i === 0 && !query && canReorder ? <SortButton onClick={() => setOrdering(true)}>Змінити порядок</SortButton> : undefined}
         >
           <Group>
-            {section.accounts.map((account) => {
-              const goal = goalFor(account);
-              const subtitle = subtitleFor(account);
-              return (
-                <Row
-                  key={account.id}
-                  to={`/accounts/${account.id}`}
-                  leading={
-                    <AccountTile account={account} />
-                  }
-                  title={account.name}
-                  subtitle={
-                    goal ? (
-                      <SubtitleStack>
-                        <ProgressBar pct={goal.pct} height={4} />
-                        <span>{goal.text}</span>
-                      </SubtitleStack>
-                    ) : (
-                      subtitle || undefined
-                    )
-                  }
-                  trailing={
-                    <>
-                      <Amount>{formatMoney(account.balance, account.currency, language)}</Amount>
-                      {account.currency !== currency && convert(account.balance, account.currency, currency) !== undefined && (
-                        <Meta>≈ {formatMoney(convert(account.balance, account.currency, currency)!, currency, language, false)}</Meta>
-                      )}
-                    </>
-                  }
-                />
-              );
-            })}
+            {section.accounts.map(accountRow)}
           </Group>
         </Section>
       ))}
 
-{isLoading && <ScreenState loading />}
+      {/* Згорнуто: архів для того, щоб не муляв очі. Пошук його розгортає. */}
+      {archived.length > 0 && (
+        <Group>
+          <Row title="В архіві" trailing={<Meta>{archived.length}</Meta>} expanded={showArchive || !!query} onClick={() => setShowArchive(!showArchive)} />
+          {(showArchive || !!query) && archived.map(accountRow)}
+        </Group>
+      )}
+
+      {isLoading && <ScreenState loading />}
       {isSuccess && total === 0 && (
         <>
           <Empty pose="moneta" title="Де лежать гроші?" action={{ label: "Додати рахунок", onClick: () => setCreating(true) }}>

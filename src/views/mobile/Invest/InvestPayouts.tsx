@@ -15,11 +15,13 @@ import { InvestScreen } from "./layout";
 import { Big, CurrencySwitch, Label, Lead, Stack } from "./parts";
 import { Month, PayoutRow } from "./rows";
 import { useCalendar } from "./useInvest";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // Календар виплат: коли й скільки прийде за рік уперед, і що з минулого ще треба
 // підтвердити. Повернення вкладеного — окремо, бо це не заробіток.
 
 export default function InvestPayouts() {
+  useAmountsHidden();
   const isMobile = useIsMobile();
   const { data, ...query } = useCalendar();
   const [payout, setPayout] = useState<InvestPayout | null>(null);

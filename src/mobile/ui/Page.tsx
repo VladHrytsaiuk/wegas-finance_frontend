@@ -3,6 +3,8 @@ import { HiChevronUpDown } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { desk } from "../../desktop/pane";
+import { balanceText } from "../../utils/privacy";
+import { HideAmounts } from "./HideAmounts";
 
 // Спільний каркас вкладених екранів. Раніше кожен екран мав власну копію цих
 // блоків, і відступи, висоти й кнопки потроху розійшлися.
@@ -216,11 +218,13 @@ interface DetailHeroProps {
   meta?: ReactNode;
   /** Уже відформатована сума; копійки й валюту робимо меншими. */
   amount?: string;
+  /** Це залишок: поруч око, що ховає суми. */
+  balance?: boolean;
   tone?: "default" | "income" | "muted" | "warn" | "danger";
   note?: ReactNode;
 }
 
-export function DetailHero({ tile, title, meta, amount, tone = "default", note }: DetailHeroProps) {
+export function DetailHero({ tile, title, meta, amount, balance, tone = "default", note }: DetailHeroProps) {
   return (
     <HeroBox>
       <HeroHead data-head="">
@@ -232,7 +236,8 @@ export function DetailHero({ tile, title, meta, amount, tone = "default", note }
       </HeroHead>
       {amount && (
         <HeroFigure $tone={tone}>
-          <MoneyText value={amount} />
+          <MoneyText value={balance ? balanceText(amount) : amount} />
+          {balance && <HideAmounts />}
         </HeroFigure>
       )}
       {note && <HeroNote>{note}</HeroNote>}
@@ -247,7 +252,8 @@ export function MoneyText({ value }: { value: string }) {
   return (
     <>
       {match[1]}
-      <small>{match[2]}</small>
+      {/* Крапки стоять вище за цифри: знак валюти піднімаємо до них. */}
+      <small style={match[1].includes("•") ? { verticalAlign: "0.2em" } : undefined}>{match[2]}</small>
     </>
   );
 }

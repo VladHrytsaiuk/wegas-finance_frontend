@@ -109,5 +109,9 @@ export const updateMobileAccountsOrderApi = async (accountIds: string[]) => {
   return response.data;
 };
 
+/** В архів і назад: рахунок зникає зі списків і загальної суми, операції лишаються. */
+export const archiveAccountApi = async (id: string, archived: boolean) =>
+  (await api.patch<Account>(`/accounts/${id}/archive`, { is_archived: archived })).data;
+
 export const setRoundUpTargetApi = async (id: string, targetAccountId: string | null) =>
   (await api.patch<Account>(`/accounts/${id}/round-up-target`, { target_account_id: targetAccountId })).data;

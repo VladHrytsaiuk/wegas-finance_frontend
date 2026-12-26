@@ -20,6 +20,8 @@ import { InvestAdd } from "./lazySheets";
 import { Lazy } from "./layout";
 import { ClassTile, CurrencySwitch, Gain, InvestAccountTile, Label } from "./parts";
 import { useInstruments, useKinds, usePortfolio } from "./useInvest";
+import { HideAmounts } from "../../../mobile/ui/HideAmounts";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // Портфель: що є і де лежить. Два погляди на одне й те саме: за активами
 // (згруповано за видом) і за рахунками.
@@ -55,6 +57,7 @@ function merge(holdings: InvestHolding[]) {
 }
 
 export default function InvestPortfolio() {
+  useAmountsHidden();
   usePageTitle("Портфель");
   const isMobile = useIsMobile();
   const { data, ...loading } = usePortfolio();
@@ -132,6 +135,7 @@ export default function InvestPortfolio() {
           <Label>Коштує зараз</Label>
           <Total>
             <MoneyText value={money(data.value, currency)} />
+            <HideAmounts />
           </Total>
         </div>
       )}

@@ -3,6 +3,7 @@ import { uk } from "date-fns/locale";
 
 import type { AssetClass, OperationType } from "../../../services/apiInvest";
 import { CURRENCY_SYMBOLS } from "../../../utils/currency";
+import { balanceText } from "../../../utils/privacy";
 import { inMonthName } from "../../../mobile/months";
 
 // Як показуємо числа й дати в інвестиціях. Сервер рахує точно, тут — лише вигляд.
@@ -17,11 +18,11 @@ const digits = (value: number, min: number, max: number) =>
 type Value = string | number | null | undefined;
 const numberOf = (value: Value) => Number(value ?? 0) || 0;
 
-/** Велика сума без копійок: «597 523 ₴». Дрібну показуємо з копійками, бо вони в ній і є сутью. */
+/** Скільки чогось є чи зароблено, без копійок; ховається разом із залишками: «597 523 ₴». Дрібну показуємо з копійками, бо вони в ній і є сутью. */
 export function money(value: Value, currency: string) {
   const n = numberOf(value);
   const small = Math.abs(n) < 100 && Math.abs(n % 1) > 0.004;
-  return `${digits(small ? n : Math.round(n) || 0, small ? 2 : 0, small ? 2 : 0)}${NBSP}${sign(currency)}`;
+  return balanceText(`${digits(small ? n : Math.round(n) || 0, small ? 2 : 0, small ? 2 : 0)}${NBSP}${sign(currency)}`);
 }
 
 /** Точна сума операції: «1 012,50 ₴», «500 ₴». */
@@ -51,7 +52,7 @@ export function quantity(value: Value, unit = "") {
 
 /** Скільки активу є: «5 шт», «0,15 ETH», депозит — сумою. */
 export const amountHeld = (h: { quantity: string; unit: string; kind: string; currency: string }) =>
-  h.kind === "deposit" || h.kind === "cash" ? exact(h.quantity, h.currency) : quantity(h.quantity, h.unit);
+  h.kind === "deposit" || h.kind === "cash" ? balanceText(exact(h.quantity, h.currency)) : balanceText(quantity(h.quantity, h.unit));
 
 export const percent = (value: Value, max = 1) => `${digits(numberOf(value), 0, max)}%`;
 export const signedPercent = (value: Value) => {

@@ -18,6 +18,7 @@ import { getAccountsApi } from "../services/apiAccounts";
 import { getCounterpartiesApi } from "../services/apiCounterparties";
 import { statsService } from "../services/apiStats";
 import { formatMoney } from "../utils/helpers";
+import { balanceText } from "../utils/privacy";
 import {
   AttentionList,
   BudgetList,
@@ -171,7 +172,7 @@ function AccountsBlock({ data }: { data: Data }) {
             to={`/accounts/${a.id}`}
             leading={<AccountTile account={a} />}
             title={a.name}
-            trailing={<Meta style={{ color: "var(--m-label)" }}>{formatMoney(a.balance, a.currency, data.language)}</Meta>}
+            trailing={<Meta style={{ color: "var(--m-label)" }}>{balanceText(formatMoney(a.balance, a.currency, data.language))}</Meta>}
           />
         ))}
       </Group>

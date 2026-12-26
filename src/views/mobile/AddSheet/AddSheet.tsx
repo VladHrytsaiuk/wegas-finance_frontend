@@ -472,8 +472,14 @@ export function AddSheet({
   // на такому рахунку йде в «Чеки» чекати банківську операцію), але
   // за замовчуванням підставляється звичайний рахунок.
   const accounts = useMemo(
-    () => allAccounts.filter((a) => !a.is_group && !a.is_archived),
-    [allAccounts],
+    () =>
+      allAccounts.filter(
+        (a) =>
+          !a.is_group &&
+          // Стару операцію архівного рахунку теж можна змінити.
+          (!a.is_archived || a.id === transaction?.account_id || a.id === transaction?.related_transaction?.account_id),
+      ),
+    [allAccounts, transaction],
   );
   const manualAccounts = useMemo(
     () => accounts.filter((a) => !a.is_synced),

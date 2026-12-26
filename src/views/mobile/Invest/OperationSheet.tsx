@@ -39,6 +39,7 @@ import {
 } from "./operationForm";
 import { InvestAccountTile } from "./parts";
 import { showError, useInstruments, useKinds, usePortfolio, useRefreshInvest } from "./useInvest";
+import { balanceText } from "../../../utils/privacy";
 
 // Нова інвестиційна операція. Одна форма на все: угорі — що сталося, нижче лише
 // ті поля, які для цього потрібні. Усе, що можна вгадати, уже заповнене.
@@ -271,7 +272,7 @@ export function OperationSheet({ open, onOpenChange, onUpload, operation, start 
               title={amountTitle!}
               value={f.amount || toInput(total)}
               onChange={(amount) => set({ amount, price: "" })}
-              hint={showCash ? `На рахунку ${exact(cash, f.currency)}` : undefined}
+              hint={showCash ? `На рахунку ${balanceText(exact(cash, f.currency))}` : undefined}
               after={<CurrencyPick label="Валюта суми" value={f.currency} onChange={(currency) => set({ currency })} />}
             />
           )}

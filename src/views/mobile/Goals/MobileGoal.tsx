@@ -16,6 +16,7 @@ import {
 import { useSettings } from "../../../context/SettingsContext";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 import { safeExternalUrl } from "../../../utils/safeUrl";
 import { AccountTile } from "../../../mobile/accountTile";
 import { RowInput, TextAction } from "../../../mobile/ui/Field";
@@ -94,6 +95,7 @@ export default function MobileGoal() {
   const queryClient = useQueryClient();
   const { language } = useSettings();
   const { user: me } = useUserRole();
+  useAmountsHidden();
   const [editing, setEditing] = useState(false);
   const [extending, setExtending] = useState(false);
   const [newDeadline, setNewDeadline] = useState(() =>
@@ -188,7 +190,7 @@ export default function MobileGoal() {
 
   const stats = goalStats(goal);
   const money = (minor: number, cur: string = goal.currency) =>
-    formatMoney(minor, cur, language);
+    balanceText(formatMoney(minor, cur, language));
   const photo = getUploadedFileUrl(goal.photo_url);
   const link = safeExternalUrl(goal.external_link);
   const accounts = goal.accounts ?? [];
@@ -259,12 +261,13 @@ export default function MobileGoal() {
           title={goal.name}
           meta={statusText}
           amount={money(goal.current_amount)}
+          balance
           note={
             <Progress>
               <ProgressBar pct={stats.percentage} color={goal.color || undefined} height={8} />
               <Line>
                 <span>
-                  {Math.round(stats.percentage)}% з {formatMoney(goal.target_amount, goal.currency, language, goal.target_amount % 100 !== 0)}
+                  {Math.round(stats.percentage)}% з {balanceText(formatMoney(goal.target_amount, goal.currency, language, goal.target_amount % 100 !== 0))}
                 </span>
                 {!stats.isCompleted && <span>лишилось {money(stats.remaining)}</span>}
               </Line>
@@ -461,7 +464,7 @@ export default function MobileGoal() {
       {party && stats.isCompleted && (
         <GoalReached
           name={goal.name}
-          amount={formatMoney(goal.target_amount, goal.currency, language, goal.target_amount % 100 !== 0)}
+          amount={balanceText(formatMoney(goal.target_amount, goal.currency, language, goal.target_amount % 100 !== 0))}
           onClose={() => setParty(false)}
           onTake={takeFrom ? take : undefined}
           onNewGoal={() => {

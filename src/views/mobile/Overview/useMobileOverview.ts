@@ -17,6 +17,7 @@ import { getUsersApi } from "../../../services/apiUsers";
 import { getMeters } from "../../../services/apiUtility";
 import { plural } from "../../../mobile/plural";
 import { formatMoney, sortTransactions } from "../../../utils/helpers";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 import { collapseTransfers } from "../../../mobile/transfers";
 import type { Category } from "../../../types";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
@@ -37,6 +38,7 @@ export interface AttentionItem {
 export function useMobileOverview(recentLimit = 5) {
   const { currency, language } = useSettings();
   const { owner, isMine, person } = useMoneyScope();
+  const amountsHidden = useAmountsHidden();
   // У підсумках копійки лише заважають.
   const money = (amount: number, cur = currency) => formatMoney(amount, cur, language, false);
 
@@ -223,9 +225,11 @@ export function useMobileOverview(recentLimit = 5) {
       id: first.g.id,
       name: first.g.name,
       pct: first.pct,
-      progress: `${formatMoney(first.g.current_amount, first.g.currency, language, false)} з ${formatMoney(first.g.target_amount, first.g.currency, language, false)}`,
+      progress: `${balanceText(formatMoney(first.g.current_amount, first.g.currency, language, false))} з ${balanceText(formatMoney(first.g.target_amount, first.g.currency, language, false))}`,
     };
-  }, [goals, language]);
+    // Сховані суми — інший текст того самого поступу.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goals, language, amountsHidden]);
 
   return {
     // undefined, доки не завантажилось: «0 ₴» виглядало б як порожні рахунки.

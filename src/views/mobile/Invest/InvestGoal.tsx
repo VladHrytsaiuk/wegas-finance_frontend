@@ -19,12 +19,14 @@ import { Lazy } from "./layout";
 import { InvestGoalSheet } from "./InvestGoalSheet";
 import { Lead } from "./parts";
 import { showError, useInvestGoals, useInvestSettings, usePortfolio, useRefreshInvest } from "./useInvest";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // Ціль: скільки є, скільки відкладати щомісяця і що буде за різного ринку.
 
 const SCENARIO: Record<InvestScenario["key"], string> = { bad: "Якщо ринок підведе", normal: "Якщо все як зазвичай", good: "Якщо пощастить" };
 
 export default function InvestGoal() {
+  useAmountsHidden();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const refresh = useRefreshInvest();

@@ -10,6 +10,7 @@ import {
 } from "../../../services/apiGoals";
 import { useSettings } from "../../../context/SettingsContext";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 import {
   Group,
   Row,
@@ -79,6 +80,7 @@ export default function MobileGoals() {
   const [sort, setSort] = useUrlState<GoalSort>("sort", "deadline-asc", SORTS);
   const [sortOpen, setSortOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  useAmountsHidden();
 
   const { data: goals = [], isLoading } = useQuery({
     queryKey: ["goals"],
@@ -176,8 +178,8 @@ export default function MobileGoals() {
                       <Sub>
                         <ProgressBar pct={stats.percentage} color={goal.color || undefined} />
                         <span>
-                        {formatMoney(goal.current_amount, goal.currency, language, false)} з{" "}
-                        {formatMoney(goal.target_amount, goal.currency, language, false)}
+                        {balanceText(formatMoney(goal.current_amount, goal.currency, language, false))} з{" "}
+                        {balanceText(formatMoney(goal.target_amount, goal.currency, language, false))}
                         </span>
                         <Deadline $tone={tone(goal, stats)}>{deadlineLabel(goal, stats)}</Deadline>
                       </Sub>

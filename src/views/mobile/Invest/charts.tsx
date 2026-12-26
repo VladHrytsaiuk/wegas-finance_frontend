@@ -5,6 +5,7 @@ import { uk } from "date-fns/locale";
 import styled from "styled-components";
 
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useAmountsHidden } from "../../../utils/privacy";
 import { AXIS, Bubble, axisWidth, scale, short } from "../Statistics/axis";
 import { Scrubber } from "../Statistics/Scrubber";
 import { dayText, monthText } from "./format";
@@ -80,7 +81,11 @@ function marks(dates: string[], most: number) {
   return Array.from({ length: most }, (_, i) => dates[Math.round((last * i) / (most - 1))]);
 }
 
+/** Сховані суми: шкала теж нічого не каже. Ціна активу — не секрет, її шкала лишається. */
+const dots = () => "••";
+
 export function LineChart({ points: given, mainName, baseName, money, height = 220, fit, idle }: LineChartProps) {
+  const hidden = useAmountsHidden();
   const points = evenly(given);
   const isMobile = useIsMobile();
   const axis = axisWidth(isMobile);
@@ -131,7 +136,7 @@ export function LineChart({ points: given, mainName, baseName, money, height = 2
             ticks={marks(points.map((p) => p.date), isMobile ? 4 : 6)}
             interval={0}
           />
-          <YAxis width={axis} domain={[bottom, top]} ticks={ticks} tickFormatter={short} tick={AXIS} tickLine={false} axisLine={false} />
+          <YAxis width={axis} domain={[bottom, top]} ticks={ticks} tickFormatter={hidden && !fit ? dots : short} tick={AXIS} tickLine={false} axisLine={false} />
           {!isMobile && <Tooltip content={tip} cursor={{ stroke: "var(--m-label-3)" }} isAnimationActive={false} />}
           {baseName && <Line dataKey="base" stroke="var(--m-chart-before)" strokeWidth={2} strokeDasharray="4 5" dot={false} activeDot={false} isAnimationActive={false} />}
           <Area dataKey="main" stroke="var(--m-chart-income)" strokeWidth={2.5} fill="var(--m-chart-income)" fillOpacity={fit ? 0 : 0.12} dot={false} isAnimationActive={false} />
@@ -166,6 +171,7 @@ export interface MonthBar {
 
 /** Виплати по місяцях: суцільне — за графіком, світле — прогноз за минулими. */
 export function MonthsChart({ data, money, height = 200, idle }: { data: MonthBar[]; money: (value: number) => string; height?: number; idle?: ReactNode }) {
+  const hidden = useAmountsHidden();
   const isMobile = useIsMobile();
   const axis = axisWidth(isMobile);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -208,7 +214,7 @@ export function MonthsChart({ data, money, height = 200, idle }: { data: MonthBa
             tickMargin={8}
             interval={isMobile ? 1 : 0}
           />
-          <YAxis width={axis} domain={[0, top]} ticks={ticks} tickFormatter={short} tick={AXIS} tickLine={false} axisLine={false} />
+          <YAxis width={axis} domain={[0, top]} ticks={ticks} tickFormatter={hidden ? dots : short} tick={AXIS} tickLine={false} axisLine={false} />
           {!isMobile && <Tooltip content={tip} cursor={{ fill: "var(--m-label)", fillOpacity: 0.04 }} isAnimationActive={false} />}
           <Bar dataKey="sure" stackId="a" fill="var(--m-chart-income)" maxBarSize={36} isAnimationActive={false}>
             {data.map((d, i) => (

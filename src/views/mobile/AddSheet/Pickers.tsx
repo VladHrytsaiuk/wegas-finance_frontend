@@ -5,6 +5,7 @@ import styled from "styled-components";
 import type { Category } from "../../../types";
 import type { Account } from "../../../services/apiAccounts";
 import { formatMoney } from "../../../utils/helpers";
+import { balanceText } from "../../../utils/privacy";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { AccountTile } from "../../../mobile/accountTile";
 import { Sheet } from "../../../mobile/ui/Sheet";
@@ -186,7 +187,7 @@ export function AccountPicker({
                     <Check aria-label="Обрано" />
                   ) : (
                     <Meta>
-                      {formatMoney(account.balance, account.currency, language)}
+                      {balanceText(formatMoney(account.balance, account.currency, language))}
                     </Meta>
                   )
                 }

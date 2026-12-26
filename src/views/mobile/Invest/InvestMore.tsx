@@ -17,12 +17,14 @@ import { LargeTitle, Screen } from "../../../mobile/ui/Screen";
 import { Tile } from "../../../mobile/ui/Tile";
 import { money, shortDay } from "./format";
 import { useImports, useInvestGoals, useOverview } from "./useInvest";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // «Ще» простору інвестицій: розділи, яким не вистачило місця в нижньому меню.
 
 const icon = (node: ReactNode) => <Tile icon={node} tint="gray" size={30} />;
 
 export default function InvestMore() {
+  useAmountsHidden();
   usePageTitle("Ще");
   const { data: overview } = useOverview();
   const { data: goals = [] } = useInvestGoals();

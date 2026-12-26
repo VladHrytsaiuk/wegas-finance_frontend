@@ -22,6 +22,8 @@ import { Bone } from "../../../mobile/ui/Skeleton";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { useWaitingOperations } from "../../../offline/outbox";
 import { formatMoney } from "../../../utils/helpers";
+import { balanceText } from "../../../utils/privacy";
+import { HideAmounts } from "../../../mobile/ui/HideAmounts";
 import { plural } from "../../../mobile/plural";
 import { Section, SectionAction, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { MoneyText, ProgressBar } from "../../../mobile/ui/Page";
@@ -62,6 +64,13 @@ const BalanceHead = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+`;
+
+const Total = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
 `;
 
 const Big = styled.p`
@@ -218,9 +227,12 @@ export function TotalBalance({ data }: BlockProps) {
         <Label>{data.isMine ? "На моїх рахунках" : data.person ? `На рахунках: ${data.person.name}` : "Усього на рахунках"}</Label>
         {isMobile && <ScopeSwitch />}
       </BalanceHead>
+      <Total>
       <Balance to="/accounts" aria-label={data.isMine ? "Мої рахунки" : data.person ? `Рахунки: ${data.person.name}` : "Усі рахунки"}>
-      <Big>{data.balance === undefined ? data.isLoading ? <Bone $w={200} $h={36} $round={10} /> : "…" : <MoneyText value={formatMoney(data.balance, data.currency, data.language)} />}</Big>
+      <Big>{data.balance === undefined ? data.isLoading ? <Bone $w={200} $h={36} $round={10} /> : "…" : <MoneyText value={balanceText(formatMoney(data.balance, data.currency, data.language))} />}</Big>
       </Balance>
+      {data.balance !== undefined && <HideAmounts />}
+      </Total>
     </div>
   );
 }

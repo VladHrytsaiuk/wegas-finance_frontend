@@ -19,6 +19,8 @@ import { Big, Change, CurrencySwitch, Dot, Facts, Label, Lead, ShareBar, Stack }
 import { RiskSheet } from "./RiskSheet";
 import { AttentionList, PayoutRow } from "./rows";
 import { useOverview } from "./useInvest";
+import { HideAmounts } from "../../../mobile/ui/HideAmounts";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // Огляд: скільки все зараз коштує, скільки з цього заробіток і що зробити далі.
 
@@ -38,6 +40,7 @@ const Step = styled.span<{ $done: boolean }>`
 type Opened = null | "goal" | "risk" | "account" | "operation" | "free";
 
 export default function InvestOverview() {
+  useAmountsHidden();
   const isMobile = useIsMobile();
   const { data, ...query } = useOverview();
   const [opened, setOpened] = useState<Opened>(null);
@@ -195,6 +198,7 @@ export default function InvestOverview() {
           <Label>Зараз усе разом коштує</Label>
           <Big>
             <MoneyText value={show(data.value)} />
+            <HideAmounts />
           </Big>
         </div>
         <Facts>

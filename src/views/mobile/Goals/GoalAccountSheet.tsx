@@ -8,6 +8,7 @@ import { linkAccountToGoalApi } from "../../../services/apiGoals";
 import { getStorageTypesApi } from "../../../services/apiStorageTypes";
 import type { Goal } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
+import { balanceText } from "../../../utils/privacy";
 import { AccountTile } from "../../../mobile/accountTile";
 import { AccountGroups } from "../../../mobile/ui/AccountGroups";
 import { Footnote } from "../../../mobile/ui/Field";
@@ -74,7 +75,7 @@ export function GoalAccountSheet({ open, onOpenChange, goal }: Props) {
                 onClick={pick(account.id)}
                 leading={<AccountTile account={account} size={34} />}
                 title={account.name}
-                trailing={<Meta>{formatMoney(account.balance ?? 0, account.currency, language)}</Meta>}
+                trailing={<Meta>{balanceText(formatMoney(account.balance ?? 0, account.currency, language))}</Meta>}
               />
             )}
           />

@@ -19,10 +19,12 @@ import { Lazy } from "./layout";
 import { ClassTile, Gain, InvestAccountTile, Notice } from "./parts";
 import { OperationRow } from "./rows";
 import { showError, usePortfolio, useRefreshInvest } from "./useInvest";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 
 // Рахунок: що на ньому лежить і що з ним можна зробити.
 
 export default function InvestAccount() {
+  useAmountsHidden();
   const { accountId = "" } = useParams();
   const navigate = useNavigate();
   const refresh = useRefreshInvest();
@@ -94,6 +96,7 @@ export default function InvestAccount() {
           title={account.name}
           meta={[ACCOUNT_KIND[account.kind], account.is_archived && "в архіві"].filter(Boolean).join(", ")}
           amount={money(account.value, currency)}
+          balance
         />
         <Actions>
           <ActionButton $primary onClick={() => setOpened("add")}>
@@ -136,7 +139,7 @@ export default function InvestAccount() {
           <Section title="Гроші на рахунку">
             <Group>
               {cash.map((h) => (
-                <Row key={h.currency} title={h.currency} trailing={<Amount>{exact(h.quantity, h.currency)}</Amount>} />
+                <Row key={h.currency} title={h.currency} trailing={<Amount>{balanceText(exact(h.quantity, h.currency))}</Amount>} />
               ))}
             </Group>
           </Section>

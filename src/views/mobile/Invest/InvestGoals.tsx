@@ -16,6 +16,7 @@ import { inMonth, money, percent } from "./format";
 import { Lazy } from "./layout";
 import { InvestGoalSheet } from "./InvestGoalSheet";
 import { useInvestGoals } from "./useInvest";
+import { useAmountsHidden } from "../../../utils/privacy";
 
 // Цілі інвестицій: скільки зібрано і коли збереться з нинішнім внеском.
 
@@ -28,6 +29,7 @@ const Sub = styled.span`
 `;
 
 export default function InvestGoals() {
+  useAmountsHidden();
   usePageTitle("Цілі інвестицій");
   const navigate = useNavigate();
   const isMobile = useIsMobile();

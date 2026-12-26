@@ -24,12 +24,14 @@ import { Change, ClassTile, Facts, Gain } from "./parts";
 import { PriceSheet } from "./PriceSheet";
 import { OperationRow, PayoutRow } from "./rows";
 import { useInstrumentCard, usePortfolio } from "./useInvest";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 
 // Один актив: скільки його, скільки він приніс і чому, коли чекати виплат.
 
 const SHOWN = 5;
 
 export default function InvestAsset() {
+  useAmountsHidden();
   const { id = "" } = useParams();
   const { data, ...query } = useInstrumentCard(id);
   const navigate = useNavigate();
@@ -101,6 +103,7 @@ function Card({ data, onBack }: { data: InvestInstrumentCard; onBack: () => void
           title={x.name}
           meta={[x.symbol !== x.name && x.symbol, kind.name, x.isin].filter(Boolean).join(", ")}
           amount={held ? money(data.value, currency) : undefined}
+          balance
           note={
             held ? (
               <>
@@ -208,7 +211,7 @@ function Card({ data, onBack }: { data: InvestInstrumentCard; onBack: () => void
                 <Row
                   key={lot.id}
                   title={dayText(lot.acquired_on)}
-                  subtitle={`${deposit ? "" : `${quantity(lot.left, unit)} за `}${exact(lot.cost, lot.currency)}`}
+                  subtitle={`${deposit ? "" : `${balanceText(quantity(lot.left, unit))} за `}${balanceText(exact(lot.cost, lot.currency))}`}
                   trailing={
                     <>
                       <Amount>{money(lot.value, currency)}</Amount>

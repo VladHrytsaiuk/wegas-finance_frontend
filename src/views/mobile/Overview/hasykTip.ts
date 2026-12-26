@@ -7,6 +7,7 @@ import type { HasykPose } from "../../../mobile/ui/Hasyk";
 import { plural } from "../../../mobile/plural";
 import { statsService, type TopStat } from "../../../services/apiStats";
 import { formatMoney } from "../../../utils/helpers";
+import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 import { budgetLevel, byFullness } from "../Budgets/budgets";
 import { wasCelebrated } from "../Goals/celebrated";
 import { goalStats } from "../Goals/goals";
@@ -71,6 +72,7 @@ export function biggestGrowth(now: TopStat[], before: TopStat[]) {
 
 export function useHasykTip(data: Data) {
   const [hidden, setHidden] = useState(readHidden);
+  const amountsHidden = useAmountsHidden();
   const { currency, language, owner, person, monthExpense, monthIncome, prevMonthExpense, monthFrom, prevMonthFrom, prevMonthEnd } = data;
   const money = (minor: number, cur = currency) => formatMoney(minor, cur, language, false);
 
@@ -83,7 +85,7 @@ export function useHasykTip(data: Data) {
 
     const reached = goals.find((g) => g.status === "active" && goalStats(g).isCompleted && !wasCelebrated(g.id));
     if (reached) {
-      tips.push({ key: `goal-${reached.id}`, pose: "tsil", title: `«${reached.name}»: зібрали!`, text: `${money(reached.target_amount, reached.currency)} уже на місці.`, action: "Подивитись", to: `/goals/${reached.id}`, state: { party: true } });
+      tips.push({ key: `goal-${reached.id}`, pose: "tsil", title: `«${reached.name}»: зібрали!`, text: `${balanceText(money(reached.target_amount, reached.currency))} уже на місці.`, action: "Подивитись", to: `/goals/${reached.id}`, state: { party: true } });
     }
 
     const [tight] = byFullness(data.budgets).filter((b) => budgetLevel(b) > 0);
@@ -118,7 +120,7 @@ export function useHasykTip(data: Data) {
     return tips;
     // money залежить лише від currency і language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data.goals, data.budgets, data.categories, data.goal, person, monthExpense, monthIncome, prevMonthExpense, prevMonthEnd, currency, language]);
+  }, [data.goals, data.budgets, data.categories, data.goal, person, monthExpense, monthIncome, prevMonthExpense, prevMonthEnd, currency, language, amountsHidden]);
 
   const first = data.monthReady ? candidates.find((t) => !hidden.includes(t.key)) : undefined;
   const explains = !!first?.key.startsWith("compare-") && monthExpense > prevMonthExpense;
