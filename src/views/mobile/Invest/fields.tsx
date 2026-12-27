@@ -6,6 +6,7 @@ import styled from "styled-components";
 import { desk } from "../../../desktop/pane";
 import { RowInput, TextAction } from "../../../mobile/ui/Field";
 import { Row } from "../../../mobile/ui/Group";
+import { numberField } from "../../../mobile/numberField";
 
 // Поля форм інвестицій: рядок «назва — значення» й вибір із короткого списку.
 
@@ -98,9 +99,11 @@ type FieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "titl
   /** Поруч із полем: валюта, одиниця. */
   after?: ReactNode;
   hint?: ReactNode;
+  /** Число: пробіли між тисячами ставимо самі. */
+  digits?: boolean;
 };
 
-export function FieldRow({ title, value, onChange, after, hint, ...rest }: FieldProps) {
+export function FieldRow({ title, value, onChange, after, hint, digits, ...rest }: FieldProps) {
   const id = useId();
   return (
     <Row
@@ -109,7 +112,7 @@ export function FieldRow({ title, value, onChange, after, hint, ...rest }: Field
       wrapSubtitle
       trailing={
         <Box>
-          <RowInput id={id} name={rest.name ?? title} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" {...rest} />
+          <RowInput id={id} name={rest.name ?? title} {...(digits ? numberField(value, onChange) : { value, onChange: (e) => onChange(e.target.value) })} autoComplete="off" {...rest} />
           {after}
         </Box>
       }
@@ -122,13 +125,13 @@ const Unit = styled.span`
   color: var(--m-label-2);
 `;
 
-/** Число: лише цифри, пробіли й кома. */
-export const NumberRow = ({ unit, onChange, ...rest }: FieldProps & { unit?: string }) => (
+/** Число: лише цифри й кома. */
+export const NumberRow = ({ unit, ...rest }: FieldProps & { unit?: string }) => (
   <FieldRow
     type="text"
     inputMode="decimal"
     placeholder="0"
-    onChange={(value) => onChange(value.replace(/[^\d.,\s\u00a0]/g, ""))}
+    digits
     after={unit ? <Unit>{unit}</Unit> : undefined}
     {...rest}
   />

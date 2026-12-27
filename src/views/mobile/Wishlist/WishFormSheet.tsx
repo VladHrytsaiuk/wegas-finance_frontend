@@ -13,6 +13,7 @@ import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { PRIORITIES } from "./wishlist";
 import { useWishlistActions } from "./useWishlistActions";
+import { numberField } from "../../../mobile/numberField";
 
 // Створення й зміна бажання: назва, посилання, ціна й валюта, група, пріоритет
 // і фото. Статус і видимість наявного бажання не чіпаємо (стара форма скидала їх).
@@ -174,8 +175,7 @@ export function WishFormSheet({ open, onOpenChange, groups, item, defaultGroupId
               inputMode="decimal"
               aria-label="Ціна"
               placeholder="0,00"
-              value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/[^\d.,]/g, ""))}
+              {...numberField(price, setPrice)}
             />
           }
         />

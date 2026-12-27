@@ -19,6 +19,7 @@ import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { AccountValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
 import { AccountPicker, CategoryPicker } from "../AddSheet/Pickers";
 import { CounterpartyPicker, type CounterpartyType, type NewCounterparty } from "../AddSheet/CounterpartyPicker";
+import { numberField } from "../../../mobile/numberField";
 
 // Рядок виписки: тип, сума, контрагент, категорія, опис; для дубліката — порівняння з базою.
 
@@ -122,7 +123,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
         <Group>
           <Row
             title="Сума"
-            trailing={<RowInput aria-label="Сума" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ""))} />}
+            trailing={<RowInput aria-label="Сума" inputMode="decimal" {...numberField(amount, setAmount)} />}
           />
           <Row title="Опис" trailing={<RowInput aria-label="Опис" value={desc} onChange={(e) => setDesc(e.target.value)} />} />
           <Row title="Дата" trailing={<Meta>{format(new Date(transaction.date), "dd.MM.yyyy HH:mm")}</Meta>} />
@@ -136,7 +137,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
             {exchange && !paired && (
               <Row
                 title={`Сума в ${target.currency}`}
-                trailing={<RowInput aria-label="Сума на другому рахунку" inputMode="decimal" value={targetAmount} onChange={(e) => setTargetAmount(e.target.value.replace(/[^\d.,]/g, ""))} />}
+                trailing={<RowInput aria-label="Сума на другому рахунку" inputMode="decimal" {...numberField(targetAmount, setTargetAmount)} />}
               />
             )}
           </Group>

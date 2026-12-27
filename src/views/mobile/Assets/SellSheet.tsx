@@ -22,6 +22,7 @@ import type { Asset, Category } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
 import { AccountPicker, CategoryPicker } from "../AddSheet/Pickers";
 import { fromDateInput, SALE_KEYS, valueNow } from "./assets";
+import { numberField } from "../../../mobile/numberField";
 
 // Продаж активу: за скільки, коли і куди прийшли гроші.
 
@@ -31,7 +32,6 @@ const ErrorText = styled.p`
   color: var(--m-danger);
 `;
 
-const digits = (value: string) => value.replace(/[^\d.,\s]/g, "");
 
 export function SellSheet({ asset, onClose }: { asset: Asset; onClose: () => void }) {
   const queryClient = useQueryClient();
@@ -132,8 +132,7 @@ export function SellSheet({ asset, onClose }: { asset: Asset; onClose: () => voi
               id="sale-price"
               aria-label="Продали за"
               placeholder={formatMoney(0, asset.currency, language, false)}
-              value={price}
-              onChange={(e) => setPrice(digits(e.target.value))}
+              {...numberField(price, setPrice)}
             />
           }
         />
@@ -163,8 +162,7 @@ export function SellSheet({ asset, onClose }: { asset: Asset; onClose: () => voi
                         id="sale-received"
                         aria-label="Прийшло на рахунок"
                         placeholder="0,00"
-                        value={receivedText}
-                        onChange={(e) => setReceived(digits(e.target.value))}
+                        {...numberField(receivedText, setReceived)}
                       />
                     }
                   />

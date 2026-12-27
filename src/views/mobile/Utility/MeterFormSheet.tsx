@@ -22,6 +22,7 @@ import {
 } from "../AddSheet/CounterpartyPicker";
 import { SERVICE_TYPES, serviceType, unitLabel } from "./utility";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
+import { numberField } from "../../../mobile/numberField";
 
 // Створення й зміна лічильника: усі поля старої CreateMeterModal — назва, тип
 // (одиниця підставляється), одиниця, тариф, номер рахунку, нерухомість (або
@@ -219,8 +220,7 @@ export function MeterFormSheet({
               inputMode="decimal"
               aria-label="Тариф"
               placeholder="0,00"
-              value={tariff}
-              onChange={(e) => setTariff(e.target.value.replace(/[^\d.,]/g, ""))}
+              {...numberField(tariff, setTariff)}
             />
           }
         />

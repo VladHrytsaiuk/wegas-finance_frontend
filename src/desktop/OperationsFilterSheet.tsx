@@ -14,6 +14,7 @@ import { useBanks } from "../hooks/useBanks";
 import { accountBank } from "../mobile/accountBank";
 import { AccountTile } from "../mobile/accountTile";
 import { EMPTY_FILTERS, SORTS, type OperationFilters } from "./operationFilters";
+import { numberField } from "../mobile/numberField";
 
 // Рідші фільтри операцій в одному діалозі. Зміни застосовуються одразу.
 
@@ -30,6 +31,13 @@ interface Props {
   categories: Category[];
   counterparties: Counterparty[];
 }
+
+const AmountRow = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => (
+  <Row
+    title={label}
+    trailing={<RowInput inputMode="decimal" aria-label={`Сума ${label.toLowerCase()}`} placeholder="Будь-яка…" {...numberField(value, onChange)} />}
+  />
+);
 
 export function OperationsFilterSheet({
   open,
@@ -83,20 +91,6 @@ export function OperationsFilterSheet({
     if (ids.length === 1) return options[key].options.find((o) => o.id === ids[0])?.label ?? "1";
     return `Обрано ${ids.length}`;
   };
-  const amount = (key: "min" | "max", label: string) => (
-    <Row
-      title={label}
-      trailing={
-        <RowInput
-          inputMode="decimal"
-          aria-label={`Сума ${label.toLowerCase()}`}
-          placeholder="Будь-яка…"
-          value={value[key]}
-          onChange={(e) => patch({ [key]: e.target.value.replace(/[^\d.,]/g, "") })}
-        />
-      }
-    />
-  );
   const dirty = JSON.stringify(value) !== JSON.stringify(EMPTY_FILTERS);
 
   return (
@@ -125,8 +119,8 @@ export function OperationsFilterSheet({
       </Group>
       <Section caption="Сума">
         <Group>
-          {amount("min", "Від")}
-          {amount("max", "До")}
+          <AmountRow label="Від" value={value.min} onChange={(min) => patch({ min })} />
+          <AmountRow label="До" value={value.max} onChange={(max) => patch({ max })} />
         </Group>
       </Section>
       <Section caption="Порядок">

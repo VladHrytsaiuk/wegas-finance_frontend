@@ -19,6 +19,7 @@ import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Tile } from "../../../mobile/ui/Tile";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
+import { numberField } from "../../../mobile/numberField";
 
 // Актив операції: наявний або новий «на льоту» (лише для витрати — так створює
 // бекенд, ціною стає сума операції). Поля нового — як у старій формі.
@@ -221,14 +222,11 @@ export function AssetPicker({
                   inputMode="numeric"
                   aria-label="Пробіг нового авто"
                   placeholder="0"
-                  value={draft.mileage ?? ""}
-                  onChange={(e) => {
-                    const digits = e.target.value.replace(/\D/g, "");
-                    setDraft({
-                      ...draft,
-                      mileage: digits ? Number(digits) : undefined,
-                    });
-                  }}
+                  {...numberField(
+                    draft.mileage === undefined ? "" : String(draft.mileage),
+                    (digits) => setDraft({ ...draft, mileage: digits ? Number(digits) : undefined }),
+                    "whole",
+                  )}
                 />
               }
             />

@@ -37,6 +37,7 @@ import {
   toDateInput,
 } from "./assets";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
+import { numberField } from "../../../mobile/numberField";
 
 // Створення й зміна активу: тип, назва, ціна, дата покупки, гарантія й серійний
 // номер (лише для речей), вартість зараз, поля авто чи нерухомості, примітка,
@@ -138,8 +139,7 @@ function NumberRow({ title, label = title, value, onChange, decimal, placeholder
           inputMode={decimal ? "decimal" : "numeric"}
           aria-label={label}
           placeholder={placeholder}
-          value={value}
-          onChange={(e) => onChange(e.target.value.replace(decimal ? /[^\d.,\s]/g : /\D/g, ""))}
+          {...numberField(value, onChange, decimal ? "decimal" : "whole")}
         />
       }
     />
@@ -353,8 +353,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
               inputMode="decimal"
               aria-label="Ціна"
               placeholder="0,00"
-              value={price}
-              onChange={(e) => setPrice(e.target.value.replace(/[^\d.,\s]/g, ""))}
+              {...numberField(price, setPrice)}
             />
           }
         />
@@ -483,8 +482,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
                   type="text"
                   inputMode="decimal"
                   aria-label="Площа"
-                  value={area}
-                  onChange={(e) => setArea(e.target.value.replace(/[^\d.,]/g, ""))}
+                  {...numberField(area, setArea)}
                 />
               }
             />

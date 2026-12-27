@@ -11,6 +11,7 @@ import { RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { fmtNumber, unitLabel } from "./utility";
+import { numberField } from "../../../mobile/numberField";
 
 // Внесення показника: дата, цифри (не менші за попередні) і тариф на цей
 // момент — новий тариф запам'ятовується в лічильнику.
@@ -124,8 +125,7 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
               inputMode="decimal"
               aria-label="Поточний показник"
               placeholder="0"
-              value={value}
-              onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ""))}
+              {...numberField(value, setValue)}
               autoFocus
             />
           }
@@ -144,8 +144,7 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
                 type="text"
                 inputMode="decimal"
                 aria-label="Тариф на цей момент"
-                value={tariff}
-                onChange={(e) => setTariff(e.target.value.replace(/[^\d.,]/g, ""))}
+                {...numberField(tariff, setTariff)}
               />
             }
           />

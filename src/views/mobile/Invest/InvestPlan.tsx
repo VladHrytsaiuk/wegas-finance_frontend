@@ -16,6 +16,7 @@ import { RiskSheet } from "./RiskSheet";
 import { TargetsSheet } from "./TargetsSheet";
 import { useOverview, usePlan } from "./useInvest";
 import { useAmountsHidden } from "../../../utils/privacy";
+import { numberField } from "../../../mobile/numberField";
 
 // «Що докупити»: порівнюємо портфель із бажаним розподілом і підказуємо, куди
 // спрямувати нові гроші. Продавати не радимо: дешевше вирівнювати докупівлями.
@@ -144,8 +145,7 @@ export default function InvestPlan() {
                 aria-label="Сума, яку хочете вкласти"
                 name="fresh"
                 placeholder={suggestion ? `Напр. ${toInput(suggestion)}` : "Сума"}
-                value={text}
-                onChange={(e) => setText(e.target.value.replace(/[^\d.,\s\u00a0]/g, ""))}
+                {...numberField(text, setText)}
               />
             }
             trailing={<Meta>{currencySign(currency)}</Meta>}

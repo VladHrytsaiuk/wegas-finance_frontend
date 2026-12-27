@@ -26,6 +26,7 @@ import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
+import { numberField } from "../../../mobile/numberField";
 
 // Рахунок: створення й зміна. Картка (банк і вигляд, останні цифри, додаткові номери,
 // платіжна система), готівка (колір), накопичення (тип сховища, ціль). Для рахунку,
@@ -232,8 +233,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
                 inputMode="decimal"
                 placeholder="0"
                 disabled={synced}
-                value={balance}
-                onChange={(e) => setBalance(e.target.value.replace(/[^\d.,-]/g, ""))}
+                {...numberField(balance, setBalance, "signed")}
               />
             }
           />

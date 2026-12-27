@@ -73,6 +73,7 @@ import {
   type DraftItem,
 } from "./items";
 import { Chip, ChipRow } from "../../../mobile/ui/Chips";
+import { groupDigits, numberField } from "../../../mobile/numberField";
 
 type Picker =
   | null
@@ -327,7 +328,6 @@ function errorMessage(error: unknown) {
   return error instanceof Error && error.message ? error.message : "Не вдалося зберегти";
 }
 
-const onlyAmount = (value: string) => value.replace(/[^\d.,\s]/g, "");
 
 interface AddSheetProps {
   open: boolean;
@@ -1234,15 +1234,14 @@ export function AddSheet({
             ref={amountInput}
             autoFocus={!isMobile && !isEdit}
             data-lone=""
-            $size={amount.length > 9 ? 38 : 48}
-            $chars={Math.max(1, amount.length)}
+            $size={groupDigits(amount).length > 9 ? 38 : 48}
+            $chars={Math.max(1, groupDigits(amount).length)}
             type="text"
             inputMode="decimal"
             aria-label="Сума"
             placeholder="0"
             disabled={locked}
-            value={amount}
-            onChange={(e) => setAmount(onlyAmount(e.target.value))}
+            {...numberField(amount, setAmount)}
           />
           <CurrencyMark>{symbol}</CurrencyMark>
         </AmountField>
@@ -1362,8 +1361,7 @@ export function AddSheet({
                   inputMode="decimal"
                   aria-label="Отримана сума"
                   placeholder="0"
-                  value={targetAmount}
-                  onChange={(e) => setTargetAmount(onlyAmount(e.target.value))}
+                  {...numberField(targetAmount, setTargetAmount)}
                 />
               }
             />
@@ -1514,10 +1512,7 @@ export function AddSheet({
                   inputMode="numeric"
                   aria-label="Пробіг"
                   placeholder={`Поточний ${selectedAsset?.mileage ?? 0}`}
-                  value={mileage}
-                  onChange={(e) =>
-                    setMileage(e.target.value.replace(/\D/g, ""))
-                  }
+                  {...numberField(mileage, setMileage, "whole")}
                 />
               }
             />

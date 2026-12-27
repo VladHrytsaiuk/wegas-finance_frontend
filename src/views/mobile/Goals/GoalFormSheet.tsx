@@ -22,6 +22,7 @@ import { Tile } from "../../../mobile/ui/Tile";
 import { AppearancePicker } from "../../../mobile/ui/AppearancePicker";
 import { AccountPicker } from "../AddSheet/Pickers";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
+import { numberField } from "../../../mobile/numberField";
 
 // Створення й редагування цілі: усі поля старої CreateGoalModal. Збереження —
 // через той самий useCreateGoal (фото, нова скарбничка або наявний рахунок).
@@ -258,10 +259,7 @@ export function GoalFormSheet({
               inputMode="decimal"
               aria-label="Сума цілі"
               placeholder={`0 ${CURRENCY_SYMBOLS[currency] || currency}`}
-              value={amount}
-              onChange={(e) =>
-                setAmount(e.target.value.replace(/[^\d.,\s]/g, ""))
-              }
+              {...numberField(amount, setAmount)}
             />
           }
         />

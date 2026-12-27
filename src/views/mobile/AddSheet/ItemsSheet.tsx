@@ -22,6 +22,7 @@ import {
   type DraftItem,
   type KnownItem,
 } from "./items";
+import { numberField } from "../../../mobile/numberField";
 
 // Ручне введення чека: товари по одному, у кожного своя категорія (підбирається
 // за історією), знижка окремо, сума рахується сама.
@@ -158,7 +159,6 @@ function toMinor(value: string) {
   return Number.isFinite(number) && number > 0 ? Math.round(number * 100) : 0;
 }
 
-const onlyAmount = (value: string) => value.replace(/[^\d.,\s]/g, "");
 
 interface ItemsSheetProps {
   open: boolean;
@@ -294,8 +294,7 @@ export function ItemsSheet({
     setNameFocused(false);
   };
 
-  const changeDiscount = (value: string) => {
-    const text = onlyAmount(value);
+  const changeDiscount = (text: string) => {
     setDiscountText(text);
     onChange(items, toMinor(text));
   };
@@ -411,8 +410,7 @@ export function ItemsSheet({
                 inputMode="decimal"
                 aria-label="Ціна"
                 placeholder="0,00"
-                value={price}
-                onChange={(e) => setPrice(onlyAmount(e.target.value))}
+                {...numberField(price, setPrice)}
                 onKeyDown={(e) => e.key === "Enter" && submit()}
                 enterKeyHint="done"
               />
@@ -496,8 +494,7 @@ export function ItemsSheet({
               inputMode="decimal"
               aria-label="Знижка"
               placeholder="0,00"
-              value={discountText}
-              onChange={(e) => changeDiscount(e.target.value)}
+              {...numberField(discountText, changeDiscount)}
             />
           }
         />

@@ -17,6 +17,7 @@ import { createBudgetApi, updateBudgetApi, type Budget } from "../../../services
 import { formatMoney } from "../../../utils/helpers";
 import { CategoryPicker } from "../AddSheet/Pickers";
 import { roundedLimit } from "./budgets";
+import { numberField } from "../../../mobile/numberField";
 
 const ErrorText = styled.p`
   margin: 8px 16px 0;
@@ -105,8 +106,7 @@ export function BudgetSheet({ onClose, onSaved, budget, budgets, personal }: Bud
                 inputMode="decimal"
                 aria-label="Ліміт на місяць"
                 placeholder={formatMoney(0, currency, language, false)}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value.replace(/[^\d.,\s]/g, ""))}
+                {...numberField(amount, setAmount)}
               />
             }
           />

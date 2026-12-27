@@ -28,6 +28,7 @@ import { AccountPicker, CategoryPicker } from "../AddSheet/Pickers";
 import { TagPicker } from "../AddSheet/TagPicker";
 import { LEADS, leadLabel } from "../Reminders/reminders";
 import { emptyTemplate, TEMPLATE_REPEATS, templateRepeatLabel } from "./templates";
+import { numberField } from "../../../mobile/numberField";
 
 // Шаблон операції: що записувати, а якщо платіж регулярний, то коли і чи самому.
 
@@ -185,8 +186,7 @@ export function TemplateSheet({ template, initial, asPayment, onClose }: Props) 
               inputMode="decimal"
               aria-label="Сума шаблону"
               placeholder="Щоразу інша"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^\d.,\s]/g, ""))}
+              {...numberField(amount, setAmount)}
             />
           }
         />
