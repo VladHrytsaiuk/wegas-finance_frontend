@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { uk } from "date-fns/locale";
 import toast from "react-hot-toast";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { HiOutlineKey } from "react-icons/hi2";
 
 import { useSettings } from "../../../context/SettingsContext";
@@ -30,10 +31,12 @@ import {
 import { getUsersApi } from "../../../services/apiUsers";
 import { formatDate, formatMoney } from "../../../utils/helpers";
 import { AccountPicker } from "../AddSheet/Pickers";
+import { PhoneGuide } from "./PhoneGuide";
 import { PhoneSetup } from "./PhoneSetup";
 import { PhoneTrySheet } from "./PhoneTrySheet";
 import { SettingsScreen } from "./SettingsScreen";
 import { errorText } from "./family";
+import { GUIDES, type GuideKind } from "./phoneGuideSteps";
 
 // Оплати з телефону: що чекає на рахунок, куди що пишемо, останні записи й підключення.
 
@@ -60,6 +63,8 @@ export default function MobilePhone() {
   const queryClient = useQueryClient();
   const { language } = useSettings();
   const { user } = useUserRole();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [asking, setAsking] = useState<Asking | null>(null);
   const [picking, setPicking] = useState<Asking | null>(null);
   const [removing, setRemoving] = useState<PhoneKey | null>(null);
@@ -114,6 +119,16 @@ export default function MobilePhone() {
 
   const { keys, sources, waiting, recent } = state;
   const showSetup = setup || !!secret || !keys.some((k) => k.last_used_at > 0);
+
+  const guide = params.get("guide");
+  if (guide && guide in GUIDES) {
+    const kind = guide as GuideKind;
+    return (
+      <SettingsScreen title={GUIDES[kind].title} backLabel={TITLE} backTo="/settings/phone">
+        <PhoneGuide key={kind} kind={kind} secret={secret} onSecret={setSecret} onDone={() => navigate("/settings/phone")} />
+      </SettingsScreen>
+    );
+  }
 
   const choices = (target: Asking): ConfirmAction[] => {
     const pick = { label: "Вибрати рахунок", onSelect: () => setPicking(target) };
