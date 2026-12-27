@@ -72,6 +72,8 @@ interface CounterpartyPickerProps {
   firstCategory?: string;
   /** «Не вказувати» — для необов'язкового поля. */
   onClear?: () => void;
+  /** На кого схожа назва в банку: пропонуємо, але самі не ставимо. */
+  guess?: string;
 }
 
 export function CounterpartyPicker({
@@ -87,6 +89,7 @@ export function CounterpartyPicker({
   isCreating,
   firstCategory,
   onClear,
+  guess,
 }: CounterpartyPickerProps) {
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
@@ -153,6 +156,8 @@ export function CounterpartyPicker({
     }
     onOpenChange(next);
   };
+
+  const guessed = counterparties.find((cp) => cp.id === guess && cp.id !== value);
 
   const pick = (id: string) => {
     onSelect(id);
@@ -283,6 +288,11 @@ export function CounterpartyPicker({
         found.length > 0 && <Group>{found.map((cp) => row(cp, true))}</Group>
       ) : (
         <>
+          {guessed && (
+            <Section caption="Схоже за назвою в банку">
+              <Group>{row(guessed, true)}</Group>
+            </Section>
+          )}
           {frequent.length > 0 && (
             <Section caption="Часті">
               <Group>{frequent.map((cp) => row(cp, true))}</Group>

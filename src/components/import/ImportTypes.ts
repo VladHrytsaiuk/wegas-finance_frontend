@@ -37,6 +37,10 @@ export interface ImportPreviewTransaction {
 export interface ExtendedTransaction extends ImportPreviewTransaction {
   category_id?: string;
   counterparty_id?: string;
+  /** Назва з виписки й ключ, однаковий для тієї самої людини чи магазину. */
+  bank_name?: string;
+  bank_key?: string;
+  counterparty_guess?: string;
   /** Додати в контрагенти під час імпорту (один раз на всі рядки з цією назвою). */
   new_counterparty?: { name: string; type: "shop" | "person" | "other" };
 }

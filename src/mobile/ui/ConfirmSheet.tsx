@@ -128,9 +128,10 @@ interface ConfirmSheetProps {
   message: string;
   actions: ConfirmAction[];
   disabled?: boolean;
+  cancelLabel?: string;
 }
 
-export function ConfirmSheet({ open, onOpenChange, message, actions, disabled }: ConfirmSheetProps) {
+export function ConfirmSheet({ open, onOpenChange, message, actions, disabled, cancelLabel = "Скасувати" }: ConfirmSheetProps) {
   const isMobile = useIsMobile();
   const returnFocus = useReturnFocus(open);
   const cancel = useRef<HTMLButtonElement>(null);
@@ -165,7 +166,7 @@ export function ConfirmSheet({ open, onOpenChange, message, actions, disabled }:
           </Card>
           <Card>
             <Action ref={cancel} type="button" tabIndex={0} $bold onClick={() => onOpenChange(false)}>
-              Скасувати
+              {cancelLabel}
             </Action>
           </Card>
         </Content>

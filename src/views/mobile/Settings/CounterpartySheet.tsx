@@ -1,12 +1,18 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { HiCheck } from "react-icons/hi2";
 
 import type { Counterparty, CounterpartyCategory } from "../../../types";
 import { useCounterpartyData } from "../../../hooks/Counterparties/useCounterpartyData";
+import { useDebounce } from "../../../hooks/useDebounce";
+import { useUserRole } from "../../../hooks/useUserRole";
+import { forgetNameApi, getBankNamesApi, rememberNamesApi } from "../../../services/apiCounterpartyNames";
+import { NO_NAMES, offerNames, refreshNames } from "../../../mobile/bankNames";
 import { CounterpartyTile } from "../../../mobile/counterpartyTile";
 import { AppearancePicker } from "../../../mobile/ui/AppearancePicker";
+import { BankNames } from "../../../mobile/ui/BankNames";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
@@ -15,6 +21,7 @@ import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet"
 import { LOGO_ACCEPT, LOGO_HINT, logoErrorText, readLogo } from "../../../utils/logoFile";
 import { Tile } from "../../../mobile/ui/Tile";
 import { CP_KINDS, type CpKind } from "./catalog";
+import { errorText } from "./family";
 
 // Контрагент: тип, назва, іконка або логотип, категорія; видалення.
 // Колір контрагента задає його категорія — власного кольору в записі немає.
@@ -51,11 +58,24 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
   const [pickCategory, setPickCategory] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [debtNote, setDebtNote] = useState(false);
+  const queryClient = useQueryClient();
+  const { role } = useUserRole();
+  const [names, setNames] = useState(NO_NAMES);
+  const [savingNames, setSavingNames] = useState(false);
+  const typed = useDebounce(name.trim(), 400);
+  // Старий сервер цього не вміє: тоді просто немає списку.
+  const { data: known } = useQuery({
+    queryKey: ["counterparty-names", counterparty?.id ?? "", typed],
+    queryFn: () => getBankNamesApi(counterparty?.id ?? "", typed),
+    enabled: open && role !== "child",
+    retry: false,
+    placeholderData: (previous) => previous,
+  });
 
   const options = categories.filter((c) => c.type === type);
   const category = categories.find((c) => c.id === categoryId);
   const isPerson = type === "person";
-  const pending = actions.createCp.isPending || actions.updateCp.isPending;
+  const pending = actions.createCp.isPending || actions.updateCp.isPending || savingNames;
 
   const changeType = (next: CpKind) => {
     if (next === type) return;
@@ -83,13 +103,34 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
       category_id: categoryId || null,
     };
     const opts = {
-      onSuccess: () => {
+      onSuccess: async (saved: Counterparty) => {
+        if (known) await saveNames(saved?.id ?? counterparty?.id);
         if (categoryId) onSaved?.(categoryId);
         onOpenChange(false);
       },
     };
-    if (counterparty) actions.updateCp.mutate({ ...data, id: counterparty.id }, opts);
-    else actions.createCp.mutate(data, opts);
+    if (!counterparty) return actions.createCp.mutate(data, opts);
+    // Лише назви банку: самого контрагента не чіпаємо, щоб він не відвʼязався від довідника.
+    const untouched =
+      data.name === counterparty.name && type === counterparty.type && data.icon === counterparty.icon &&
+      data.logo === (counterparty.logo ?? "") && data.category_id === (counterparty.category_id || null);
+    if (untouched && known && (names.added.length || names.removed.length)) void opts.onSuccess(counterparty);
+    else actions.updateCp.mutate({ ...data, id: counterparty.id }, opts);
+  };
+
+  const saveNames = async (id?: string) => {
+    if (!id) return;
+    setSavingNames(true);
+    try {
+      for (const gone of names.removed) await forgetNameApi(gone);
+      // Без нових назв теж питаємо: операції могли чекати саме на цю назву контрагента.
+      offerNames(queryClient, await rememberNamesApi(id, names.added), name.trim(), true);
+    } catch (error) {
+      refreshNames(queryClient);
+      toast.error(errorText(error, "Не вдалося зберегти назви"));
+    } finally {
+      setSavingNames(false);
+    }
   };
 
   const remove = () => {
@@ -120,7 +161,7 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
             trailing={<RowInput aria-label="Назва контрагента" value={name} onChange={(e) => setName(e.target.value)} />}
           />
           {isPerson ? (
-            <Row leading={<CounterpartyTile cp={preview} category={category} />} title="Іконка" trailing={<Meta>Фіксована для людини</Meta>} />
+            <Row leading={<CounterpartyTile cp={preview} category={category} />} title="Іконка" trailing={<Meta>Фіксована</Meta>} />
           ) : (
             <>
               <Row
@@ -147,6 +188,16 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
         {!isPerson && <Footnote>{`Логотип замінює іконку. ${LOGO_HINT}`}</Footnote>}
       </Section>
       <input ref={fileInput} type="file" accept={LOGO_ACCEPT} hidden onChange={pickLogo} />
+
+      {known && (
+        <BankNames
+          saved={known.names}
+          unknown={known.unknown}
+          draft={names}
+          onChange={setNames}
+          hint="Операції з цими назвами самі отримають цього контрагента. Номер каси й порядок слів не важливі."
+        />
+      )}
 
       {editing && (
         <Section>

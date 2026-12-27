@@ -12,6 +12,7 @@ import { getUsersApi } from "../../../services/apiUsers";
 import type { Category, Counterparty } from "../../../types";
 import type { ExtendedTransaction } from "../../../components/import/ImportTypes";
 import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
+import { CounterpartyTile } from "../../../mobile/counterpartyTile";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
@@ -80,6 +81,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
   const existing = transaction.existing_transaction;
   const cp = counterparties.find((c) => c.id === cpId);
   const unlisted = !cpId && !!cpName;
+  const guessed = cpId ? undefined : counterparties.find((c) => c.id === transaction.counterparty_guess);
   const willAdd = unlisted && adding && type !== "transfer";
   const valid = parseMinor(amount) > 0 && (!willAdd || !!newCp.name.trim()) && (type !== "transfer" || savings || (!!target && (!exchange || parseMinor(targetAmount) > 0)));
 
@@ -158,6 +160,9 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
               trailing={<CounterpartyValue cp={cp} empty={cpName || "Не вказано"} />}
               chevron
             />
+            {guessed && (
+              <Row onClick={() => setCpId(guessed.id)} leading={<CounterpartyTile cp={guessed} />} title={`Це «${guessed.name}»?`} subtitle="Схоже за назвою в банку" trailing={<span style={{ color: "var(--m-accent)", fontWeight: 600 }}>Так</span>} />
+            )}
             {unlisted && role !== "child" && (
               <Row title="Додати в контрагенти" trailing={<Switch label="Додати в контрагенти" checked={adding} onChange={() => setAdding(!adding)} />} />
             )}
@@ -236,6 +241,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
         title="Контрагент"
         counterparties={counterparties.filter((c) => !c.is_archived)}
         usage={new Map()}
+        guess={transaction.counterparty_guess}
         typeOrder={type === "income" ? ["other", "person", "shop"] : ["shop", "other", "person"]}
         value={cpId}
         onSelect={(id) => {

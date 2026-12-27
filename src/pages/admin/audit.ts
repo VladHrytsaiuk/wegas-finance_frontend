@@ -36,6 +36,8 @@ const ACTIONS: Record<string, string> = {
   update_counterparty: "Змінено контрагента",
   archive_counterparty: "Контрагента прибрано в архів",
   restore_counterparty: "Контрагента повернуто з архіву",
+  add_counterparty_names: "Додано назви контрагента, як пише банк",
+  delete_counterparty_name: "Прибрано назву контрагента, як пише банк",
   create_bank: "Додано банк",
   update_bank: "Змінено банк",
   archive_bank: "Банк прибрано в архів",

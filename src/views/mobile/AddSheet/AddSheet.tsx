@@ -16,6 +16,8 @@ import {
   createCounterpartyApi,
   getCounterpartiesApi,
 } from "../../../services/apiCounterparties";
+import { guessCounterpartyApi, type NamesAnswer } from "../../../services/apiCounterpartyNames";
+import { offerNames } from "../../../mobile/bankNames";
 import {
   createTransactionApi,
   getTransactionsApi,
@@ -468,6 +470,12 @@ export function AddSheet({
     queryFn: getCounterpartiesApi,
     enabled: loading && kind !== "transfer",
   });
+  const { data: guess } = useQuery({
+    queryKey: ["counterparty-guess", transaction?.id],
+    queryFn: () => guessCounterpartyApi(transaction!.id),
+    enabled: loading && isEdit && !!transaction?.bank_name && !transaction.counterparty_id,
+    retry: false,
+  });
 
   // Як у старій формі: синхронізовані рахунки теж можна обрати (витрата з фото
   // на такому рахунку йде в «Чеки» чекати банківську операцію), але
@@ -756,10 +764,10 @@ export function AddSheet({
     onMutate: () => {
       if (keepDraft) writeDraft({ ...draft, sending: true });
     },
-    mutationFn: async (saving: Saving): Promise<{ id?: string; queued: boolean }> => {
+    mutationFn: async (saving: Saving): Promise<{ id?: string; queued: boolean; names?: NamesAnswer }> => {
       if (saving.how === "edit") {
-        await updateTransactionApi({ ...saving.data, id: transaction!.id });
-        return { queued: false };
+        const { names } = await updateTransactionApi({ ...saving.data, id: transaction!.id });
+        return { queued: false, names };
       }
       if (saving.how === "direct") {
         const created = await createTransactionApi(saving.data);
@@ -773,7 +781,7 @@ export function AddSheet({
       });
       return { queued: !result.sent };
     },
-    onSuccess: async ({ id, queued }, saving) => {
+    onSuccess: async ({ id, queued, names }, saving) => {
       if (keepDraft) writeDraft(offer);
       if (!queued) invalidate(OPERATION_KEYS);
       if (!isEdit) {
@@ -787,8 +795,10 @@ export function AddSheet({
         queryClient.invalidateQueries({
           queryKey: ["transaction", transaction!.id],
         });
-        toast.success("Зміни збережено");
+        const chosen = names && counterparties.find((c) => c.id === names.counterparty_id);
+        if (!names?.remembered.length) toast.success("Зміни збережено");
         onOpenChange(false);
+        if (chosen) offerNames(queryClient, names, chosen.name);
         return;
       }
       if (onCreated) {
@@ -1649,6 +1659,7 @@ export function AddSheet({
         value={picker === "merchant" ? merchantId : counterpartyId}
         onSelect={picker === "merchant" ? setMerchantId : setCounterpartyId}
         onClear={picker === "merchant" ? () => setMerchantId("") : undefined}
+        guess={picker === "merchant" ? guess : undefined}
         onCreate={(data) => createPerson.mutate(data)}
         isCreating={createPerson.isPending}
       />

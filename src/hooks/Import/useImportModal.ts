@@ -11,6 +11,7 @@ import { getCategoriesApi } from "../../services/apiCategories";
 import { createCounterpartyApi, getCounterpartiesApi } from "../../services/apiCounterparties";
 import { createAccountApi, getAccountsApi, setRoundUpTargetApi } from "../../services/apiAccounts";
 import { waitForNextPaint } from "../../utils/render";
+import { plural } from "../../mobile/plural";
 
 // Types
 import type {
@@ -142,7 +143,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
         );
         const foundCounterparty = counterparties.find(
           (cp: Counterparty) =>
-            cp.name.toLowerCase() === tx.counterparty_name?.toLowerCase(),
+            tx.counterparty_id ? cp.id === tx.counterparty_id : cp.name.toLowerCase() === tx.counterparty_name?.toLowerCase(),
         );
         return {
           ...tx,
@@ -228,12 +229,18 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   const handleSaveEdit = (updated: Partial<ExtendedTransaction>) => {
     if (!editingTx) return;
     const newTxs = [...transactions];
-    const name = newTxs[editingTx.index].counterparty_name;
+    const { counterparty_name: name, counterparty_id: before, bank_key: key } = newTxs[editingTx.index];
     newTxs[editingTx.index] = { ...newTxs[editingTx.index], ...updated };
     // Та сама людина чи магазин в інших рядках: рішення про контрагента спільне
     if (name && "new_counterparty" in updated && !updated.counterparty_id && updated.type !== "transfer") {
       newTxs.forEach((tx, i) => {
         if (tx.counterparty_name === name && !tx.counterparty_id && tx.type !== "transfer") newTxs[i] = { ...tx, new_counterparty: updated.new_counterparty };
+      });
+    }
+    if (key && !before && updated.counterparty_id) {
+      const { counterparty_id, counterparty_name } = updated;
+      newTxs.forEach((tx, i) => {
+        if (tx.bank_key === key && !tx.counterparty_id && tx.type !== "transfer") newTxs[i] = { ...tx, counterparty_id, counterparty_name: counterparty_name ?? tx.counterparty_name, new_counterparty: undefined };
       });
     }
     setTransactions(newTxs);
@@ -283,6 +290,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
           amount: Math.abs(tx.amount),
           date: tx.date,
           note: tx.description || tx.counterparty_name,
+          bank_name: tx.bank_name,
           counterparty_name: tx.new_counterparty?.name ?? tx.counterparty_name,
           counterparty_id: tx.counterparty_id || added.get(tx.new_counterparty?.name.toLowerCase() ?? "") || "",
           category_id: tx.category_id || "",
@@ -293,13 +301,14 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
       return batchCreateTransactionsApi(payload);
     },
     onSuccess: (data) => {
+      const learned = data?.remembered ?? 0;
       toast.success(
         t("export_import:importModal.success_import", {
           count: data?.count || selectedIndices.size,
-        }),
+        }) + (learned ? `. Запамʼятали ${learned}\u00a0${plural(learned, "назву", "назви", "назв")} контрагентів` : ""),
       );
       // Баланс рахунку й підсумки теж змінились — інакше вони лишались старими.
-      for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "counterparties"]) {
+      for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "counterparties", "counterparty-names"]) {
         queryClient.invalidateQueries({ queryKey: [key] });
       }
       onClose?.();

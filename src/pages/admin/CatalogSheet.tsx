@@ -1,9 +1,12 @@
 import { useRef, useState, type ChangeEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { HiCheck } from "react-icons/hi2";
 import toast from "react-hot-toast";
 
 import { useArchiveCatalog, useSaveCatalog } from "../../hooks/Admin/useAdminCatalog";
 import { AppearancePicker } from "../../mobile/ui/AppearancePicker";
+import { NO_NAMES } from "../../mobile/bankNames";
+import { BankNames } from "../../mobile/ui/BankNames";
 import { ConfirmSheet } from "../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput } from "../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../mobile/ui/Group";
@@ -13,6 +16,8 @@ import { PrimaryButton, Sheet, SheetTextButton } from "../../mobile/ui/Sheet";
 import { LOGO_ACCEPT, LOGO_HINT, logoErrorText, readLogo } from "../../utils/logoFile";
 import { Tile } from "../../mobile/ui/Tile";
 import { matches } from "../../views/mobile/Settings/catalog";
+import { errorText } from "../../views/mobile/Settings/family";
+import { addCatalogNamesApi, forgetCatalogNameApi, getCatalogNamesApi } from "../../services/apiCounterpartyNames";
 import type { CatalogKind, CatalogRecord } from "../../services/apiAdminCatalog";
 import { plural } from "../../mobile/plural";
 import type { CatalogConfig } from "./catalog";
@@ -55,6 +60,7 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
   const isCounterparty = kind === "counterparties";
   const isCategory = kind === "categories";
   const save = useSaveCatalog();
+  const queryClient = useQueryClient();
   const archive = useArchiveCatalog();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -74,6 +80,14 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [names, setNames] = useState(NO_NAMES);
+  // Старий сервер назв не вміє: тоді просто немає списку.
+  const { data: known } = useQuery({
+    queryKey: ["admin", "counterparty-names", record?.id ?? ""],
+    queryFn: () => getCatalogNamesApi(record?.id ?? "new"),
+    enabled: open && isCounterparty,
+    retry: false,
+  });
 
   // Тип визначає, у витрати чи в доходи йде запис, тож уживаному його не міняємо.
   const typeLocked =
@@ -108,7 +122,15 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
     save.mutate(
       { kind, input, id: record?.id },
       {
-        onSuccess: (saved) => {
+        onSuccess: async (saved) => {
+          const { id } = saved as CatalogRecord;
+          try {
+            for (const gone of names.removed) await forgetCatalogNameApi(gone);
+            if (names.added.length) await addCatalogNamesApi(id, names.added);
+          } catch (error) {
+            toast.error(errorText(error, "Не вдалося зберегти назви"));
+          }
+          if (names.added.length || names.removed.length) void queryClient.invalidateQueries({ queryKey: ["admin", "counterparty-names"] });
           onSaved(saved as CatalogRecord);
           onOpenChange(false);
         },
@@ -180,6 +202,15 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
         </Footnote>
       </Section>
       <input ref={fileInput} type="file" accept={LOGO_ACCEPT} hidden onChange={pickLogo} />
+
+      {known && (
+        <BankNames
+          saved={known.names}
+          draft={names}
+          onChange={setNames}
+          hint="За цими назвами магазин упізнають у всіх сімей. Імена людей сюди не вписуйте."
+        />
+      )}
 
       {record && (
         <Section>

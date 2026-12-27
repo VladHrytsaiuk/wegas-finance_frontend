@@ -1,4 +1,5 @@
 import api from "./Axios";
+import type { NamesAnswer } from "./apiCounterpartyNames";
 
 // Оновлений інтерфейс фільтрів
 export interface TransactionFilters {
@@ -58,6 +59,8 @@ export interface CreateTxData {
   note?: string;
   /** Імпорт: категорія загальна, про точну ще спитаємо. */
   category_unsure?: boolean;
+  /** Імпорт: як другу сторону назвав банк. */
+  bank_name?: string;
   /** Нотатка до операції з банку. */
   user_note?: string;
   type: string;
@@ -107,7 +110,7 @@ export const createTransactionApi = async (data: CreateTxData | FormData) => {
 export const updateTransactionApi = async (data: UpdateTxData) => {
   const { id, ...rest } = data;
   if (!id) throw new Error("ID транзакції обов'язковий");
-  const response = await api.put(`/transactions/${id}`, rest);
+  const response = await api.put<{ names?: NamesAnswer }>(`/transactions/${id}`, rest);
   return response.data;
 };
 
@@ -173,7 +176,7 @@ export const deleteReceiptApi = async (id: string | number) => {
 };
 
 export const batchCreateTransactionsApi = async (data: CreateTxData[]) => {
-  const response = await api.post("/transactions/batch", data);
+  const response = await api.post<{ count: number; remembered?: number }>("/transactions/batch", data);
   return response.data;
 };
 

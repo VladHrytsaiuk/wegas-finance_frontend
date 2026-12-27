@@ -25,6 +25,10 @@ import { useSettings } from "../../../context/SettingsContext";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
+import { getCounterpartiesApi } from "../../../services/apiCounterparties";
+import { guessCounterpartyApi } from "../../../services/apiCounterpartyNames";
+import { confirmGuess } from "../../../mobile/bankNames";
+import type { Counterparty } from "../../../types";
 import { getTransactionLinkApi } from "../../../services/apiInvest";
 import {
   deleteReceiptApi,
@@ -240,6 +244,20 @@ export default function MobileTransaction({ id }: { id?: string }) {
     enabled: !!tx,
   });
 
+  // Банк написав імʼя, схоже на когось із довідника: питаємо, а не ставимо самі.
+  const { data: guessId } = useQuery({
+    queryKey: ["counterparty-guess", transactionId],
+    queryFn: () => guessCounterpartyApi(transactionId),
+    enabled: !!tx?.bank_name && !tx.counterparty_id && /^(expense|income)$/i.test(tx.type ?? ""),
+    retry: false,
+  });
+  const { data: counterparties = [] } = useQuery({
+    queryKey: ["counterparties"],
+    queryFn: getCounterpartiesApi,
+    enabled: !!guessId,
+  });
+  const agree = useMutation({ mutationFn: (cp: Counterparty) => confirmGuess(queryClient, tx!, cp) });
+
   // Переказ в інвестиції (замість рахунку-партнера) чи виплата з них: яка це операція там.
   const { isStartupper } = useUserRole();
   const { data: invested } = useQuery({
@@ -393,6 +411,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
   const unsure = review.groups.find((g) => g.ids.includes(tx.id));
   const counterparty =
     tx.counterparty_id && tx.counterparty?.name ? tx.counterparty : null;
+  const guessed = counterparties.find((c) => c.id === guessId);
   // Опис банку — не нотатка: коли сервер уміє своє поле, показуємо їх окремо.
   const ownNote = isBank && account?.is_synced && tx.user_note !== undefined;
   const bankDescription = isBank && tx.note && (ownNote || !counterparty) ? tx.note : "";
@@ -552,6 +571,16 @@ export default function MobileTransaction({ id }: { id?: string }) {
               }
               title={isDebt ? "Хто" : type === "income" ? "Від кого" : "Де"}
               trailing={<Meta>{counterparty.name}</Meta>}
+            />
+          )}
+          {!isStartupper && !counterparty && guessed && (
+            <Row
+              onClick={() => agree.mutate(guessed)}
+              disabled={agree.isPending}
+              leading={<Tile logo={guessed.logo} iconName={guessed.icon || "HiOutlineUser"} size={30} />}
+              title={`Це «${guessed.name}»?`}
+              subtitle="Схоже за назвою в банку"
+              trailing={<span style={{ color: "var(--m-accent)", fontWeight: 600 }}>Так</span>}
             />
           )}
           {bankDescription && (

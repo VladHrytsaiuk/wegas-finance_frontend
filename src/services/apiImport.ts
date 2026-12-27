@@ -5,6 +5,13 @@ export interface ImportPreviewTransaction {
   amount: number;
   description: string;
   counterparty_name: string;
+  /** Кого впізнав сервер. */
+  counterparty_id?: string;
+  /** Назва з виписки й ключ, однаковий для тієї самої людини чи магазину. */
+  bank_name?: string;
+  bank_key?: string;
+  /** Схоже на цього контрагента, але певності немає. */
+  counterparty_guess?: string;
   type: "income" | "expense" | "transfer";
 	transfer_direction?: "in" | "out";
   predicted_category: string;

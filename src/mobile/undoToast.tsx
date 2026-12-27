@@ -27,7 +27,7 @@ const Line = styled.span`
   }
 `;
 
-export function undoToast(text: string, onUndo: () => void) {
+export function undoToast(text: string, onUndo: () => void, label = "Повернути") {
   toast.success(
     (t) => (
       <Line>
@@ -42,7 +42,7 @@ export function undoToast(text: string, onUndo: () => void) {
             onUndo();
           }}
         >
-          Повернути
+          {label}
         </button>
       </Line>
     ),
