@@ -30,6 +30,7 @@ import { PeriodSheet } from "../Statistics/PeriodSheet";
 import { periodLabel } from "../Statistics/statistics";
 import { signedMoney, useDayGroups } from "./useDayGroups";
 import { WaitingOperations } from "./WaitingOperations";
+import { CategoryReviewBlock } from "../CategoryReview/CategoryReviewRow";
 
 type Filter = "all" | "expense" | "income" | "inbox";
 
@@ -215,6 +216,7 @@ function MobileOperations() {
       />
 
       <WaitingOperations />
+      {!isInbox && <CategoryReviewBlock />}
 
       {isInbox ? (
         <>

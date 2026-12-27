@@ -8,14 +8,13 @@ import styled from "styled-components";
 import { useSettings } from "../../../context/SettingsContext";
 import { TEMPLATE_KEYS } from "../../../hooks/useTemplates";
 import { useUserRole } from "../../../hooks/useUserRole";
-import { categoryLabel } from "../../../mobile/categoryLabel";
 import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
-import { AccountValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
+import { AccountValue, CategoryValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { createCounterpartyApi, getCounterpartiesApi } from "../../../services/apiCounterparties";
@@ -193,7 +192,7 @@ export function TemplateSheet({ template, initial, asPayment, onClose }: Props) 
       </Group>
       <Group>
         {!isTransfer && (
-          <Row onClick={() => setPicker("category")} title="Категорія" trailing={<Meta>{categoryLabel(categories, form.category_id) ?? "Обрати"}</Meta>} chevron />
+          <Row onClick={() => setPicker("category")} title="Категорія" trailing={<CategoryValue categories={categories} id={form.category_id} empty="Обрати" />} chevron />
         )}
         {!isTransfer && (
           <Row

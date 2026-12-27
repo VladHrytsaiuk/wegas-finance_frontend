@@ -135,6 +135,8 @@ export interface Transaction extends BaseEntity {
   amount: number;
   date: number;
   note: string;
+  /** Своя нотатка до операції з банку: там note — опис банку. */
+  user_note?: string;
   type: TransactionType;
 
   currency: string;

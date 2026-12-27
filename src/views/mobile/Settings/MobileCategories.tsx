@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
 import { HiOutlinePencilSquare, HiPlus } from "react-icons/hi2";
-import styled from "styled-components";
 
 import type { Category } from "../../../types";
 import { useCategoryData } from "../../../hooks/Categories/useCategoryData";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
-import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { Group, Indent, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavButton } from "../../../mobile/ui/NavBar";
 import { SearchField } from "../../../mobile/ui/SearchField";
@@ -21,11 +20,6 @@ import { SortBar } from "./SortBar";
 import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 
 // Категорії: витрати й доходи, верхній рівень і підкатегорії; пошук і сортування.
-
-const Indent = styled.span`
-  display: flex;
-  padding-left: 22px;
-`;
 
 const KINDS = [
   { value: "expense" as const, label: "Витрати" },

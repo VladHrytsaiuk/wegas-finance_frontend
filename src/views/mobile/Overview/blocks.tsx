@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
 import { format } from "date-fns";
@@ -21,6 +21,9 @@ import { AvatarFace } from "../../../mobile/ui/Avatar";
 import { Bone } from "../../../mobile/ui/Skeleton";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { useWaitingOperations } from "../../../offline/outbox";
+import { useCategoryReview } from "../../../hooks/useCategoryReview";
+import { CategoryReviewRow } from "../CategoryReview/CategoryReviewRow";
+import { CategoryReviewSheet } from "../CategoryReview/CategoryReviewSheet";
 import { formatMoney } from "../../../utils/helpers";
 import { balanceText } from "../../../utils/privacy";
 import { HideAmounts } from "../../../mobile/ui/HideAmounts";
@@ -313,7 +316,10 @@ export function MonthCard({ data, compared }: BlockProps & { /** Порівня�
 export function AttentionList({ data }: BlockProps) {
   const waiting = useWaitingOperations();
   const refused = waiting.filter((entry) => entry.error).length;
-  if (data.attention.length === 0 && waiting.length === 0) return null;
+  const review = useCategoryReview();
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const sheet = <CategoryReviewSheet open={reviewOpen} onOpenChange={setReviewOpen} />;
+  if (data.attention.length === 0 && waiting.length === 0 && review.groups.length === 0) return reviewOpen ? sheet : null;
   return (
     <div data-tour="attention">
     <Section title="Потребує уваги">
@@ -331,6 +337,7 @@ export function AttentionList({ data }: BlockProps) {
             chevron
           />
         )}
+        {review.groups.length > 0 && <CategoryReviewRow groups={review.groups} onOpen={() => setReviewOpen(true)} />}
         {data.attention.map((item) => (
           <Row
             key={item.key}
@@ -343,6 +350,7 @@ export function AttentionList({ data }: BlockProps) {
         ))}
       </Group>
     </Section>
+    {sheet}
     </div>
   );
 }

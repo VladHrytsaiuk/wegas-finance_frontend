@@ -7,7 +7,7 @@ import { Meta } from "./Group";
 
 // Вибране значення праворуч у рядку форми: рахунок із банком, контрагент із логотипом.
 
-const Bank = styled.small`
+const Under = styled.small`
   display: block;
   font-size: 13px;
   color: var(--m-label-2);
@@ -26,7 +26,7 @@ export function AccountValue({ account, empty = "Оберіть" }: { account?: 
   return (
     <Meta data-picked="">
       {account?.name ?? empty}
-      {bank && <Bank data-bank="">{bank}</Bank>}
+      {bank && <Under data-bank="">{bank}</Under>}
     </Meta>
   );
 }
@@ -38,5 +38,17 @@ export function CounterpartyValue({ cp, empty = "Необовʼязково" }: 
       <CounterpartyTile cp={cp} size={24} />
       {cp.name}
     </WithLogo>
+  );
+}
+
+/** Категорія, а під нею розділ: «Здоров'я та догляд» без «Домашні тварини» збиває з пантелику. */
+export function CategoryValue({ categories, id, empty = "Оберіть" }: { categories: { id: string; name: string; parent_id?: string | null }[]; id?: string | null; empty?: string }) {
+  const category = categories.find((c) => c.id === id);
+  const group = categories.find((c) => c.id === category?.parent_id);
+  return (
+    <Meta data-picked="">
+      {category?.name ?? empty}
+      {group && <Under>{group.name}</Under>}
+    </Meta>
   );
 }

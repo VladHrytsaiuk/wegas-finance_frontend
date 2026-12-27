@@ -66,6 +66,9 @@ export function emptyInitial(): SheetInitial {
   };
 }
 
+/** Операцію привіз банк: рахунок синхронізується, і в неї є банківський номер. */
+export const fromBank = (tx: TransactionFull) => !!tx.external_id && !!tx.account?.is_synced;
+
 /** «Повторити»: та сама операція сьогоднішнім днем, без привʼязок до старого чека. */
 export function initialForRepeat(tx: TransactionFull, isSynced: (accountId: string) => boolean): SheetInitial {
   const now = emptyInitial();
@@ -74,6 +77,7 @@ export function initialForRepeat(tx: TransactionFull, isSynced: (accountId: stri
     ...past,
     date: now.date,
     time: now.time,
+    note: tx.user_note || tx.note || "",
     // Операції такої картки додає сам банк, тож рахунок обирають наново.
     accountId: isSynced(past.accountId) ? "" : past.accountId,
     targetAccountId: isSynced(past.targetAccountId) ? "" : past.targetAccountId,
@@ -121,7 +125,8 @@ export function initialFromTransaction(tx: TransactionFull): SheetInitial {
       kind === "expense" || kind === "income" ? tx.counterparty_id || "" : "",
     date: format(date, "yyyy-MM-dd"),
     time: format(date, "HH:mm"),
-    note: tx.note || "",
+    // В операції з банку note — опис банку, а своя нотатка лежить окремо.
+    note: (fromBank(tx) ? tx.user_note : tx.note) || "",
     items: goods.map((i) => ({
       name: i.name,
       quantity: i.quantity || 1,

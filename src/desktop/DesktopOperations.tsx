@@ -35,6 +35,7 @@ import { getUsersApi } from "../services/apiUsers";
 import type { Account, Category, Counterparty } from "../types";
 import { signedMoney, useDayGroups } from "../views/mobile/Operations/useDayGroups";
 import { WaitingOperations } from "../views/mobile/Operations/WaitingOperations";
+import { CategoryReviewBlock } from "../views/mobile/CategoryReview/CategoryReviewRow";
 import { SORTS, type OperationFilters, type OperationSort } from "./operationFilters";
 import { OperationsFilterSheet } from "./OperationsFilterSheet";
 import { DETAIL_WIDTH, FRAME_GAP, frame, panelSurface } from "./frame";
@@ -133,7 +134,6 @@ const DayHead = styled.header`
   align-items: baseline;
   justify-content: space-between;
   padding-bottom: 4px;
-  font-variant-numeric: tabular-nums;
 `;
 
 const Rows = styled.div`
@@ -521,6 +521,7 @@ export default function DesktopOperations() {
       )}
 
       <WaitingOperations />
+      <CategoryReviewBlock />
 
       <Days aria-busy={result.isFetching}>
         {byAmount ? (

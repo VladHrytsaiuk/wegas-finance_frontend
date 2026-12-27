@@ -23,7 +23,6 @@ const Readout = styled.div`
   background: var(--m-surface);
   font-size: 14px;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
 `;
 
 const Words = styled.div`

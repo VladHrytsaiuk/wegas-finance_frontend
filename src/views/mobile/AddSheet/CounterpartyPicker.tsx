@@ -6,10 +6,12 @@ import styled from "styled-components";
 import type { Counterparty } from "../../../types";
 import { getCpCategoriesApi } from "../../../services/apiCounterparties";
 import { Sheet, PrimaryButton } from "../../../mobile/ui/Sheet";
-import { Section, Group, Row } from "../../../mobile/ui/Group";
+import { Section, Group, Indent, Meta, Row } from "../../../mobile/ui/Group";
 import { Footnote } from "../../../mobile/ui/Field";
+import { matches, startsWith } from "../../../mobile/search";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Segmented } from "../../../mobile/ui/Segmented";
+import { Tile } from "../../../mobile/ui/Tile";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { CounterpartyTile } from "../../../mobile/counterpartyTile";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
@@ -88,6 +90,7 @@ export function CounterpartyPicker({
 }: CounterpartyPickerProps) {
   const isMobile = useIsMobile();
   const [query, setQuery] = useState("");
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   // Чернетка нового контрагента; null — показуємо список.
   const [draft, setDraft] = useState<NewCounterparty | null>(null);
 
@@ -107,68 +110,46 @@ export function CounterpartyPicker({
   const peopleOnly = typeOrder[0] === "person" && !q;
 
   const sections = useMemo(() => {
-    const isFirst = (name: string) =>
-      !!firstCategory && name.toLowerCase().includes(firstCategory);
-    const byUsage = (a: Counterparty, b: Counterparty) =>
-      (usage.get(b.id) || 0) - (usage.get(a.id) || 0) ||
-      a.name.localeCompare(b.name);
-    const matches = (cp: Counterparty) =>
-      !q ||
-      cp.name.toLowerCase().includes(q) ||
-      !!cpCategories
-        .find((c) => c.id === cp.category_id)
-        ?.name.toLowerCase()
-        .includes(q);
-    const visible = counterparties.filter(matches);
-
-    const result: { key: string; caption: string; items: Counterparty[] }[] =
-      [];
-    if (!q) {
-      const frequent = visible
-        .filter((cp) => usage.get(cp.id))
-        .sort(byUsage)
-        .slice(0, 5);
-      // Людей кілька — вони й так усі на екрані, повторювати нема чого.
-      const few = peopleOnly && visible.filter((cp) => cp.type === "person").length <= 5;
-      if (frequent.length && !few)
-        result.push({ key: "frequent", caption: "Часті", items: frequent });
-    }
-    for (const type of peopleOnly ? (["person"] as const) : typeOrder) {
-      const ofType = visible.filter((cp) => (cp.type || "other") === type);
-      const categories = cpCategories
+    const isFirst = (name: string) => !!firstCategory && name.toLowerCase().includes(firstCategory);
+    const byUsage = (a: Counterparty, b: Counterparty) => (usage.get(b.id) || 0) - (usage.get(a.id) || 0) || a.name.localeCompare(b.name, "uk");
+    const types = peopleOnly ? (["person"] as const) : typeOrder;
+    return types.flatMap((type) => {
+      const ofType = counterparties.filter((cp) => (cp.type || "other") === type);
+      const groups = cpCategories
         .filter((c) => c.type === type)
-        .sort(
-          (a, b) =>
-            Number(isFirst(b.name)) - Number(isFirst(a.name)) ||
-            a.name.localeCompare(b.name),
-        );
-      for (const category of categories) {
-        const items = ofType
-          .filter((cp) => cp.category_id === category.id)
-          .sort(byUsage);
-        if (items.length)
-          result.push({ key: category.id, caption: category.name, items });
-      }
-      const rest = ofType
-        .filter(
-          (cp) =>
-            !cp.category_id || !categories.some((c) => c.id === cp.category_id),
-        )
-        .sort(byUsage);
-      if (rest.length)
-        result.push({
-          key: `type-${type}`,
-          caption: TYPE_CAPTION[type],
-          items: rest,
-        });
-    }
-    return result;
-  }, [counterparties, cpCategories, usage, typeOrder, q, peopleOnly, firstCategory]);
+        .sort((a, b) => Number(isFirst(b.name)) - Number(isFirst(a.name)) || a.name.localeCompare(b.name, "uk"))
+        .map((c) => ({ key: c.id, title: c.name, items: ofType.filter((cp) => cp.category_id === c.id).sort(byUsage) }));
+      const known = new Set(groups.map((g) => g.key));
+      const rest = ofType.filter((cp) => !cp.category_id || !known.has(cp.category_id)).sort(byUsage);
+      const list = [...groups, { key: `rest-${type}`, title: groups.some((g) => g.items.length) ? "Без категорії" : "", items: rest }].filter((g) => g.items.length > 0);
+      return list.length ? [{ type, groups: list }] : [];
+    });
+  }, [counterparties, cpCategories, usage, typeOrder, peopleOnly, firstCategory]);
+
+  const frequent = useMemo(() => {
+    const list = counterparties
+      .filter((cp) => usage.get(cp.id))
+      .sort((a, b) => (usage.get(b.id) || 0) - (usage.get(a.id) || 0) || a.name.localeCompare(b.name, "uk"));
+    // Людей кілька — вони й так усі на екрані, повторювати нема чого.
+    const few = peopleOnly && counterparties.filter((cp) => cp.type === "person").length <= 5;
+    return few ? [] : list.slice(0, 6);
+  }, [counterparties, usage, peopleOnly]);
+
+  // Пошук дає один список: спершу ті, чия назва так починається, далі частіші.
+  const found = useMemo(() => {
+    if (!q) return [];
+    const group = (cp: Counterparty) => cpCategories.find((c) => c.id === cp.category_id)?.name ?? "";
+    const rank = (cp: Counterparty) => (startsWith(cp.name, q) ? 0 : matches(cp.name, q) ? 1 : 2);
+    return counterparties
+      .filter((cp) => matches(`${cp.name} ${group(cp)}`, q))
+      .sort((a, b) => rank(a) - rank(b) || (usage.get(b.id) || 0) - (usage.get(a.id) || 0) || a.name.localeCompare(b.name, "uk"));
+  }, [counterparties, cpCategories, usage, q]);
 
   const close = (next: boolean) => {
     if (!next) {
       setDraft(null);
       setQuery("");
+      setToggled({});
     }
     onOpenChange(next);
   };
@@ -176,6 +157,21 @@ export function CounterpartyPicker({
   const pick = (id: string) => {
     onSelect(id);
     close(false);
+  };
+
+  const fold = counterparties.length > 12;
+  const row = (cp: Counterparty, withGroup: boolean, nested = false) => {
+    const tile = <CounterpartyTile cp={cp} category={categoryOf(cp)} />;
+    return (
+      <Row
+        key={cp.id}
+        onClick={() => pick(cp.id)}
+        leading={nested ? <Indent>{tile}</Indent> : tile}
+        title={cp.name}
+        subtitle={withGroup ? categoryOf(cp)?.name : undefined}
+        trailing={cp.id === value ? <Check aria-label="Обрано" /> : undefined}
+      />
+    );
   };
 
   if (draft) {
@@ -283,23 +279,41 @@ export function CounterpartyPicker({
           />
         </Group>
       )}
-      {sections.map((section) => (
-        <Section key={section.key} caption={section.caption}>
-          <Group>
-            {section.items.map((cp) => (
-              <Row
-                key={cp.id}
-                onClick={() => pick(cp.id)}
-                leading={<CounterpartyTile cp={cp} category={categoryOf(cp)} />}
-                title={cp.name}
-                trailing={
-                  cp.id === value ? <Check aria-label="Обрано" /> : undefined
-                }
-              />
-            ))}
-          </Group>
-        </Section>
-      ))}
+      {q ? (
+        found.length > 0 && <Group>{found.map((cp) => row(cp, true))}</Group>
+      ) : (
+        <>
+          {frequent.length > 0 && (
+            <Section caption="Часті">
+              <Group>{frequent.map((cp) => row(cp, true))}</Group>
+            </Section>
+          )}
+          {sections.map(({ type, groups }) => (
+            <Section key={type} caption={TYPE_CAPTION[type]}>
+              <Group>
+                {groups.flatMap(({ key, title: name, items }) => {
+                  // Нема чого згортати: людей і коротких списків видно одразу.
+                  if (!name || !fold) return items.map((cp) => row(cp, !!name));
+                  const unfolded = toggled[key] ?? (items.some((cp) => cp.id === value) || (!!firstCategory && name.toLowerCase().includes(firstCategory)));
+                  const category = cpCategories.find((c) => c.id === key);
+                  return [
+                    <Row
+                      key={key}
+                      onClick={() => setToggled({ ...toggled, [key]: !unfolded })}
+                      expanded={unfolded}
+                      leading={<Tile iconName={category?.icon} color={category?.color} size={30} />}
+                      title={name}
+                      subtitle={unfolded ? undefined : items.map((cp) => cp.name).join(", ")}
+                      trailing={<Meta>{items.length}</Meta>}
+                    />,
+                    ...(unfolded ? items.map((cp) => row(cp, false, true)) : []),
+                  ];
+                })}
+              </Group>
+            </Section>
+          ))}
+        </>
+      )}
       {/* Після збігів: Enter у пошуку бере наявного, а не створює ще одного. */}
       {q && !exists && (
         <Group>

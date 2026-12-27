@@ -120,7 +120,6 @@ const Foot = styled.div`
     margin-right: auto;
     font-size: 13px;
     color: var(--m-label-2);
-    font-variant-numeric: tabular-nums;
   }
 `;
 

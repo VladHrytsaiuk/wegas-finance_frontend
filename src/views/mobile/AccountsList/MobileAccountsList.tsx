@@ -44,7 +44,6 @@ const TotalLine = styled.span`
   align-items: center;
   font-size: 15px;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
 
   /* На телефоні поруч із заголовком стоїть перемикач, тож сума — окремим рядком під ним. */
   @media (max-width: 767px) {

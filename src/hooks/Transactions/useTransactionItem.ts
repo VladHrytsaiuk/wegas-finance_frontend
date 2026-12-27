@@ -244,7 +244,7 @@ export const useTransactionItem = ({
       isForgiveness,
       accountName,
       isAccountDeleted,
-      note: tx.description || tx.note || "",
+      note: tx.user_note || tx.description || tx.note || "",
     };
   }, [tx, categories, accounts, baseCurrency, language, t]);
 };

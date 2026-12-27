@@ -39,7 +39,7 @@ import {
   PrimaryButton,
   SheetTextButton,
 } from "../../../mobile/ui/Sheet";
-import { AccountValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
+import { AccountValue, CategoryValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
 import { Switch } from "../../../mobile/ui/Field";
 import { Group, Row, Meta } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
@@ -629,6 +629,8 @@ export function AddSheet({
   // Операція, що прийшла з банку: сума, дата й опис (нотатка) — від банку;
   // категорію, «Де», товари, теги й актив можна міняти (рішення Vlad).
   const bankOnly = locked && !!transaction?.external_id;
+  // Своя нотатка до неї живе окремо від опису банку. Старий сервер її ще не вміє.
+  const canNote = !bankOnly || transaction?.user_note !== undefined;
   const needsTargetAmount =
     !isEdit &&
     kind === "transfer" &&
@@ -903,7 +905,8 @@ export function AddSheet({
                 : undefined,
           amount: minor,
           date: new Date(`${date}T${time || "12:00"}:00`).getTime(),
-          note: note.trim(),
+          note: bankOnly ? (transaction.note ?? "") : note.trim(),
+          user_note: bankOnly && canNote ? note.trim() : undefined,
           items: withItems
             ? toApiItems(
                 items,
@@ -1313,9 +1316,7 @@ export function AddSheet({
               onClick={() => setPicker("category")}
               title="Категорія"
               trailing={
-                <Meta>
-                  {categoryLabel(categories, category?.id) ?? "Оберіть"}
-                </Meta>
+                <CategoryValue categories={categories} id={category?.id} />
               }
               chevron
             />
@@ -1385,7 +1386,7 @@ export function AddSheet({
                 chevron
               />
             )}
-            {!bankOnly && (
+            {canNote && (
               <Row
                 title="Нотатка"
                 trailing={
@@ -1411,7 +1412,7 @@ export function AddSheet({
         {bankOnly ? (
           <Hint>
             Операція з банку: сума, дата й опис приходять з банку. Категорію,
-            «Де», товари, теги й актив можна змінити.
+            «Де», {canNote && "нотатку, "}товари, теги й актив можна змінити.
           </Hint>
         ) : (
           locked && (
@@ -1596,6 +1597,7 @@ export function AddSheet({
         categories={categories}
         value={categoryId}
         onSelect={setCategoryId}
+        frequent={frequent.map((c) => c.id)}
       />
       <AccountPicker
         open={picker === "account" || picker === "target"}

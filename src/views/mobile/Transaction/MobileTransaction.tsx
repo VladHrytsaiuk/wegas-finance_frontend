@@ -42,6 +42,7 @@ import {
 import { compressImage } from "../../../utils/compressor";
 import { safeExternalUrl } from "../../../utils/safeUrl";
 import { AvatarBadge, AvatarFace } from "../../../mobile/ui/Avatar";
+import { CategoryValue } from "../../../mobile/ui/PickedValue";
 import { avatarOf } from "../../../mobile/ui/avatarKeys";
 import { formatMoney, getUploadedFileUrl } from "../../../utils/helpers";
 import { isDiscountItem } from "../../../components/transactions/form/itemUtils";
@@ -61,6 +62,8 @@ import {
 import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
+import { CategoryPicker } from "../AddSheet/Pickers";
+import { useCategoryReview } from "../../../hooks/useCategoryReview";
 import { initialForRepeat } from "../AddSheet/editState";
 import { templateFromTransaction } from "../Templates/templates";
 import { TemplateSheet } from "../Templates/TemplateSheet";
@@ -209,6 +212,8 @@ export default function MobileTransaction({ id }: { id?: string }) {
     actions: ConfirmAction[];
   }>(null);
   const [editing, setEditing] = useState(false);
+  const review = useCategoryReview();
+  const [pickingCategory, setPickingCategory] = useState(false);
   const [repeating, setRepeating] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -384,9 +389,14 @@ export default function MobileTransaction({ id }: { id?: string }) {
     isTransfer && !!fromAcc && !!toAcc && fromAcc.currency !== toAcc.currency;
 
   const category = categories.find((c) => c.id === tx.category_id);
+  // Категорію поставив сервер, і вона загальна: точну можна вибрати просто тут.
+  const unsure = review.groups.find((g) => g.ids.includes(tx.id));
   const counterparty =
     tx.counterparty_id && tx.counterparty?.name ? tx.counterparty : null;
-  const bankDescription = !counterparty && isBank && tx.note ? tx.note : "";
+  // Опис банку — не нотатка: коли сервер уміє своє поле, показуємо їх окремо.
+  const ownNote = isBank && account?.is_synced && tx.user_note !== undefined;
+  const bankDescription = isBank && tx.note && (ownNote || !counterparty) ? tx.note : "";
+  const note = ownNote ? tx.user_note : bankDescription ? "" : tx.note;
 
   const photoUrls = tx.photos?.length
     ? tx.photos
@@ -522,10 +532,12 @@ export default function MobileTransaction({ id }: { id?: string }) {
                 />
               }
               title="Категорія"
+              onClick={unsure ? () => setPickingCategory(true) : undefined}
+              label={unsure ? "Вибрати точну категорію" : undefined}
+              subtitle={unsure ? "Загальна. Виберіть точну" : undefined}
+              chevron={!!unsure}
               trailing={
-                <Meta>
-                  {categoryLabel(categories, tx.category_id) ?? "Без категорії"}
-                </Meta>
+                <CategoryValue categories={categories} id={tx.category_id} empty="Без категорії" />
               }
             />
           )}
@@ -632,9 +644,9 @@ export default function MobileTransaction({ id }: { id?: string }) {
           )}
         </Group>
 
-        {tx.note && !bankDescription && (
+        {note && (
           <Section caption="Нотатка">
-            <Note>{tx.note}</Note>
+            <Note>{note}</Note>
           </Section>
         )}
 
@@ -793,6 +805,21 @@ export default function MobileTransaction({ id }: { id?: string }) {
           onDelete={askDeletePhoto}
         />
       )}
+      {unsure && (
+        <CategoryPicker
+          open={pickingCategory}
+          onOpenChange={setPickingCategory}
+          categories={categories.filter((c) => c.type === unsure.type)}
+          value={unsure.category_id}
+          onSelect={(id) => {
+            const picked = categories.find((c) => c.id === id);
+            const same = unsure.ids.length;
+            if (picked) review.answer([unsure], id, same > 1 ? `${picked.name}: ${same} ${plural(same, "операція", "операції", "операцій")} (${unsure.name})` : `Категорія: ${picked.name}`);
+          }}
+          frequent={review.suggestions[unsure.type]}
+        />
+      )}
+
       <ConfirmSheet
         open={!!confirm}
         onOpenChange={(open) => !open && setConfirm(null)}

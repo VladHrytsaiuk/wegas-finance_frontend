@@ -56,6 +56,10 @@ export interface CreateTxData {
   amount: number;
   date: number;
   note?: string;
+  /** Імпорт: категорія загальна, про точну ще спитаємо. */
+  category_unsure?: boolean;
+  /** Нотатка до операції з банку. */
+  user_note?: string;
   type: string;
   items?: CreateTxItem[];
   tag_ids?: string[];

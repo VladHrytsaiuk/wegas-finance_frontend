@@ -138,7 +138,6 @@ const Rates = styled.p`
   padding: 4px 10px 8px;
   font-size: 13px;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
 `;
 
 const FootButton = styled.button.attrs({ type: "button" })`

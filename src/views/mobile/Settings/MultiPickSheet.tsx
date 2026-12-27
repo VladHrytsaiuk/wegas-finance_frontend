@@ -33,7 +33,12 @@ interface MultiPickSheetProps {
 export function MultiPickSheet({ open, onOpenChange, title, options, value, onChange }: MultiPickSheetProps) {
   const [query, setQuery] = useState("");
   const selected = new Set(value);
-  const visible = options.filter((o) => matches(o.label, query));
+  // Знайдена підкатегорія стоїть під своєю групою, а знайдена група показує все своє.
+  const parentOf = new Map(options.flatMap((o) => (o.children ?? []).map((id) => [id, o] as const)));
+  const found = new Set(
+    options.filter((o) => matches([parentOf.get(o.id)?.label, o.label].filter(Boolean).join(" "), query)).flatMap((o) => [o.id, parentOf.get(o.id)?.id]),
+  );
+  const visible = options.filter((o) => found.has(o.id));
 
   const sections: { title?: string; list: PickOption[] }[] = [];
   for (const option of visible) {

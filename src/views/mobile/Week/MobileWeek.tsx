@@ -63,7 +63,6 @@ const HeroWords = styled.div`
   font-size: 15px;
   line-height: 1.4;
   color: var(--m-on-brand-2);
-  font-variant-numeric: tabular-nums;
 
   strong {
     font-size: clamp(30px, 9.6vw, 40px);

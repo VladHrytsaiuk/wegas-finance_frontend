@@ -18,8 +18,7 @@ export function sortByName<T extends { name: string }>(items: T[], sort: Catalog
 export const copyOnWriteMessage = (name: string) =>
   `Змінити системний запис «${name}»? Після збереження він стане локальним записом родини й більше не отримуватиме глобальні оновлення платформи.`;
 
-export const matches = (name: string, query: string) =>
-  !query.trim() || name.toLowerCase().includes(query.trim().toLowerCase());
+export { matches } from "../../../mobile/search";
 
 export type CpKind = "shop" | "person" | "other";
 export const CP_KINDS: { value: CpKind; label: string }[] = [

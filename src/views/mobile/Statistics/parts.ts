@@ -84,7 +84,6 @@ export const Summary = styled.div`
     font-size: 15px;
     line-height: 1.4;
     color: var(--m-label-2);
-    font-variant-numeric: tabular-nums;
     text-wrap: pretty;
   }
 
@@ -109,7 +108,6 @@ export const Legend = styled.p`
   margin: 0;
   font-size: 13px;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
 
   span {
     display: inline-flex;

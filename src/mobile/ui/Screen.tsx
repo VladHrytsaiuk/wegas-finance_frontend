@@ -64,7 +64,6 @@ const Subtitle = styled.p`
   margin: 0;
   font-size: 15px;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
 
   &::first-letter {
     text-transform: uppercase;

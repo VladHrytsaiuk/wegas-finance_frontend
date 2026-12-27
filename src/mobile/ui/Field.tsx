@@ -16,6 +16,7 @@ export const RowInput = styled.input.attrs<{ $align?: "left" | "right" }>((p) =>
   background: none;
   outline: none;
   font: inherit;
+  font-variant-numeric: normal;
   font-size: 16px;
   color: var(--m-label);
   text-align: ${(p) => p.$align ?? "right"};

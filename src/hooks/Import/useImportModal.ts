@@ -286,6 +286,8 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
           counterparty_name: tx.new_counterparty?.name ?? tx.counterparty_name,
           counterparty_id: tx.counterparty_id || added.get(tx.new_counterparty?.name.toLowerCase() ?? "") || "",
           category_id: tx.category_id || "",
+          // Лишили загальну: після імпорту запропонуємо уточнити.
+          category_unsure: tx.type !== "transfer" && (!tx.category_id || !!tx.category_unsure),
           type: tx.type,
         }));
       return batchCreateTransactionsApi(payload);

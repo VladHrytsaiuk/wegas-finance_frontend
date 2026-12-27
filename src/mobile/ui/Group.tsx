@@ -25,7 +25,6 @@ const SectionHead = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-variant-numeric: tabular-nums;
 `;
 
 const SectionTitle = styled.h2`
@@ -275,7 +274,6 @@ const RowSubtitle = styled.span<{ $wrap?: boolean }>`
   font-size: 14px;
   line-height: 1.35;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
   white-space: ${(p) => (p.$wrap ? "normal" : "nowrap")};
   overflow: hidden;
   text-overflow: ellipsis;
@@ -305,7 +303,10 @@ export const Amount = styled.span<{ $tone?: "income" | "default" | "muted" }>`
   }
 `;
 
+/* Однаково широкі цифри потрібні лише сумам у стовпчику. У датах, відсотках і
+   реченнях Onest робить із них дірки: «1 9 грудня». */
 export const Meta = styled.span`
+  font-variant-numeric: normal;
   font-size: 14px;
   line-height: 1.35;
   color: var(--m-label-2);
@@ -427,6 +428,12 @@ export function PaneLink({ to, $compact, children }: { to: string; $compact: boo
     </RowLink>
   );
 }
+
+/** Значок вкладеного рядка: відступ показує, що рядок належить верхньому. */
+export const Indent = styled.span`
+  display: flex;
+  padding-left: 22px;
+`;
 
 interface RowProps {
   leading?: ReactNode;

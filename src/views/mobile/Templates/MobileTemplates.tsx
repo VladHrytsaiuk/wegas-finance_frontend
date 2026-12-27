@@ -39,7 +39,6 @@ const Total = styled.div`
   gap: 4px;
   font-size: 15px;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
 
   strong {
     font-size: 34px;

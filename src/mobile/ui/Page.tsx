@@ -209,7 +209,6 @@ const HeroNote = styled.div`
   font-size: 15px;
   line-height: 1.4;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
 `;
 
 interface DetailHeroProps {

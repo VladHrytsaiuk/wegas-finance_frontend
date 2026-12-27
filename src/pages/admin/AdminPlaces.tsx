@@ -4,6 +4,7 @@ import { HiPlus } from "react-icons/hi2";
 
 import { QuietButton } from "../../desktop/QuietButton";
 import { useAdminAction } from "../../hooks/Admin/useAdminAction";
+import { useShopLogo } from "../../hooks/useShopLogo";
 import { usePageTitle } from "../../hooks/usePageTitle";
 import { ConfirmSheet } from "../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput, Switch } from "../../mobile/ui/Field";
@@ -49,6 +50,7 @@ export default function AdminPlaces() {
   const [open, setOpen] = useState(false);
   // Щоразу чиста форма, навіть для того самого запису.
   const [opening, setOpening] = useState(0);
+  const shopLogo = useShopLogo();
   const restore = useAdminAction(restorePlaceApi, () => "Повернуто в список");
 
   if (places.isError && !places.data) return <LoadProblem onRetry={places.refetch} />;
@@ -86,7 +88,7 @@ export default function AdminPlaces() {
                     onClick={() => show(p)}
                     leading={<InvestAccountTile account={{ kind: p.kind, institution: p.name }} />}
                     title={p.name}
-                    trailing={!p.logo && <Meta>без логотипа</Meta>}
+                    trailing={!p.logo && !shopLogo(p.name) && <Meta>без логотипа</Meta>}
                     chevron
                   />
                 ))}
@@ -124,6 +126,7 @@ function PlaceSheet({ open, onOpenChange, place }: { open: boolean; onOpenChange
   );
   const set = (change: Partial<InvestPlaceInput>) => setForm((f) => ({ ...f, ...change }));
   const [confirm, setConfirm] = useState(false);
+  const ready = useShopLogo()(form.name);
   const save = useAdminAction(
     (input: InvestPlaceInput) => savePlaceApi(input, place?.id),
     () => (place ? "Збережено" : "Додано"),
@@ -153,12 +156,13 @@ function PlaceSheet({ open, onOpenChange, place }: { open: boolean; onOpenChange
           <Row title="Основна валюта" trailing={<Segmented label="Валюта" options={CURRENCIES} value={form.currency} onChange={(currency) => set({ currency })} />} />
           <LogoRows
             logo={form.logo}
-            preview={form.logo ? <Tile logo={form.logo} size={30} /> : <InvestAccountTile account={{ kind: form.kind, institution: "" }} size={30} />}
+            preview={form.logo ? <Tile logo={form.logo} size={30} /> : <InvestAccountTile account={{ kind: form.kind, institution: ready ? form.name : "" }} size={30} />}
+            builtIn={!!ready}
             onChange={(logo) => set({ logo })}
           />
           <Row title="Спершу поповнення, потім купівля" trailing={<Switch label="Спершу поповнення, потім купівля" checked={form.track_cash} onChange={(track_cash) => set({ track_cash })} />} />
         </Group>
-        <Footnote>{LOGO_NOTE} Побачать усі, хто веде інвестиції.</Footnote>
+        <Footnote>{ready && !form.logo ? "Логотип узято з контрагента з такою назвою. " : ""}{LOGO_NOTE} Побачать усі, хто веде інвестиції.</Footnote>
       </Section>
       {place && (
         <Group>

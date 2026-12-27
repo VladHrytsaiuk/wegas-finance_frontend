@@ -11,12 +11,11 @@ import type { Account } from "../../../services/apiAccounts";
 import { getUsersApi } from "../../../services/apiUsers";
 import type { Category, Counterparty } from "../../../types";
 import type { ExtendedTransaction } from "../../../components/import/ImportTypes";
-import { categoryLabel } from "../../../mobile/categoryLabel";
 import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
-import { AccountValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
+import { AccountValue, CategoryValue, CounterpartyValue } from "../../../mobile/ui/PickedValue";
 import { AccountPicker, CategoryPicker } from "../AddSheet/Pickers";
 import { CounterpartyPicker, type CounterpartyType, type NewCounterparty } from "../AddSheet/CounterpartyPicker";
 import { numberField } from "../../../mobile/numberField";
@@ -165,7 +164,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
             <Row
               onClick={() => setPicker("category")}
               title="Категорія"
-              trailing={<Meta>{categoryLabel(categories, catId) ?? "Без категорії"}</Meta>}
+              trailing={<CategoryValue categories={categories} id={catId} empty="Без категорії" />}
               chevron
             />
           </Group>

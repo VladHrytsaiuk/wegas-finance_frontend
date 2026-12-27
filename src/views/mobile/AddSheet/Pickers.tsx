@@ -12,7 +12,9 @@ import { accountBank } from "../../../mobile/accountBank";
 import { AccountTile } from "../../../mobile/accountTile";
 import { Sheet } from "../../../mobile/ui/Sheet";
 import { AccountGroups } from "../../../mobile/ui/AccountGroups";
-import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
+import { Section, Group, Indent, Row, Meta } from "../../../mobile/ui/Group";
+import { Footnote } from "../../../mobile/ui/Field";
+import { matches, startsWith } from "../../../mobile/search";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Tile } from "../../../mobile/ui/Tile";
 
@@ -30,75 +32,125 @@ interface CategoryPickerProps {
   onSelect: (id: string) => void;
   /** Пункт «без власної категорії» зверху (значення ""). */
   noneLabel?: string;
+  /** Найчастіші категорії, перші найважливіші. */
+  frequent?: string[];
 }
 
-// Категорії згруповані за батьківською: батьківська теж вибирається.
-export function CategoryPicker({
-  open,
-  onOpenChange,
-  categories,
-  value,
-  onSelect,
-  noneLabel,
-}: CategoryPickerProps) {
+// Дерево категорій. Спершу видно часті й розділи, підкатегорії відкриває дотик.
+// Пошук розгортає знайдене, і кожна підкатегорія стоїть під своїм розділом.
+export function CategoryPicker({ open, onOpenChange, categories, value, onSelect, noneLabel, frequent = [] }: CategoryPickerProps) {
   const [query, setQuery] = useState("");
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const searching = !!query.trim();
 
   const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const parents = categories.filter((c) => !c.parent_id);
-    return parents
-      .map((parent) => {
-        const children = categories.filter((c) => c.parent_id === parent.id);
-        const items = [parent, ...children].filter(
-          (c) => !q || c.name.toLowerCase().includes(q),
-        );
-        return { parent, items };
+    const ids = new Set(categories.map((c) => c.id));
+    const roots = categories.filter((c) => !c.parent_id || !ids.has(c.parent_id));
+    const all = roots.map((root) => ({ root, own: true, kids: categories.filter((c) => c.parent_id === root.id) }));
+    if (!query.trim()) return all;
+    const rank = (g: (typeof all)[number]) => (startsWith(g.root.name, query) ? 0 : g.kids.some((k) => startsWith(k.name, query)) ? 1 : g.own ? 2 : 3);
+    return all
+      .map(({ root, kids }) => {
+        const own = matches(root.name, query);
+        return { root, own, kids: own ? kids : kids.filter((k) => matches(`${root.name} ${k.name}`, query)) };
       })
-      .filter((g) => g.items.length > 0);
+      .filter((g) => g.own || g.kids.length > 0)
+      .sort((x, y) => rank(x) - rank(y));
   }, [categories, query]);
 
+  const close = (next: boolean) => {
+    if (!next) {
+      setQuery("");
+      setToggled({});
+    }
+    onOpenChange(next);
+  };
   const pick = (id: string) => {
     onSelect(id);
-    setQuery("");
-    onOpenChange(false);
+    close(false);
   };
+  const mark = (id: string) => (id === value ? <Check aria-label="Обрано" /> : undefined);
+  const picked = categories.find((c) => c.id === value);
+  const often = searching ? [] : frequent.flatMap((id) => categories.find((c) => c.id === id) ?? []).slice(0, 5);
 
   return (
-    <Sheet nested open={open} onOpenChange={onOpenChange} title="Категорія">
+    <Sheet nested open={open} onOpenChange={close} title="Категорія">
       <SearchField value={query} onChange={setQuery} label="Пошук категорії" />
-      {noneLabel && !query && (
+      {noneLabel && !searching && (
         <Group>
-          <Row
-            onClick={() => pick("")}
-            title={noneLabel}
-            trailing={value === "" ? <Check aria-label="Обрано" /> : undefined}
-          />
+          <Row onClick={() => pick("")} title={noneLabel} trailing={mark("")} />
         </Group>
       )}
-      {groups.map(({ parent, items }) => (
-        <Section
-          key={parent.id}
-          caption={items.length > 1 ? parent.name : undefined}
-        >
+      {often.length > 0 && (
+        <Section caption="Часті">
           <Group>
-            {items.map((c) => (
+            {often.map((c) => (
               <Row
                 key={c.id}
                 onClick={() => pick(c.id)}
                 leading={<Tile iconName={c.icon} color={c.color} size={30} />}
-                title={
-                  c.id === parent.id && items.length > 1
-                    ? `${c.name} загалом`
-                    : c.name
-                }
-                trailing={
-                  c.id === value ? <Check aria-label="Обрано" /> : undefined
-                }
+                title={c.name}
+                subtitle={categories.find((p) => p.id === c.parent_id)?.name}
+                trailing={mark(c.id)}
               />
             ))}
           </Group>
         </Section>
-      ))}
+      )}
+      {groups.length > 0 ? (
+        <Section caption={often.length > 0 ? "Усі категорії" : undefined}>
+          <Group>
+            {groups.flatMap(({ root, own, kids }) => {
+              const tile = <Tile iconName={root.icon} color={root.color} size={30} />;
+              const children = kids.map((c) => (
+                <Row
+                  key={c.id}
+                  onClick={() => pick(c.id)}
+                  leading={
+                    <Indent>
+                      <Tile iconName={c.icon} color={c.color} size={28} />
+                    </Indent>
+                  }
+                  title={c.name}
+                  trailing={mark(c.id)}
+                />
+              ));
+              // Розділ без збігу лише підказує, де лежить знайдене: Enter його не візьме.
+              if (searching) return [<Row key={root.id} onClick={own ? () => pick(root.id) : undefined} leading={tile} title={own ? root.name : <Meta>{root.name}</Meta>} trailing={mark(root.id)} />, ...children];
+              if (!kids.length) return [<Row key={root.id} onClick={() => pick(root.id)} leading={tile} title={root.name} trailing={mark(root.id)} />];
+              const unfolded = toggled[root.id] ?? (picked?.id === root.id || picked?.parent_id === root.id);
+              return [
+                <Row
+                  key={root.id}
+                  onClick={() => setToggled({ ...toggled, [root.id]: !unfolded })}
+                  expanded={unfolded}
+                  leading={tile}
+                  title={root.name}
+                  subtitle={unfolded ? undefined : kids.map((k) => k.name).join(", ")}
+                />,
+                ...(unfolded
+                  ? [
+                      <Row
+                        key={`${root.id}-all`}
+                        onClick={() => pick(root.id)}
+                        leading={
+                          <Indent>
+                            <Tile iconName={root.icon} color={root.color} size={28} />
+                          </Indent>
+                        }
+                        title={`${root.name} загалом`}
+                        trailing={mark(root.id)}
+                      />,
+                      ...children,
+                    ]
+                  : []),
+              ];
+            })}
+          </Group>
+        </Section>
+      ) : (
+        <Footnote>Такої категорії немає. Спробуйте інше слово.</Footnote>
+      )}
     </Sheet>
   );
 }
@@ -133,9 +185,8 @@ export function AccountPicker({
   const banks = useBanks();
 
   const owners = useMemo(() => {
-    const q = query.trim().toLowerCase();
     const visible = accounts
-      .filter((a) => !q || `${a.name} ${accountBank(a, banks)}`.toLowerCase().includes(q))
+      .filter((a) => matches(`${a.name} ${accountBank(a, banks)}`, query))
       .sort(
         (a, b) =>
           Number(!!a.is_synced) - Number(!!b.is_synced) ||

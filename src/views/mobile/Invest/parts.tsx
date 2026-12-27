@@ -29,6 +29,7 @@ import styled from "styled-components";
 import type { AssetClass, InvestAccountKind, InvestCurrency, InvestSlice, OperationType } from "../../../services/apiInvest";
 import { desk } from "../../../desktop/pane";
 import { useBanks } from "../../../hooks/useBanks";
+import { useShopLogo } from "../../../hooks/useShopLogo";
 import { bankLogoOf, findBank } from "../../../mobile/bankLogo";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { Tile } from "../../../mobile/ui/Tile";
@@ -64,9 +65,11 @@ const ACCOUNT_ICON: Record<InvestAccountKind, ReactNode> = {
 export function InvestAccountTile({ account, size }: { account: { kind: InvestAccountKind; institution: string }; size?: number }) {
   const { data: places } = usePlaces();
   const banks = useBanks();
+  const shopLogo = useShopLogo();
   const name = account.institution.trim().toLowerCase();
   const own = name ? places?.find((p) => p.name.toLowerCase() === name)?.logo : "";
-  const logo = own || (account.kind === "bank" ? bankLogoOf(findBank(banks, account.institution)) : null);
+  // Той самий логотип, що вже є в контрагента з такою назвою, вдруге не завантажують.
+  const logo = own || shopLogo(account.institution) || (account.kind === "bank" ? bankLogoOf(findBank(banks, account.institution)) : null);
   return <Tile logo={logo} icon={ACCOUNT_ICON[account.kind]} tint="gray" size={size} />;
 }
 
@@ -141,7 +144,6 @@ export const Lead = styled.p`
   font-size: 16px;
   line-height: 1.45;
   color: var(--m-label-2);
-  font-variant-numeric: tabular-nums;
   text-wrap: pretty;
 
   strong {

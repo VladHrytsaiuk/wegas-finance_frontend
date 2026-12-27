@@ -8,12 +8,11 @@ import styled from "styled-components";
 import { useSettings } from "../../../context/SettingsContext";
 import { useExchangeRates } from "../../../hooks/useExchangeRates";
 import { useUserRole } from "../../../hooks/useUserRole";
-import { categoryLabel } from "../../../mobile/categoryLabel";
 import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
-import { Group, Meta, Row } from "../../../mobile/ui/Group";
+import { Group, Row } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
-import { AccountValue } from "../../../mobile/ui/PickedValue";
+import { AccountValue, CategoryValue } from "../../../mobile/ui/PickedValue";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { sellAsset } from "../../../services/apiAssets";
 import { getCategoriesApi } from "../../../services/apiCategories";
@@ -170,7 +169,7 @@ export function SellSheet({ asset, onClose }: { asset: Asset; onClose: () => voi
                 <Row
                   onClick={() => setPicker("category")}
                   title="Категорія"
-                  trailing={<Meta>{categoryId ? categoryLabel(categories, categoryId) : "Обрати"}</Meta>}
+                  trailing={<CategoryValue categories={categories} id={categoryId} empty="Обрати" />}
                   chevron
                 />
               </>
