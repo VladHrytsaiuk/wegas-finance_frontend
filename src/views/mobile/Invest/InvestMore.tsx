@@ -71,7 +71,9 @@ export default function InvestMore() {
   return (
     <Screen>
       <LargeTitle title="Ще" />
-      <WorkspaceSwitch />
+      <div data-tour="space">
+        <WorkspaceSwitch />
+      </div>
       {sections.map((section, i) => (
         <Section key={i} caption={section.caption}>
           <Group>

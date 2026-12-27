@@ -148,9 +148,12 @@ function MobileMore() {
   return (
     <Screen>
       <LargeTitle title="Ще" />
-      <WorkspaceSwitch />
+      <div data-tour="space">
+        <WorkspaceSwitch />
+      </div>
       {sections.map((section, index) => (
-        <Section key={index} caption={section.caption}>
+        <div key={index} data-tour={`more-${index}`}>
+        <Section caption={section.caption}>
           <Group>
             {section.items.map((item) => (
               <Row
@@ -164,6 +167,7 @@ function MobileMore() {
             ))}
           </Group>
         </Section>
+        </div>
       ))}
       <Group>
         <Row

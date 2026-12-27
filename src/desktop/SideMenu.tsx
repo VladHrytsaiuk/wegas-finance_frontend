@@ -326,7 +326,7 @@ export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
       {narrow ? (
         <WorkspaceSwitch narrow />
       ) : (
-        <Switch>
+        <Switch data-tour="space">
           <WorkspaceSwitch />
         </Switch>
       )}
@@ -342,7 +342,7 @@ export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
 
       <Scroll>
         {GROUPS[mode].map((group, i) => (
-          <div key={i}>
+          <div key={i} data-tour={`menu-${mode}-${i}`}>
             {group.title && <GroupTitle $narrow={narrow}>{group.title}</GroupTitle>}
             {group.items.map((item) => (
               <Item

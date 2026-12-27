@@ -223,7 +223,7 @@ export function MemberAvatars({ data }: BlockProps) {
 export function TotalBalance({ data }: BlockProps) {
   const isMobile = useIsMobile();
   return (
-    <div>
+    <div data-tour="balance">
       <BalanceHead>
         <Label>{data.isMine ? "На моїх рахунках" : data.person ? `На рахунках: ${data.person.name}` : "Усього на рахунках"}</Label>
         {isMobile && <ScopeSwitch />}
@@ -280,7 +280,7 @@ export function MonthCard({ data, compared }: BlockProps & { /** Порівня�
   const scale = Math.max(data.monthExpense, data.monthIncome, 1);
   const diff = data.monthExpense - data.prevMonthExpense;
   return (
-    <Month to="/statistics">
+    <Month to="/statistics" data-tour="month">
       <Flow>
         <FlowHead>
           <span>Витрати за {month}</span>
@@ -315,6 +315,7 @@ export function AttentionList({ data }: BlockProps) {
   const refused = waiting.filter((entry) => entry.error).length;
   if (data.attention.length === 0 && waiting.length === 0) return null;
   return (
+    <div data-tour="attention">
     <Section title="Потребує уваги">
       <Group>
         {waiting.length > 0 && (
@@ -342,6 +343,7 @@ export function AttentionList({ data }: BlockProps) {
         ))}
       </Group>
     </Section>
+    </div>
   );
 }
 
@@ -399,6 +401,7 @@ export function PlansList({ data }: BlockProps) {
 export function RecentList({ data }: BlockProps) {
   if (data.recent.length === 0) return null;
   return (
+    <div data-tour="recent">
     <Section title="Останні операції" action={<SectionAction to="/transactions">Усі</SectionAction>}>
       <Group>
         {data.recent.map((tx) => (
@@ -413,5 +416,6 @@ export function RecentList({ data }: BlockProps) {
         ))}
       </Group>
     </Section>
+    </div>
   );
 }

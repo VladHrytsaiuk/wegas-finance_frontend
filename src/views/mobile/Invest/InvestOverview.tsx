@@ -73,6 +73,7 @@ export default function InvestOverview() {
   ];
   const next = stepList.findIndex((s) => !s.done);
   const start = !stepList.every((s) => s.done) && (
+    <div data-tour="invest-start">
     <Section title={empty ? undefined : "Завершіть налаштування"}>
       <Group>
         {stepList.map((s, i) => (
@@ -93,6 +94,7 @@ export default function InvestOverview() {
         ))}
       </Group>
     </Section>
+    </div>
   );
 
   const freeBlock = free && (
@@ -194,7 +196,7 @@ export default function InvestOverview() {
       ]}
     >
       <Stack $gap={18}>
-        <div>
+        <div data-tour="invest-value">
           <Label>Зараз усе разом коштує</Label>
           <Big>
             <MoneyText value={show(data.value)} />

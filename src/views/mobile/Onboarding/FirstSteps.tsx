@@ -11,12 +11,16 @@ import {
 } from "react-icons/hi2";
 
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { useUserRole } from "../../../hooks/useUserRole";
 import { TextAction } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
+import { Hasyk } from "../../../mobile/ui/Hasyk";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import type { useMobileOverview } from "../Overview/useMobileOverview";
 import { ADD_EVENT, useOnboarding } from "./state";
+import { Tour } from "./Tour";
+import { findTarget, overviewTour, type TourStep } from "./tours";
 
 // «Перші кроки»: чотири справи, після яких застосунок уже корисний. Крок
 // відмічається сам, щойно це видно з даних.
@@ -92,6 +96,15 @@ const Say = styled.div`
   }
 `;
 
+const Figure = styled.div`
+  display: flex;
+  justify-content: center;
+
+  [data-hasyk] {
+    translate: none !important;
+  }
+`;
+
 const Numbered = styled.ol`
   margin: 0;
   padding: 0 0 8px 22px;
@@ -107,16 +120,10 @@ const Numbered = styled.ol`
   }
 `;
 
-const TOUR = [
-  { title: "Скільки є", text: "Головна сума — це всі гроші на рахунках. Дотик по ній покаже, де саме вони лежать, а око поруч сховає суми." },
-  { title: "Скільки пішло", text: "Нижче — витрати й доходи місяця та порівняння з минулим за ті самі дні." },
-  { title: "Що потребує уваги", text: "Чеки на розбір, строки, борги й комуналка. Якщо там порожньо, усе гаразд." },
-];
-
-function Speech({ title, text }: { title: string; text: string }) {
+function Speech({ title, text, plain }: { title: string; text: string; plain?: boolean }) {
   return (
     <Say>
-      <img src="/OurBranding/hasyk/avatar-tato.svg" alt="" width={48} height={48} />
+      {!plain && <img src="/OurBranding/hasyk/avatar-tato.svg" alt="" width={48} height={48} />}
       <div>
         <h3>{title}</h3>
         <p>{text}</p>
@@ -133,9 +140,10 @@ interface FirstStepsProps {
 
 export function FirstSteps({ data, steps, onAddAccount }: FirstStepsProps) {
   const isMobile = useIsMobile();
-  const [open, setOpen] = useState<"overview" | "home" | null>(null);
-  const [page, setPage] = useState(0);
+  const [open, setOpen] = useState<"home" | null>(null);
+  const [tour, setTour] = useState<TourStep[]>();
   const { passed, count, complete, hide } = steps;
+  const { isStartupper: isChild } = useUserRole();
 
   const step = (done: boolean, icon: React.ReactNode, title: string, subtitle: string, onClick: () => void) => (
     <Row
@@ -157,6 +165,7 @@ export function FirstSteps({ data, steps, onAddAccount }: FirstStepsProps) {
 
   return (
     <>
+      <div data-tour="steps">
       <Section title={`Перші кроки: ${count} з 4`} action={<Hide type="button" onClick={hide}>Сховати</Hide>}>
         <Group>
           {step(passed.account, <HiOutlineCreditCard size={20} />, "Додайте рахунок", "Картка, готівка чи скарбничка: те, чим платите щодня", onAddAccount)}
@@ -168,8 +177,8 @@ export function FirstSteps({ data, steps, onAddAccount }: FirstStepsProps) {
             () => window.dispatchEvent(new Event(ADD_EVENT)),
           )}
           {step(passed.overview, <HiOutlineEye size={20} />, "Гляньте на Огляд", "Скільки є, скільки пішло і що потребує уваги", () => {
-            setPage(0);
-            setOpen("overview");
+            // Лише те, що зараз є на екрані.
+            setTour(overviewTour(isChild).filter((s) => findTarget(s.target!)));
           })}
           {step(
             passed.home,
@@ -188,27 +197,19 @@ export function FirstSteps({ data, steps, onAddAccount }: FirstStepsProps) {
           </Group>
         )}
       </Section>
+      </div>
 
-      <Sheet
-        open={open === "overview"}
-        onOpenChange={(o) => !o && close()}
-        title={`Огляд: ${page + 1} з ${TOUR.length}`}
-        cancelLabel="Закрити"
-        footer={
-          <PrimaryButton
-            type="button"
-            onClick={() => {
-              if (page < TOUR.length - 1) return setPage(page + 1);
-              complete("overview");
-              close();
-            }}
-          >
-            {page < TOUR.length - 1 ? "Далі" : "Зрозуміло"}
-          </PrimaryButton>
-        }
-      >
-        <Speech {...TOUR[page]} />
-      </Sheet>
+      {tour && (
+        <Tour
+          label="Знайомство з Оглядом"
+          steps={tour}
+          finish="Зрозуміло"
+          onClose={(done) => {
+            if (done) complete("overview");
+            setTour(undefined);
+          }}
+        />
+      )}
 
       <Sheet
         open={open === "home"}
@@ -223,7 +224,10 @@ export function FirstSteps({ data, steps, onAddAccount }: FirstStepsProps) {
       >
         {isMobile ? (
           <>
-            <Speech title="Я житиму поруч з іншими" text="Поставте мене на головний екран, і відкриватимусь одним дотиком, без адресного рядка." />
+            <Figure>
+              <Hasyk pose="telefon" width={150} />
+            </Figure>
+            <Speech title="Я житиму поруч з іншими" text="Поставте мене на головний екран, і відкриватимусь одним дотиком, без адресного рядка." plain />
             {isApple() ? (
               <Numbered>
                 <li>Відкрийте цю сторінку в Safari.</li>
