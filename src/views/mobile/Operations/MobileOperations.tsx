@@ -21,6 +21,7 @@ import { Section, Group, Meta } from "../../../mobile/ui/Group";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { SearchField } from "../../../mobile/ui/SearchField";
+import { ToTop } from "../../../mobile/ui/ToTop";
 import { TxRow } from "../../../mobile/ui/TxRow";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 import { ScreenState } from "../../../mobile/ui/Loader";
@@ -265,6 +266,7 @@ function MobileOperations() {
           <Sentinel ref={sentinelRef} />
         </>
       )}
+      <ToTop />
     </Screen>
   );
 }

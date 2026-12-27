@@ -27,6 +27,7 @@ import { SearchField } from "../mobile/ui/SearchField";
 import { Segmented } from "../mobile/ui/Segmented";
 import { parseDecimal } from "../mobile/decimal";
 import { Skeleton, SkeletonScreen } from "../mobile/ui/Skeleton";
+import { ToTop } from "../mobile/ui/ToTop";
 import { useTxRow } from "../mobile/ui/useTxRow";
 import { getAccountsApi } from "../services/apiAccounts";
 import { getCategoriesApi } from "../services/apiCategories";
@@ -577,6 +578,7 @@ export default function DesktopOperations() {
           counterparties={counterparties as unknown as Counterparty[]}
         />
       )}
+      <ToTop />
     </Screen>
   );
 
