@@ -35,6 +35,7 @@ const Assets = lazyPage(() => import("../views/mobile/Assets/MobileAssets"));
 const Asset = lazyPage(() => import("../views/mobile/Assets/MobileAsset"));
 const Templates = lazyPage(() => import("../views/mobile/Templates/MobileTemplates"));
 const Payments = lazyPage(() => import("../views/mobile/Payments/MobilePayments"));
+const Week = lazyPage(() => import("../views/mobile/Week/MobileWeek"));
 const Reminders = lazyPage(() => import("../views/mobile/Reminders/MobileReminders"));
 const Shopping = lazyPage(() => import("../views/mobile/Shopping/MobileShopping"));
 const ShoppingList = lazyPage(() => import("../views/mobile/Shopping/MobileShoppingList"));
@@ -64,6 +65,7 @@ const SCREENS: Record<string, (isMobile: boolean) => Preloadable[]> = {
   reminders: () => [Reminders],
   templates: () => [Templates],
   payments: () => [Payments],
+  week: () => [Week],
   shopping: () => [Shopping, ShoppingList],
   wishlist: () => [Wishlist, WishlistItems],
   utility: () => [Utility, Meter],
@@ -145,6 +147,14 @@ export function PaymentsPage() {
   return (
     <BoardPage>
       <Payments />
+    </BoardPage>
+  );
+}
+
+export function WeekPage() {
+  return (
+    <BoardPage>
+      <Week />
     </BoardPage>
   );
 }

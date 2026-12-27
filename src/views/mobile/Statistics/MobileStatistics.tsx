@@ -349,7 +349,16 @@ export default function MobileStatistics() {
     <Empty pose="statystyka" title={`За цей період немає ${flow === "expense" ? "витрат" : "доходів"}`}>Змініть період чи рахунки.</Empty>
   ) : null;
 
-  const largest = <LargestList flow={flow} filters={filters} categories={categories} />;
+  const largest = (
+    <>
+      <LargestList flow={flow} filters={filters} categories={categories} />
+      {flow === "expense" && (
+        <Group>
+          <Row to="/week" title="Підсумок тижня" subtitle="Куди пішло, що вийшло краще й що попереду" wrapSubtitle chevron />
+        </Group>
+      )}
+    </>
+  );
 
   const phone = (content: React.ReactNode) => (
     <>

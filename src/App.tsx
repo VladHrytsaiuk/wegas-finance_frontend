@@ -39,6 +39,7 @@ import {
   RemindersPage,
   TemplatesPage,
   PaymentsPage,
+  WeekPage,
   MorePage,
   OperationsPage,
   OverviewPage,
@@ -361,6 +362,10 @@ function AppRoutes() {
             <Route
               path="payments"
               element={withRouteSuspense(<PaymentsPage />)}
+            />
+            <Route
+              path="week"
+              element={withRouteSuspense(<WeekPage />)}
             />
             <Route
               path="reminders"

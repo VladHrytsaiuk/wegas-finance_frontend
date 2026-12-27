@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { HiXMark } from "react-icons/hi2";
 import styled from "styled-components";
@@ -5,6 +6,7 @@ import styled from "styled-components";
 import { desk } from "../../../desktop/pane";
 import { Hasyk } from "../../../mobile/ui/Hasyk";
 import type { HasykTip } from "./hasykTip";
+import { WhySheet } from "./WhySheet";
 
 // Порада Гасика на фірмовому зеленому: одна фраза, одна дія. Закрити можна
 // хрестиком, тоді ця порада більше не повертається.
@@ -104,6 +106,36 @@ const Action = styled(Link)`
   }
 `;
 
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+`;
+
+const Why = styled.button`
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--m-on-brand-2);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--m-on-brand);
+  }
+
+  &:focus-visible {
+    outline-color: var(--m-on-brand) !important;
+  }
+`;
+
 const Close = styled.button`
   position: absolute;
   top: 0;
@@ -128,20 +160,29 @@ const Close = styled.button`
 `;
 
 export function HasykCard({ tip, onHide }: { tip: HasykTip; onHide: () => void }) {
+  const [asking, setAsking] = useState(false);
   return (
     <Box aria-label="Порада Гасика">
       <Words>
         <h2>{tip.title}</h2>
         {tip.text && <p>{tip.text}</p>}
-        <Action to={tip.to} state={tip.state}>
-          {tip.action}
-        </Action>
+        <Actions>
+          <Action to={tip.to} state={tip.state}>
+            {tip.action}
+          </Action>
+          {tip.why && (
+            <Why type="button" aria-haspopup="dialog" onClick={() => setAsking(true)}>
+              Звідки це?
+            </Why>
+          )}
+        </Actions>
       </Words>
       {/* У свята навколо Гасика конфеті: щоб він сам не був дрібним, малюнок більший. */}
       <Hasyk pose={tip.pose} width={tip.pose === "tsil" ? 164 : 132} plays={2} />
       <Close type="button" aria-label="Сховати пораду" onClick={onHide}>
         <HiXMark size={18} aria-hidden="true" />
       </Close>
+      {tip.why && <WhySheet open={asking} onOpenChange={setAsking} title={tip.title} why={tip.why} />}
     </Box>
   );
 }
