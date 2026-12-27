@@ -163,7 +163,7 @@ function PlaceSheet({ open, onOpenChange, place }: { open: boolean; onOpenChange
           />
           <Row title="Спершу поповнення, потім купівля" trailing={<Switch label="Спершу поповнення, потім купівля" checked={form.track_cash} onChange={(track_cash) => set({ track_cash })} />} />
         </Group>
-        <Footnote>{ready && !form.logo ? "Логотип узято з контрагента з такою назвою. " : ""}{LOGO_HINT} Побачать усі, хто веде інвестиції.</Footnote>
+        <Footnote>{ready && !form.logo ? "Логотип для цієї назви вже є. " : ""}{LOGO_HINT} Побачать усі, хто веде інвестиції.</Footnote>
       </Section>
       {place && (
         <Group>

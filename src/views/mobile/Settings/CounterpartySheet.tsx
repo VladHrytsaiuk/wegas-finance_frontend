@@ -10,6 +10,7 @@ import { useDebounce } from "../../../hooks/useDebounce";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { forgetNameApi, getBankNamesApi, rememberNamesApi } from "../../../services/apiCounterpartyNames";
 import { NO_NAMES, offerNames, refreshNames } from "../../../mobile/bankNames";
+import { brandLogo } from "../../../mobile/brandLogo";
 import { CounterpartyTile } from "../../../mobile/counterpartyTile";
 import { AppearancePicker } from "../../../mobile/ui/AppearancePicker";
 import { BankNames } from "../../../mobile/ui/BankNames";
@@ -49,7 +50,10 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
   const [type, setType] = useState<CpKind>((counterparty?.type as CpKind) ?? defaultType);
   const [name, setName] = useState(counterparty?.name ?? "");
   const [icon, setIcon] = useState(counterparty?.icon || DEFAULT_ICON[(counterparty?.type as CpKind) ?? defaultType]);
-  const [logo, setLogo] = useState(counterparty?.logo ?? "");
+  // null: у новому записі логотип ще не чіпали, тож відомий бренд підставляємо за назвою.
+  const [chosenLogo, setLogo] = useState<string | null>(counterparty ? (counterparty.logo ?? "") : null);
+  const ready = brandLogo(name);
+  const logo = chosenLogo ?? ready ?? "";
   // Запис посилається на файл, якого немає: поводимось, ніби логотипа ще не додали.
   const [missing, setMissing] = useState("");
   const hasLogo = !!logo && missing !== logo;
@@ -176,6 +180,9 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
                 title="Логотип"
                 trailing={<Meta>{hasLogo ? "Прибрати" : logo ? "Файлу немає, завантажити" : "Завантажити"}</Meta>}
               />
+              {!hasLogo && ready && (
+                <Row onClick={() => setLogo(ready)} leading={<Tile logo={ready} size={30} />} title="Є готовий логотип" trailing={<Meta>Поставити</Meta>} />
+              )}
             </>
           )}
           <Row

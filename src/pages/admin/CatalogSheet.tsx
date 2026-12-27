@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { useArchiveCatalog, useSaveCatalog } from "../../hooks/Admin/useAdminCatalog";
 import { AppearancePicker } from "../../mobile/ui/AppearancePicker";
 import { NO_NAMES } from "../../mobile/bankNames";
+import { brandLogo } from "../../mobile/brandLogo";
 import { BankNames } from "../../mobile/ui/BankNames";
 import { ConfirmSheet } from "../../mobile/ui/ConfirmSheet";
 import { Footnote, RowInput } from "../../mobile/ui/Field";
@@ -72,7 +73,10 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
   const parent = groups.find((g) => g.id === parentId);
   const [color, setColor] = useState(record?.color || parent?.color || DEFAULT_COLOR[draft.type] || "#64748b");
   const [icon, setIcon] = useState(record ? (record.icon ?? "") : isCounterparty ? DEFAULT_ICON[draft.type] : "HiTag");
-  const [logo, setLogo] = useState(record?.logo ?? "");
+  // null: у новому записі логотип ще не чіпали, тож відомий бренд підставляємо за назвою.
+  const [chosenLogo, setLogo] = useState<string | null>(record ? (record.logo ?? "") : null);
+  const ready = isCounterparty && type !== "person" ? brandLogo(name) : null;
+  const logo = chosenLogo ?? ready ?? "";
   // Запис посилається на файл, якого немає: поводимось, ніби логотипа ще не додали.
   const [missing, setMissing] = useState("");
   const hasLogo = !!logo && missing !== logo;
@@ -180,6 +184,9 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
               title="Логотип"
               trailing={<Meta>{hasLogo ? "Прибрати" : logo ? "Файлу немає, завантажити" : "Завантажити"}</Meta>}
             />
+          )}
+          {!hasLogo && ready && (
+            <Row onClick={() => setLogo(ready)} leading={<Tile logo={ready} size={30} />} title="Є готовий логотип" trailing={<Meta>Поставити</Meta>} />
           )}
           {canNest && (
             <Row

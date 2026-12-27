@@ -1,4 +1,5 @@
 import api from "./Axios";
+import { brandLogo } from "../mobile/brandLogo";
 import { type Counterparty, type CounterpartyCategory } from "../types/index";
 
 // --- COUNTERPARTIES ---
@@ -10,7 +11,9 @@ export const getCounterpartiesApi = async () => {
 
 // При створенні ми тепер можемо передати category_id
 export const createCounterpartyApi = async (data: Partial<Counterparty>) => {
-  const response = await api.post<Counterparty>("/counterparties", data);
+  // Швидке створення (панель «+», імпорт, регулярні) про логотип не питає: відомий ставимо самі.
+  const ready = data.logo === undefined && data.type !== "person" ? brandLogo(data.name) : null;
+  const response = await api.post<Counterparty>("/counterparties", ready ? { ...data, logo: ready } : data);
   return response.data;
 };
 
