@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { isToday, isYesterday } from "date-fns";
@@ -11,6 +11,7 @@ import {
   beginPasskeyApi,
   finishPasskeyApi,
   getPasskeysApi,
+  passkeySeenApi,
   removePasskeyApi,
   type Passkey,
 } from "../../../services/apiPasskeys";
@@ -44,10 +45,10 @@ const LOCK: { value: LockAfter; label: string }[] = [
   { value: "15", label: "15 хв" },
 ];
 
-function lastUsed({ last_used_at, created_at }: Passkey) {
-  const day = (at: number) => (isToday(at) ? "сьогодні" : isYesterday(at) ? "вчора" : formatDate(at));
-  return last_used_at ? `Останній вхід: ${day(last_used_at)}` : `Увімкнено: ${day(created_at)}`;
-}
+const day = (at: number) => (isToday(at) ? "сьогодні" : isYesterday(at) ? "вчора" : formatDate(at));
+
+/** Пристрої ключа. Ключ із iCloud чи Google один на кілька пристроїв, тож рядків більше, ніж ключів. */
+const devicesOf = (key: Passkey) => (key.devices?.length ? key.devices : [{ name: key.device, at: key.last_used_at || key.created_at, here: false }]);
 
 export function PasskeySection() {
   const userId = localStorage.getItem("user_id") ?? "";
@@ -61,7 +62,20 @@ export function PasskeySection() {
   // Ключ могли вимкнути з іншого пристрою: вірити самій памʼятці не можна.
   const mine = keys ? keys.filter((key) => here.includes(key.id)) : null;
   const on = mine ? mine.length > 0 : here.length > 0;
-  const others = keys?.filter((key) => !here.includes(key.id)) ?? [];
+  const isHere = (key: Passkey, device: { here: boolean }) => device.here && here.includes(key.id);
+  const rows = (keys ?? [])
+    .flatMap((key) => devicesOf(key).map((device) => ({ key, device })))
+    .sort((a, b) => Number(isHere(b.key, b.device)) - Number(isHere(a.key, a.device)) || b.device.at - a.device.at);
+  const shared = keys?.some((key) => devicesOf(key).length > 1);
+
+  // Ключ приїхав сюди через iCloud чи Google: сервер ще не знає про цей пристрій.
+  const unseen = mine?.find((key) => key.devices && !key.devices.some((device) => device.here))?.id;
+  useEffect(() => {
+    if (!unseen) return;
+    passkeySeenApi(unseen)
+      .then((seen) => queryClient.setQueryData<Passkey[]>(KEYS, (old) => old?.map((key) => (key.id === seen.id ? seen : key))))
+      .catch(() => {});
+  }, [unseen, queryClient]);
 
   const { take, prepare } = usePrepared(beginPasskeyApi, biometrics === true && !on);
   const name = biometricName();
@@ -120,6 +134,7 @@ export function PasskeySection() {
 
   const busy = enable.isPending || remove.isPending || !keys;
   const synced = removing?.some((key) => key.synced);
+  const together = (removing ?? []).flatMap((key) => devicesOf(key).map((device) => device.name)).filter(Boolean);
 
   return (
     <>
@@ -155,30 +170,31 @@ export function PasskeySection() {
               setLock(after);
             }}
           />
-          <Footnote>Щоб ніхто не побачив ваших грошей, якщо телефон лежить розблокований.</Footnote>
+          <Footnote>Щоб ніхто не побачив ваших грошей, якщо пристрій лежить розблокований. На кожному пристрої це налаштовується окремо.</Footnote>
         </Section>
       )}
 
-      {others.length > 0 && (
-        <Section caption={on ? "Де ще ввімкнено" : "Де ввімкнено"}>
+      {rows.length > 0 && (
+        <Section caption="Де ввімкнено">
           <Group>
-            {others.map((key) => (
+            {rows.map(({ key, device }) => (
               <Row
-                key={key.id}
+                key={`${key.id} ${device.name}`}
                 onClick={() => setRemoving([key])}
                 leading={
                   <Tile
-                    icon={/iPhone|Android/.test(key.device) ? <HiOutlineDevicePhoneMobile size={18} /> : <HiOutlineComputerDesktop size={18} />}
+                    icon={/iPhone|Android/.test(device.name) ? <HiOutlineDevicePhoneMobile size={18} /> : <HiOutlineComputerDesktop size={18} />}
                     tint="gray"
                     size={30}
                   />
                 }
-                title={key.device || "Раніше доданий ключ"}
-                subtitle={lastUsed(key)}
+                title={device.name || "Раніше доданий ключ"}
+                subtitle={isHere(key, device) ? "Цей пристрій" : `Востаннє: ${day(device.at)}`}
                 chevron
               />
             ))}
           </Group>
+          {shared && <Footnote>Пристрої з одним акаунтом Apple чи Google мають спільний ключ, тож і вимикаються разом.</Footnote>}
         </Section>
       )}
 
@@ -186,7 +202,9 @@ export function PasskeySection() {
         open={!!removing?.length}
         onOpenChange={(open) => !open && setRemoving(null)}
         message={
-          synced
+          together.length > 1
+            ? `Вимкнути вхід без пароля? Ключ спільний, тож вимкнеться всюди, де він є: ${together.join("; ")}.`
+            : synced
             ? "Вимкнути вхід без пароля? Цей ключ спільний для ваших пристроїв з одним акаунтом Apple чи Google, тож вимкнеться на всіх."
             : "Вимкнути вхід без пароля? Далі тут потрібні будуть email і пароль."
         }

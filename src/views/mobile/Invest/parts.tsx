@@ -31,6 +31,8 @@ import { desk } from "../../../desktop/pane";
 import { useBanks } from "../../../hooks/useBanks";
 import { useShopLogo } from "../../../hooks/useShopLogo";
 import { bankLogoOf, findBank } from "../../../mobile/bankLogo";
+import { Meta } from "../../../mobile/ui/Group";
+import { WithLogo } from "../../../mobile/ui/PickedValue";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { Tile } from "../../../mobile/ui/Tile";
 import { classColor, isNegative, isZero, percent, signed } from "./format";
@@ -71,6 +73,17 @@ export function InvestAccountTile({ account, size }: { account: { kind: InvestAc
   // Той самий логотип, що вже є в контрагента з такою назвою, вдруге не завантажують.
   const logo = own || shopLogo(account.institution) || (account.kind === "bank" ? bankLogoOf(findBank(banks, account.institution)) : null);
   return <Tile logo={logo} icon={ACCOUNT_ICON[account.kind]} tint="gray" size={size} />;
+}
+
+/** Обраний рахунок у рядку: логотип і назва, як у рахунків бюджету. */
+export function InvestAccountValue({ account, name, empty = "Оберіть" }: { account?: { name: string; kind: InvestAccountKind; institution: string }; name?: string; empty?: string }) {
+  if (!account) return <Meta data-picked="">{name || empty}</Meta>;
+  return (
+    <WithLogo data-picked="">
+      <InvestAccountTile account={account} size={24} />
+      <span>{account.name}</span>
+    </WithLogo>
+  );
 }
 
 const OPERATION_ICON: Record<OperationType, ReactNode> = {

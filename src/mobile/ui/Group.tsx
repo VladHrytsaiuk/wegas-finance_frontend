@@ -48,20 +48,32 @@ const SectionTitle = styled.h2`
   }
 `;
 
+const Period = styled.span`
+  font-weight: 450;
+  letter-spacing: 0;
+  color: var(--m-label-2);
+  white-space: nowrap;
+`;
+
 interface SectionProps {
   title?: string;
+  /** За який час цифри блоку: «за грудень». */
+  period?: string;
   caption?: string;
   action?: ReactNode;
   children: ReactNode;
 }
 
-export function Section({ title, caption, action, children }: SectionProps) {
+export function Section({ title, period, caption, action, children }: SectionProps) {
   const heading = title ?? caption;
   return (
     <SectionWrap>
       {heading && (
         <SectionHead>
-          <SectionTitle>{heading}</SectionTitle>
+          <SectionTitle>
+            {heading}
+            {period && <Period> {period}</Period>}
+          </SectionTitle>
           {action}
         </SectionHead>
       )}

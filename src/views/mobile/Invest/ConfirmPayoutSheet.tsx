@@ -4,7 +4,8 @@ import toast from "react-hot-toast";
 
 import { confirmPayoutApi, type InvestPayout } from "../../../services/apiInvest";
 import { Footnote } from "../../../mobile/ui/Field";
-import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { Group, Row, Section } from "../../../mobile/ui/Group";
+import { NamedAccountValue } from "../../../mobile/ui/PickedValue";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { CardPicker, useCardCandidates } from "./CardPicker";
 import { isPositive, subtract, toInput, toNum } from "./decimal";
@@ -64,7 +65,7 @@ export function ConfirmPayoutSheet({ payout, onClose }: { payout: InvestPayout; 
           <Row title={payout.name} subtitle={payout.account_name} />
           <NumberRow title="Отримали" unit={payout.currency} value={amount} onChange={setAmount} />
           <DateRow title="Дата" max={today()} value={date} onChange={setDate} />
-          {toCard && <Row onClick={() => setPicking(true)} title="Куди прийшли" trailing={<Meta>{finance?.label ?? "Не вказано"}</Meta>} chevron />}
+          {toCard && <Row onClick={() => setPicking(true)} title="Куди прийшли" trailing={<NamedAccountValue id={finance?.account_id} name={finance?.label} empty="Не вказано" />} chevron />}
           {other && <NumberRow title="Зарахувалося" unit={finance.currency} value={toInput(finance.amount)} onChange={(value) => setCard({ ...finance, amount: toNum(value) })} />}
         </Group>
         {toCard && (

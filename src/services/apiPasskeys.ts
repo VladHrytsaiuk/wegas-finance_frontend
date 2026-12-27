@@ -16,6 +16,15 @@ export interface Passkey {
   synced: boolean;
   created_at: number;
   last_used_at: number;
+  /** Усі пристрої, де цим ключем користуються (старий сервер їх не знає). */
+  devices?: PasskeyDevice[];
+}
+
+export interface PasskeyDevice {
+  name: string;
+  at: number;
+  /** Той, з якого зараз питають. */
+  here: boolean;
 }
 
 export interface Ceremony<T> {
@@ -24,6 +33,8 @@ export interface Ceremony<T> {
 }
 
 export const getPasskeysApi = async () => (await api.get<Passkey[]>("/users/passkeys")).data;
+/** «Цей ключ є і на мені»: щоб пристрій зі спільним ключем був у списку. */
+export const passkeySeenApi = async (id: string) => (await api.post<Passkey>(`/users/passkeys/${id}/seen`)).data;
 export const removePasskeyApi = async (id: string) => {
   await api.delete(`/users/passkeys/${id}`);
 };

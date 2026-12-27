@@ -42,6 +42,9 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
   const [name, setName] = useState(counterparty?.name ?? "");
   const [icon, setIcon] = useState(counterparty?.icon || DEFAULT_ICON[(counterparty?.type as CpKind) ?? defaultType]);
   const [logo, setLogo] = useState(counterparty?.logo ?? "");
+  // Запис посилається на файл, якого немає: поводимось, ніби логотипа ще не додали.
+  const [missing, setMissing] = useState("");
+  const hasLogo = !!logo && missing !== logo;
   const [categoryId, setCategoryId] = useState(counterparty?.category_id ?? "");
   const [appearance, setAppearance] = useState(false);
   const [pickCategory, setPickCategory] = useState(false);
@@ -124,16 +127,16 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
           ) : (
             <>
               <Row
-                onClick={logo ? undefined : () => setAppearance(true)}
-                leading={<CounterpartyTile cp={preview} category={category} />}
+                onClick={hasLogo ? undefined : () => setAppearance(true)}
+                leading={<CounterpartyTile cp={preview} category={category} onLogoError={() => setMissing(logo)} />}
                 title="Іконка"
-                trailing={logo ? <Meta>Замінена логотипом</Meta> : undefined}
-                chevron={!logo}
+                trailing={hasLogo ? <Meta>Замінена логотипом</Meta> : undefined}
+                chevron={!hasLogo}
               />
               <Row
-                onClick={logo ? () => setLogo("") : () => fileInput.current?.click()}
+                onClick={hasLogo ? () => setLogo("") : () => fileInput.current?.click()}
                 title="SVG-логотип"
-                trailing={<Meta>{logo ? "Прибрати" : "Завантажити"}</Meta>}
+                trailing={<Meta>{hasLogo ? "Прибрати" : logo ? "Файлу немає, завантажити" : "Завантажити"}</Meta>}
               />
             </>
           )}

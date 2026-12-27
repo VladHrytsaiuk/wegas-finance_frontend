@@ -8,6 +8,7 @@ import { saveInvestOperationApi, type InvestAccount, type InvestOperation, type 
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 import { Footnote, RowInput, TextAction } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { NamedAccountValue } from "../../../mobile/ui/PickedValue";
 import { ActivityIndicator } from "../../../mobile/ui/Loader";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
@@ -37,7 +38,7 @@ import {
   type FormKind,
   type OperationForm,
 } from "./operationForm";
-import { InvestAccountTile } from "./parts";
+import { InvestAccountTile, InvestAccountValue } from "./parts";
 import { showError, useInstruments, useKinds, usePortfolio, useRefreshInvest } from "./useInvest";
 import { balanceText } from "../../../utils/privacy";
 
@@ -188,7 +189,7 @@ export function OperationSheet({ open, onOpenChange, onUpload, operation, start 
   const priced = withAsset && !isMoney && !!spec.quantity && showAmount && f.kind !== "redemption" && f.kind !== "coins_in";
   const foreignTax = f.kind === "payout" && (withAsset ? kind?.class === "stocks" || kind?.class === "funds" || kind?.class === "deposits" : true);
   const accountRow = (a: InvestAccount | undefined, label: string, target: Picker) => (
-    <Row onClick={() => setPicker(target)} title={label} trailing={<Meta>{a?.name ?? "Оберіть"}</Meta>} chevron />
+    <Row onClick={() => setPicker(target)} title={label} trailing={<InvestAccountValue account={a} />} chevron />
   );
 
   return (
@@ -306,7 +307,7 @@ export function OperationSheet({ open, onOpenChange, onUpload, operation, start 
             <Row
               onClick={() => setPicker("card")}
               title={direction === "out" ? "Звідки гроші" : "Куди прийшли"}
-              trailing={<Meta>{finance?.label || linkedBefore || "Не вказано"}</Meta>}
+              trailing={<NamedAccountValue id={finance?.account_id} name={finance?.label || linkedBefore} empty="Не вказано" />}
               chevron
             />
             {finance?.account_id && finance.currency !== f.currency && (

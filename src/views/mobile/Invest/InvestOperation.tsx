@@ -18,9 +18,9 @@ import { add, multiply, subtract } from "./decimal";
 import { dayText, exact, isPayout, price, quantity, signed, SOURCE_NAME } from "./format";
 import { InvestAdd } from "./lazySheets";
 import { Lazy } from "./layout";
-import { Change, Notice, OperationTile } from "./parts";
+import { Change, InvestAccountValue, Notice, OperationTile } from "./parts";
 import { operationAmount } from "./rows";
-import { showError, useRefreshInvest } from "./useInvest";
+import { showError, usePortfolio, useRefreshInvest } from "./useInvest";
 
 // Одна операція: що сталося, за яким курсом і з якої картки були гроші.
 
@@ -30,6 +30,8 @@ export default function InvestOperation() {
   const refresh = useRefreshInvest();
   const [editing, setEditing] = useState(false);
   const [linking, setLinking] = useState(false);
+  const { data: portfolio } = usePortfolio();
+  const accountOf = (accountId?: string | null) => portfolio?.accounts.find((a) => a.id === accountId);
   const query = useQuery({ queryKey: ["invest", "operation", id], queryFn: () => getInvestOperationApi(id), enabled: !!id });
   const { data: op } = query;
   usePageTitle(op?.title ?? "Операція");
@@ -121,8 +123,8 @@ export default function InvestOperation() {
           </Notice>
         )}
         <Group>
-          <Row to={`/investments/portfolio/account/${op.account_id}`} title={op.to_account_name ? "Звідки" : "Рахунок"} trailing={<Meta>{op.account_name}</Meta>} chevron />
-          {op.to_account_name && <Row to={`/investments/portfolio/account/${op.to_account_id}`} title="Куди" trailing={<Meta>{op.to_account_name}</Meta>} chevron />}
+          <Row to={`/investments/portfolio/account/${op.account_id}`} title={op.to_account_name ? "Звідки" : "Рахунок"} trailing={<InvestAccountValue account={accountOf(op.account_id)} name={op.account_name} />} chevron />
+          {op.to_account_name && <Row to={`/investments/portfolio/account/${op.to_account_id}`} title="Куди" trailing={<InvestAccountValue account={accountOf(op.to_account_id)} name={op.to_account_name} />} chevron />}
           {op.instrument_name && <Row to={`/investments/portfolio/${op.instrument_id}`} title="Актив" trailing={<Meta>{op.instrument_name}</Meta>} chevron />}
           {Number(op.quantity) > 0 && op.unit !== op.currency && <Row title={op.type === "swap" ? "Віддали" : "Кількість"} trailing={<Meta>{quantity(op.quantity, op.unit)}</Meta>} />}
           {op.type === "swap" && <Row to={`/investments/portfolio/${op.to_instrument_id}`} title="Отримали" trailing={<Meta>{quantity(op.to_quantity, op.to_unit)}</Meta>} chevron />}

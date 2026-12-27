@@ -91,6 +91,7 @@ export default function MobileMeter() {
       "accounts",
       "transactions",
       "stats",
+      "budgets",
     ]) {
       queryClient.invalidateQueries({ queryKey: [key] });
     }

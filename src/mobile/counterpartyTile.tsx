@@ -28,12 +28,14 @@ interface CounterpartyTileProps {
   cp: Pick<Counterparty, "logo" | "icon" | "type">;
   category?: Pick<CounterpartyCategory, "icon" | "color">;
   size?: number;
+  onLogoError?: () => void;
 }
 
 export function CounterpartyTile({
   cp,
   category,
   size = 30,
+  onLogoError,
 }: CounterpartyTileProps) {
   const icon = knownIcon(cp.icon);
   if (cp.logo || icon) {
@@ -43,6 +45,7 @@ export function CounterpartyTile({
         iconName={icon}
         color={category?.color}
         size={size}
+        onLogoError={onLogoError}
       />
     );
   }

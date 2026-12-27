@@ -66,6 +66,9 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
   const [color, setColor] = useState(record?.color || parent?.color || DEFAULT_COLOR[draft.type] || "#64748b");
   const [icon, setIcon] = useState(record ? (record.icon ?? "") : isCounterparty ? DEFAULT_ICON[draft.type] : "HiTag");
   const [logo, setLogo] = useState(record?.logo ?? "");
+  // Запис посилається на файл, якого немає: поводимось, ніби логотипа ще не додали.
+  const [missing, setMissing] = useState("");
+  const hasLogo = !!logo && missing !== logo;
   const [appearance, setAppearance] = useState(false);
   const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
@@ -147,16 +150,16 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
           />
           <Row
             onClick={() => setAppearance(true)}
-            leading={<Tile logo={logo} iconName={icon || parent?.icon} color={isCounterparty ? parent?.color : color} size={30} />}
+            leading={<Tile logo={logo} iconName={icon || parent?.icon} color={isCounterparty ? parent?.color : color} size={30} onLogoError={() => setMissing(logo)} />}
             title={isCounterparty ? "Іконка" : "Вигляд"}
-            trailing={<Meta>{logo ? "Замінена логотипом" : isCounterparty ? "" : "Колір, іконка"}</Meta>}
+            trailing={<Meta>{hasLogo ? "Замінена логотипом" : isCounterparty ? "" : "Колір, іконка"}</Meta>}
             chevron
           />
           {isCounterparty && (
             <Row
-              onClick={logo ? () => setLogo("") : () => fileInput.current?.click()}
+              onClick={hasLogo ? () => setLogo("") : () => fileInput.current?.click()}
               title="SVG-логотип"
-              trailing={<Meta>{logo ? "Прибрати" : "Завантажити"}</Meta>}
+              trailing={<Meta>{hasLogo ? "Прибрати" : logo ? "Файлу немає, завантажити" : "Завантажити"}</Meta>}
             />
           )}
           {canNest && (

@@ -20,7 +20,7 @@ import { amountHeld, countryName, dayText, daysTo, exact, isZero, money, percent
 import { InvestAdd } from "./lazySheets";
 import { Lazy } from "./layout";
 import type { FormKind } from "./operationForm";
-import { Change, ClassTile, Facts, Gain } from "./parts";
+import { Change, ClassTile, Facts, Gain, InvestAccountValue } from "./parts";
 import { PriceSheet } from "./PriceSheet";
 import { OperationRow, PayoutRow } from "./rows";
 import { useInstrumentCard, usePortfolio } from "./useInvest";
@@ -257,7 +257,7 @@ function Card({ data, onBack }: { data: InvestInstrumentCard; onBack: () => void
 
         <Section title="Про актив">
           <Group>
-            {holdings.length === 1 && <Row to={`/investments/portfolio/account/${holdings[0].account_id}`} title="Рахунок" trailing={<Meta>{accountName(holdings[0].account_id)}</Meta>} chevron />}
+            {holdings.length === 1 && <Row to={`/investments/portfolio/account/${holdings[0].account_id}`} title="Рахунок" trailing={<InvestAccountValue account={portfolio?.accounts.find((a) => a.id === holdings[0].account_id)} empty="" />} chevron />}
             {bond && Number(x.nominal) > 0 && <Row title="Номінал" trailing={<Meta>{exact(x.nominal, x.currency)}</Meta>} />}
             {bond && Number(x.rate) > 0 && <Row title="Купон" trailing={<Meta>{percent(x.rate, 2)} на рік</Meta>} />}
             {held && Number(data.accrued) > 0 && !deposit && <Row title="Накопичений купон" subtitle="Уже враховано в ціні" trailing={<Meta>{exact(data.accrued, x.currency)}</Meta>} />}

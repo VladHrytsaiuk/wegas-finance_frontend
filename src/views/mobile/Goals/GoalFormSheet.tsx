@@ -16,6 +16,7 @@ import { CURRENCY_CHOICES, CURRENCY_SYMBOLS } from "../../../utils/currency";
 import { moneyInput, parseMinor } from "../../../mobile/decimal";
 import { getUploadedFileUrl } from "../../../utils/helpers";
 import { Section, Group, Row, Meta } from "../../../mobile/ui/Group";
+import { AccountValue } from "../../../mobile/ui/PickedValue";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
@@ -347,10 +348,7 @@ export function GoalFormSheet({
                 onClick={() => setPicker("account")}
                 title="Рахунок"
                 trailing={
-                  <Meta>
-                    {existing?.name ??
-                      (availableAccounts.length ? "Оберіть" : "Немає вільних")}
-                  </Meta>
+                  <AccountValue account={existing} empty={availableAccounts.length ? "Оберіть" : "Немає вільних"} />
                 }
                 chevron
               />

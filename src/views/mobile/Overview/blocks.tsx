@@ -15,6 +15,7 @@ import {
   HiOutlineBuildingLibrary,
 } from "react-icons/hi2";
 
+import { thisMonth } from "./thisMonth";
 import { desk } from "../../../desktop/pane";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { AvatarFace } from "../../../mobile/ui/Avatar";
@@ -275,7 +276,7 @@ export function StartSteps({ data, onAddAccount }: BlockProps & { onAddAccount: 
 }
 
 export function MonthCard({ data, compared }: BlockProps & { /** Порівняння з минулим місяцем уже сказав Гасик. */ compared?: boolean }) {
-  const month = format(new Date(), "LLLL", { locale: data.language === "uk" ? uk : enUS });
+  const month = thisMonth(data.language);
   // «1–24 листопада»: ті самі дні минулого місяця, з якими порівнюємо. Цілим словом, щоб не рвалось на тире.
   const prevDays = <NoWrap>1–{format(data.prevMonthEnd, "d MMMM", { locale: data.language === "uk" ? uk : enUS })}</NoWrap>;
   const money = (minor: number) => formatMoney(minor, data.currency, data.language, false);
@@ -286,14 +287,14 @@ export function MonthCard({ data, compared }: BlockProps & { /** Порівня�
     <Month to="/statistics" data-tour="month">
       <Flow>
         <FlowHead>
-          <span>Витрати за {month}</span>
+          <span>Витрати {month}</span>
           <strong>{money(data.monthExpense)}</strong>
         </FlowHead>
         <ProgressBar pct={(data.monthExpense / scale) * 100} color="var(--m-chart-expense)" height={8} />
       </Flow>
       <Flow>
         <FlowHead>
-          <span>Доходи за {month}</span>
+          <span>Доходи {month}</span>
           <strong>{money(data.monthIncome)}</strong>
         </FlowHead>
         <ProgressBar pct={(data.monthIncome / scale) * 100} color="var(--m-chart-income)" height={8} />
@@ -359,7 +360,7 @@ export function AttentionList({ data }: BlockProps) {
 export function BudgetList({ data, limit = 3 }: BlockProps & { limit?: number }) {
   if (data.budgets.length === 0) return null;
   return (
-    <Section title="Бюджети" action={<SectionAction to="/budgets">Усі</SectionAction>}>
+    <Section title="Бюджети" period={thisMonth(data.language)} action={<SectionAction to="/budgets">Усі</SectionAction>}>
       <Group>
         {byFullness(data.budgets)
           .slice(0, limit)

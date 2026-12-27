@@ -32,6 +32,7 @@ import {
 } from "../views/mobile/Overview/blocks";
 import { HasykCard } from "../views/mobile/Overview/HasykCard";
 import { FirstSteps, type FirstStepsState } from "../views/mobile/Onboarding/FirstSteps";
+import { thisMonth } from "../views/mobile/Overview/thisMonth";
 import type { HasykTip } from "../views/mobile/Overview/hasykTip";
 import type { useMobileOverview } from "../views/mobile/Overview/useMobileOverview";
 import { TrendChart } from "../views/mobile/Statistics/TrendChart";
@@ -121,7 +122,7 @@ function MonthTrend({ data }: { data: Data }) {
   const openDays = (p: TrendPoint) =>
     navigate(`/transactions?${new URLSearchParams({ filter: "expense", period: "custom", from: format(p.date, "yyyy-MM-dd"), to: format(p.end, "yyyy-MM-dd") })}`);
   return (
-    <Section title="Динаміка витрат" action={<SectionAction to="/statistics?period=month">Статистика</SectionAction>}>
+    <Section title="Динаміка витрат" period={thisMonth(language)} action={<SectionAction to="/statistics?period=month">Статистика</SectionAction>}>
       <TrendChart points={points} unit={unit} color="var(--m-chart-expense)" currency={currency} language={language} height={200} onPick={openDays} />
     </Section>
   );
@@ -140,6 +141,7 @@ function MonthTop({ data, by }: { data: Data; by: "category" | "counterparty" })
   return (
     <Section
       title={by === "category" ? "Витрати за категоріями" : "Витрати за контрагентами"}
+      period={thisMonth(language)}
       action={<SectionAction to={`/statistics?period=month${by === "category" ? "" : "&by=counterparty"}`}>Усі</SectionAction>}
     >
       <Group>

@@ -44,6 +44,8 @@ interface TileProps {
   color?: string;
   tint?: Tint;
   size?: number;
+  /** Файлу логотипа немає: форма має сказати про це, а не лише показати іконку. */
+  onLogoError?: () => void;
 }
 
 const isHex = (value?: string) => !!value && /^#[0-9a-f]{6}$/i.test(value);
@@ -68,6 +70,7 @@ export function Tile({
   color,
   tint = "gray",
   size = 36,
+  onLogoError,
 }: TileProps) {
   // Логотип, якого немає на сервері, замінюємо звичайною іконкою, а не знаком питання.
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
@@ -87,7 +90,10 @@ export function Tile({
           width={size}
           height={size}
           loading="lazy"
-          onError={() => setFailedLogo(logo)}
+          onError={() => {
+            setFailedLogo(logo);
+            onLogoError?.();
+          }}
         />
       </Box>
     );

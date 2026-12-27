@@ -31,6 +31,7 @@ import { safeExternalUrl } from "../../../utils/safeUrl";
 import { lineText } from "../../../mobile/lineText";
 import { categoryLabel } from "../../../mobile/categoryLabel";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
+import { NamedAccountValue } from "../../../mobile/ui/PickedValue";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { MoreMenu } from "../../../mobile/ui/MoreMenu";
 import { NavBar } from "../../../mobile/ui/NavBar";
@@ -598,7 +599,7 @@ export default function MobileInboxEntry() {
           {entry.selected_account && (
             <Row
               title="Рахунок"
-              trailing={<Meta>{entry.selected_account.name}</Meta>}
+              trailing={<NamedAccountValue id={entry.selected_account.id} name={entry.selected_account.name} />}
             />
           )}
           {source?.payment_provider?.trim() && <Row title="Оплата" trailing={<Meta>{source.payment_provider.trim()}</Meta>} />}
