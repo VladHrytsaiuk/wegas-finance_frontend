@@ -16,6 +16,7 @@ import {
   HiExclamationTriangle,
   HiOutlineArrowTopRightOnSquare,
   HiOutlineCamera,
+  HiOutlineListBullet,
   HiOutlineUser,
   HiPlus,
 } from "react-icons/hi2";
@@ -67,6 +68,8 @@ import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { CategoryPicker } from "../AddSheet/Pickers";
+import { useAsked } from "../../../hooks/useAsked";
+import { ingestReceiptXmlApi, linkInboxTransactionApi } from "../../../services/apiInbox";
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
 import { initialForRepeat } from "../AddSheet/editState";
 import { templateFromTransaction } from "../Templates/templates";
@@ -201,6 +204,8 @@ const errorMessage = (error: unknown) =>
     : "Щось пішло не так";
 
 /** id — операція, показана поруч зі стрічкою на ПК без власної адреси. */
+const isReceiptXml = (file: File) => /\.xml$/i.test(file.name) || /\bxml$/.test(file.type);
+
 export default function MobileTransaction({ id }: { id?: string }) {
   const { transactionId: routeId = "" } = useParams();
   const transactionId = id ?? routeId;
@@ -215,9 +220,9 @@ export default function MobileTransaction({ id }: { id?: string }) {
     message: string;
     actions: ConfirmAction[];
   }>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<false | "all" | "items">(false);
   const review = useCategoryReview();
-  const [pickingCategory, setPickingCategory] = useState(false);
+  const [pickingCategory, setPickingCategory] = useAsked("category");
   const [repeating, setRepeating] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -329,6 +334,35 @@ export default function MobileTransaction({ id }: { id?: string }) {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
+  // Чек може бути і фото, і файлом XML: з файлу сервер сам дістане позиції.
+  const addReceipt = useMutation({
+    mutationFn: async (file: File) => {
+      const entry = await ingestReceiptXmlApi(file);
+      const linkedTo = entry.matched_transaction_id;
+      if (entry.status === "linked" && linkedTo) return { entry, linked: linkedTo === transactionId };
+      try {
+        await linkInboxTransactionApi(entry.id, transactionId);
+        return { entry, linked: true };
+      } catch {
+        // Сума чи рахунок не збіглися: чек уже в «Чеках», людина вирішить там.
+        return { entry, linked: false };
+      }
+    },
+    onSuccess: ({ entry, linked }) => {
+      refresh();
+      if (linked) return void toast.success("Чек додано");
+      toast.error(entry.status === "linked" ? "Цей чек уже належить іншій операції" : "Чек не збігається з цією операцією. Він чекає в «Чеках»");
+      navigate(`/inbox/${entry.id}`);
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+  const attach = (files: File[]) => {
+    const xml = files.find(isReceiptXml);
+    const photos = files.filter((f) => !isReceiptXml(f));
+    if (photos.length) addPhotos.mutate(photos);
+    if (xml) addReceipt.mutate(xml);
+  };
+
   const deletePhoto = useMutation({
     mutationFn: async (target: { photoId?: string; all?: boolean }) =>
       target.photoId && !target.all
@@ -427,6 +461,9 @@ export default function MobileTransaction({ id }: { id?: string }) {
 
   const items = (tx.items || []).filter((i) => i && (i.name || i.total_amount));
   const itemsTotal = items.reduce((sum, i) => sum + (i.total_amount || 0), 0);
+  // Витрату без позицій можна розписати: чеком або руками.
+  const canList = type === "expense" && !items.length && receiptSources.length === 0;
+  const attaching = addPhotos.isPending || addReceipt.isPending;
   const receiptUrl = safeExternalUrl(
     receiptSources.find((s) => s.source_type === "url" && s.source_url)
       ?.source_url,
@@ -478,7 +515,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
             label="Дії з операцією"
             disabled={remove.isPending}
             actions={[
-              { label: "Змінити", icon: editIcon, onSelect: () => setEditing(true) },
+              { label: "Змінити", icon: editIcon, onSelect: () => setEditing("all") },
               // Прощений борг повторно не «прощають».
               ...(tx.is_forgiveness ? [] : [{ label: "Повторити", icon: <HiOutlineArrowPath size={20} aria-hidden="true" />, onSelect: () => setRepeating(true) }]),
               ...(isDebt ? [] : [{ label: "Зберегти як шаблон", icon: <HiOutlineBookmark size={20} aria-hidden="true" />, onSelect: () => setSaving(true) }]),
@@ -679,15 +716,27 @@ export default function MobileTransaction({ id }: { id?: string }) {
           </Section>
         )}
 
-        {photoUrls.length === 0 ? (
+        {(photoUrls.length === 0 || canList) && (
           <Group>
-            <Row
-              onClick={() => photoInput.current?.click()}
-              leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
-              title={addPhotos.isPending ? "Завантаження…" : "Додати фото чека"}
-            />
+            {photoUrls.length === 0 && (
+              <Row
+                onClick={attaching ? undefined : () => photoInput.current?.click()}
+                leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
+                title={attaching ? "Завантаження…" : canList ? "Додати чек" : "Додати фото чека"}
+                subtitle={canList ? "Фото або файл XML" : undefined}
+              />
+            )}
+            {canList && (
+              <Row
+                onClick={() => setEditing("items")}
+                leading={<HiOutlineListBullet size={22} color="var(--m-accent)" />}
+                title="Вписати, що купили"
+                subtitle="Назви й ціни вручну"
+              />
+            )}
           </Group>
-        ) : (
+        )}
+        {photoUrls.length > 0 && (
           <Section caption={`Фото · ${photoUrls.length}`}>
             <Photos>
               {photoUrls.map((url, index) => (
@@ -714,13 +763,13 @@ export default function MobileTransaction({ id }: { id?: string }) {
         <input
           ref={photoInput}
           type="file"
-          accept="image/*"
+          accept={canList ? ".xml,image/*" : "image/*"}
           multiple
           hidden
           onChange={(e) => {
             const files = Array.from(e.target.files || []);
             e.target.value = "";
-            if (files.length) addPhotos.mutate(files);
+            if (files.length) attach(files);
           }}
         />
 
@@ -857,7 +906,8 @@ export default function MobileTransaction({ id }: { id?: string }) {
       />
       {editing && (
         <AddSheet
-          open={editing}
+          open
+          startWithItems={editing === "items"}
           onOpenChange={(open) => !open && setEditing(false)}
           onUpload={() => undefined}
           transaction={tx}

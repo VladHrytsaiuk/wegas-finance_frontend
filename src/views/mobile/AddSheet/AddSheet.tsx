@@ -342,6 +342,8 @@ interface AddSheetProps {
   /** Після створення — напр. прив'язати чек до нової операції. */
   onCreated?: (transactionId: string) => Promise<void> | void;
   title?: string;
+  /** Одразу відкрити список товарів. */
+  startWithItems?: boolean;
   /** Валюта боргу чи рахунку за послугу: підставляється рахунок саме в ній. */
   preferCurrency?: string;
   /** Фото чека, з якого створюють операцію: щоб бачити суму, поки її вводять. */
@@ -363,6 +365,7 @@ export function AddSheet({
   prefill,
   onCreated,
   title,
+  startWithItems = false,
   preferCurrency,
   receiptPhoto,
   keepDraft = false,
@@ -405,7 +408,7 @@ export function AddSheet({
   const [photos, setPhotos] = useState<File[]>(resume?.draft.photos ?? []);
   const [note, setNote] = useState(init.note);
   const [templateId, setTemplateId] = useState(init.templateId);
-  const [picker, setPicker] = useState<Picker>(null);
+  const [picker, setPicker] = useState<Picker>(startWithItems ? "items" : null);
   // «Більше»: дата й час, теги, актив, фото — як «Додатково» у старій мобільній формі.
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [items, setItems] = useState<DraftItem[]>(init.items);

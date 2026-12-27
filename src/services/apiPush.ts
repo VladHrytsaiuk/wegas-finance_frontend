@@ -8,6 +8,11 @@ export interface PushSettings {
   waiting: boolean;
   week: boolean;
   invest: boolean;
+  /** Старий сервер цих трьох ще не знає. */
+  category?: boolean;
+  receipt?: boolean;
+  /** У копійках. */
+  receipt_from?: number;
   hide_amounts: boolean;
   quiet_from: number;
   quiet_to: number;

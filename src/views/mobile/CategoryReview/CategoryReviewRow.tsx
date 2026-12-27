@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useAsked } from "../../../hooks/useAsked";
 import { HiOutlineTag } from "react-icons/hi2";
 
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
@@ -26,7 +26,7 @@ export function CategoryReviewRow({ groups, onOpen }: { groups: ReviewGroup[]; o
 export function CategoryReviewBlock() {
   const { groups } = useCategoryReview();
   // Відкрите вікно лишається й після останньої відповіді: людина закриє його сама.
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useAsked("category");
   return (
     <>
       {groups.length > 0 && (

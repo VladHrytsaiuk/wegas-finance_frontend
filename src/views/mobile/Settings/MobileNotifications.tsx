@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import styled from "styled-components";
@@ -40,10 +40,12 @@ const Friend = styled(Hasyk)`
 
 const KEY = ["push"];
 
-const KINDS: { key: "reminders" | "money" | "waiting" | "week" | "invest"; label: string; hint: string }[] = [
+const KINDS: { key: "reminders" | "money" | "waiting" | "category" | "receipt" | "week" | "invest"; label: string; hint: string }[] = [
   { key: "reminders", label: "Платежі й нагадування", hint: "Коли підходить строк і в сам день" },
   { key: "money", label: "Гроші й бюджети", hint: "Не вистачить на платіж, бюджет майже вичерпано" },
   { key: "waiting", label: "Чекає на вас", hint: "Чеки й оплати, які не вдалося записати самим" },
+  { key: "category", label: "Уточнити категорію", hint: "Телефон записав оплату, а що це було, незрозуміло" },
+  { key: "receipt", label: "Попросити чек", hint: "Після великої покупки: продукти, аптека, товари для дому" },
   { key: "week", label: "Підсумок тижня", hint: "У неділю ввечері" },
   { key: "invest", label: "Інвестиції", hint: "Виплати, податки, збої підключень" },
 ];
@@ -56,11 +58,15 @@ const QUIET: { from: number; to: number; label: string }[] = [
   { from: 0, to: 8, label: "0:00–8:00" },
 ];
 
+const RECEIPT_FROM = [20000, 30000, 50000, 100000];
+const fromLabel = (cents: number) => `${cents / 100} ₴`;
+
 export default function MobileNotifications() {
   usePageTitle("Сповіщення");
   const queryClient = useQueryClient();
   const [support, setSupport] = useState(pushSupport);
   const [quiet, setQuiet] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [removing, setRemoving] = useState<PushDevice | null>(null);
 
   const { data: state, isLoading, isError, refetch } = useQuery({
@@ -166,14 +172,18 @@ export default function MobileNotifications() {
         <>
           <Section title="Про що писати">
             <Group>
-              {KINDS.map((kind) => (
-                <Row
-                  key={kind.key}
-                  title={kind.label}
-                  subtitle={kind.hint}
-                  wrapSubtitle
-                  trailing={<Switch label={kind.label} checked={settings[kind.key]} onChange={(value) => set({ [kind.key]: value })} />}
-                />
+              {KINDS.filter((kind) => settings[kind.key] !== undefined).map((kind) => (
+                <Fragment key={kind.key}>
+                  <Row
+                    title={kind.label}
+                    subtitle={kind.hint}
+                    wrapSubtitle
+                    trailing={<Switch label={kind.label} checked={!!settings[kind.key]} onChange={(value) => set({ [kind.key]: value })} />}
+                  />
+                  {kind.key === "receipt" && settings.receipt && (
+                    <Row onClick={() => setAsking(true)} title="Чек від суми" trailing={<Meta>{fromLabel(settings.receipt_from ?? 0)}</Meta>} chevron />
+                  )}
+                </Fragment>
               ))}
             </Group>
           </Section>
@@ -244,6 +254,12 @@ export default function MobileNotifications() {
         onOpenChange={setQuiet}
         message="Коли не турбувати"
         actions={QUIET.map((q) => ({ label: q.label === quietLabel ? `✓ ${q.label}` : q.label, onSelect: () => set({ quiet_from: q.from, quiet_to: q.to }) }))}
+      />
+      <ConfirmSheet
+        open={asking}
+        onOpenChange={setAsking}
+        message="Просити чек, коли покупка від"
+        actions={RECEIPT_FROM.map((from) => ({ label: from === settings.receipt_from ? `✓ ${fromLabel(from)}` : fromLabel(from), onSelect: () => set({ receipt_from: from }) }))}
       />
       <ConfirmSheet
         open={!!removing}
