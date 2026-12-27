@@ -28,6 +28,7 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        importScripts: ["/push-sw.js"],
         globPatterns: [
           "**/*.{js,css,html}",
           "assets/onest-*.woff2",
@@ -38,7 +39,7 @@ export default defineConfig({
           "hasyk/*.svg",
         ],
         // Потрібне лише для експорту: завантажиться, коли людина його натисне.
-        globIgnores: ["**/jspdf*", "**/exceljs*", "**/html2canvas*", "**/roboto*", "**/index.es*", "**/purify*"],
+        globIgnores: ["**/jspdf*", "**/exceljs*", "**/html2canvas*", "**/roboto*", "**/index.es*", "**/purify*", "push-sw.js"],
       },
       includeManifestIcons: false,
       manifest,

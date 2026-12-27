@@ -1,0 +1,257 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { uk } from "date-fns/locale";
+import toast from "react-hot-toast";
+import { HiOutlineKey } from "react-icons/hi2";
+
+import { useSettings } from "../../../context/SettingsContext";
+import { usePageTitle } from "../../../hooks/usePageTitle";
+import { useUserRole } from "../../../hooks/useUserRole";
+import { plural } from "../../../mobile/plural";
+import { ConfirmSheet, type ConfirmAction } from "../../../mobile/ui/ConfirmSheet";
+import { Empty } from "../../../mobile/ui/Empty";
+import { TextAction } from "../../../mobile/ui/Field";
+import { Amount, Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { ScreenState } from "../../../mobile/ui/Loader";
+import { ActionButton } from "../../../mobile/ui/Page";
+import { Tile } from "../../../mobile/ui/Tile";
+import { getAccountsApi } from "../../../services/apiAccounts";
+import {
+  assignPhoneApi,
+  deletePhoneKeyApi,
+  deletePhoneSourceApi,
+  discardPhoneOperationApi,
+  getPhoneApi,
+  type PhoneKey,
+  type PhoneOperation,
+  type PhoneSource,
+} from "../../../services/apiPhone";
+import { getUsersApi } from "../../../services/apiUsers";
+import { formatDate, formatMoney } from "../../../utils/helpers";
+import { AccountPicker } from "../AddSheet/Pickers";
+import { PhoneSetup } from "./PhoneSetup";
+import { PhoneTrySheet } from "./PhoneTrySheet";
+import { SettingsScreen } from "./SettingsScreen";
+import { errorText } from "./family";
+
+// Оплати з телефону: що чекає на рахунок, куди що пишемо, останні записи й підключення.
+
+const TITLE = "Оплати з телефону";
+const STATUS: Record<PhoneOperation["status"], string> = {
+  recorded: "Записано",
+  waiting: "Чекає на рахунок",
+  duplicate: "Уже було записано",
+  skipped: "Прийде з банку",
+};
+
+const when = (at: number) => format(new Date(at), "d MMMM, HH:mm", { locale: uk });
+const sum = (op: PhoneOperation) => (
+  <Amount $tone={op.type === "income" ? "income" : "default"}>
+    {op.type === "income" ? "+" : "−"}
+    {formatMoney(op.amount, op.currency)}
+  </Amount>
+);
+
+type Asking = { op: PhoneOperation } | { source: PhoneSource };
+
+export default function MobilePhone() {
+  usePageTitle(TITLE);
+  const queryClient = useQueryClient();
+  const { language } = useSettings();
+  const { user } = useUserRole();
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const [picking, setPicking] = useState<Asking | null>(null);
+  const [removing, setRemoving] = useState<PhoneKey | null>(null);
+  const [setup, setSetup] = useState(false);
+  const [secret, setSecret] = useState("");
+  const [trying, setTrying] = useState(false);
+
+  const { data: state, isLoading, isError, refetch } = useQuery({ queryKey: ["phone"], queryFn: getPhoneApi });
+  const { data: allAccounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
+  const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
+  const accounts = allAccounts.filter((a) => !a.is_group && !a.is_archived);
+  const nameOf = (id: string) => allAccounts.find((a) => a.id === id)?.name;
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["phone"] });
+  const failed = (error: unknown) => toast.error(errorText(error, "Не вдалося зберегти. Спробуйте ще раз."));
+
+  const assign = useMutation({
+    mutationFn: ({ target, account }: { target: Asking; account: string }) =>
+      assignPhoneApi({ ...("op" in target ? { operation_id: target.op.id } : { source_id: target.source.id }), account_id: account }),
+    onSuccess: (recorded, { account }) => {
+      toast.success(
+        !account
+          ? "Більше не записуємо"
+          : recorded
+            ? `Записано ${recorded} ${plural(recorded, "операцію", "операції", "операцій")}`
+            : "Рахунок запамʼятали",
+      );
+      if (recorded) for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    },
+    onError: failed,
+    onSettled: refresh,
+  });
+  const remove = useMutation({ mutationFn: (call: () => Promise<void>) => call(), onError: failed, onSettled: refresh });
+
+  if (isLoading || isError || !state) {
+    return (
+      <SettingsScreen title={TITLE} backLabel="Інтеграції" backTo="/settings/integrations">
+        {isLoading ? (
+          <ScreenState loading />
+        ) : isError ? (
+          <Empty pose="pomylka" title="Не вдалося завантажити" action={{ label: "Спробувати ще раз", onClick: () => void refetch() }}>
+            Перевірте звʼязок і спробуйте ще раз.
+          </Empty>
+        ) : (
+          <Empty pose="kava" title="Ще трохи">
+            Запис оплат запрацює після оновлення сервера.
+          </Empty>
+        )}
+      </SettingsScreen>
+    );
+  }
+
+  const { sources, waiting, recent } = state;
+  const keys = state.keys.filter((k) => k.kind === "record");
+  const showSetup = setup || !!secret || !keys.some((k) => k.last_used_at > 0);
+
+  const choices = (target: Asking): ConfirmAction[] => {
+    const pick = { label: "Вибрати рахунок", onSelect: () => setPicking(target) };
+    if ("op" in target) {
+      const { op } = target;
+      const suggested = op.suggested && nameOf(op.suggested);
+      return [
+        ...(suggested ? [{ label: `На «${suggested}»`, onSelect: () => assign.mutate({ target, account: op.suggested! }) }] : []),
+        { ...pick, label: suggested ? "Вибрати інший рахунок" : pick.label },
+        { label: "Не записувати цю", onSelect: () => remove.mutate(() => discardPhoneOperationApi(op.id)) },
+        { label: "Ніколи не записувати звідси", destructive: true, onSelect: () => assign.mutate({ target, account: "" }) },
+      ];
+    }
+    const { source } = target;
+    return [
+      pick,
+      ...(source.account_id ? [{ label: "Не записувати", onSelect: () => assign.mutate({ target, account: "" }) }] : []),
+      { label: "Забути й запитати знову", destructive: true, onSelect: () => remove.mutate(() => deletePhoneSourceApi(source.id)) },
+    ];
+  };
+
+  return (
+    <SettingsScreen title={TITLE} backLabel="Інтеграції" backTo="/settings/integrations">
+      {waiting.length > 0 && (
+        <Section title="Куди записати?">
+          <Group>
+            {waiting.map((op) => (
+              <Row
+                key={op.id}
+                onClick={() => setAsking({ op })}
+                title={op.merchant || op.source}
+                subtitle={`${op.merchant ? `${op.source} · ` : ""}${when(op.date)}`}
+                wrapSubtitle
+                trailing={sum(op)}
+                chevron
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      {showSetup && (
+        <Section title={keys.length ? "Підключити телефон" : "Телефон записує оплати сам"}>
+          <PhoneSetup secret={secret} onSecret={setSecret} />
+        </Section>
+      )}
+
+      {sources.length > 0 && (
+        <Section title="Що куди записуємо">
+          <Group>
+            {sources.map((source) => (
+              <Row
+                key={source.id}
+                onClick={() => setAsking({ source })}
+                title={source.title}
+                subtitle={source.account_id ? (nameOf(source.account_id) ?? "Рахунку вже немає") : "Не записуємо"}
+                chevron
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      {recent.length > 0 && (
+        <Section title="Останні">
+          <Group>
+            {recent.map((op) => (
+              <Row
+                key={op.id}
+                to={op.transaction_id ? `/transactions/${op.transaction_id}` : undefined}
+                title={op.merchant || op.source}
+                subtitle={`${STATUS[op.status]} · ${when(op.date)}`}
+                wrapSubtitle
+                trailing={sum(op)}
+                chevron={!!op.transaction_id}
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      {keys.length > 0 && (
+        <Section title="Підключення" action={!showSetup && <TextAction onClick={() => setSetup(true)}>Додати телефон</TextAction>}>
+          <Group>
+            {keys.map((key) => (
+              <Row
+                key={key.id}
+                onClick={() => setRemoving(key)}
+                leading={<Tile icon={<HiOutlineKey size={18} />} tint="gray" size={30} />}
+                title={key.name}
+                subtitle={key.last_used_at ? `Востаннє ${when(key.last_used_at)}` : `Створено ${formatDate(key.created_at)}, ще не писав`}
+                wrapSubtitle
+                trailing={<Meta translate="no">…{key.tail}</Meta>}
+                chevron
+              />
+            ))}
+          </Group>
+        </Section>
+      )}
+
+      <ActionButton onClick={() => setTrying(true)}>Перевірити сповіщення</ActionButton>
+
+      <ConfirmSheet
+        open={!!asking}
+        onOpenChange={(open) => !open && setAsking(null)}
+        message={asking ? ("op" in asking ? `${asking.op.source}: запамʼятаємо вибір для наступних оплат` : asking.source.title) : ""}
+        actions={asking ? choices(asking) : []}
+      />
+      <AccountPicker
+        open={!!picking}
+        onOpenChange={(open) => !open && setPicking(null)}
+        title="Куди записувати"
+        accounts={accounts}
+        users={users}
+        currentUserId={user?.id}
+        value={picking && "source" in picking ? picking.source.account_id : ""}
+        onSelect={(account) => picking && assign.mutate({ target: picking, account })}
+        language={language}
+      />
+      <ConfirmSheet
+        open={!!removing}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        message={`Видалити ключ «${removing?.name}»? Телефон із ним більше нічого не запише. Уже записані операції залишаться.`}
+        actions={[
+          {
+            label: "Видалити ключ",
+            destructive: true,
+            onSelect: () => {
+              if (!removing) return;
+              const { id, tail } = removing;
+              if (secret.endsWith(tail)) setSecret("");
+              remove.mutate(() => deletePhoneKeyApi(id));
+            },
+          },
+        ]}
+      />
+      {trying && <PhoneTrySheet open onOpenChange={setTrying} />}
+    </SettingsScreen>
+  );
+}

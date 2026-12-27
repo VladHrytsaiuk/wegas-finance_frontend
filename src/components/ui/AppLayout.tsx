@@ -8,6 +8,7 @@ import { useUserRole } from "../../hooks/useUserRole";
 import { useWebSocketAuth } from "../../hooks/useWebSocketAuth";
 import { useBudgetWarnings } from "../../hooks/Budgets/useBudgetWarnings";
 import { useIsMobile } from "../../hooks/useIsMobile";
+import { usePushEvents } from "../../hooks/usePushEvents";
 import { clearSavedQueries } from "../../offline/savedQueries";
 import { useOutboxSync } from "../../offline/useOutboxSync";
 
@@ -23,6 +24,7 @@ function AppLayout() {
   const isMobile = useIsMobile();
   useBudgetWarnings();
   useOutboxSync();
+  usePushEvents();
 
   // Акаунт змінили в іншій вкладці: ця досі показувала б попередній, хоча
   // запити вже йдуть від нового. user_id пишеться лише під час входу й виходу.
@@ -39,7 +41,7 @@ function AppLayout() {
     (data: { type: string; user_id?: unknown }) => {
       // Сервер сам забрав нові операції з банку: оновлюємо все, де видно гроші.
       if (data.type === "transactions_imported") {
-        for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "inbox", "counterparties", "templates", "reminders"]) {
+        for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "inbox", "counterparties", "templates", "reminders", "phone"]) {
           queryClient.invalidateQueries({ queryKey: [key] });
         }
         return;

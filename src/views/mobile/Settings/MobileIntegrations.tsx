@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { format, isToday } from "date-fns";
 import { uk } from "date-fns/locale";
-import { HiOutlineAdjustmentsHorizontal, HiOutlineArrowPath, HiOutlineLinkSlash, HiOutlinePaperAirplane } from "react-icons/hi2";
+import { HiOutlineAdjustmentsHorizontal, HiOutlineArrowPath, HiOutlineDevicePhoneMobile, HiOutlineLinkSlash, HiOutlinePaperAirplane, HiOutlineSquares2X2 } from "react-icons/hi2";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import styled from "styled-components";
 
 import { usePageTitle } from "../../../hooks/usePageTitle";
@@ -13,9 +15,10 @@ import { MonobankSheet } from "./MonobankSheet";
 import { ServiceCard } from "./ServiceCard";
 import { SettingsScreen } from "./SettingsScreen";
 import type { MonoConnection } from "../../../services/apiMonobank";
+import { getPhoneApi } from "../../../services/apiPhone";
 import { useIntegrations } from "./useIntegrations";
 
-// Інтеграції: Monobank (автоімпорт операцій) і Telegram Receipts (чеки через бота).
+// Інтеграції: Monobank (автоімпорт), чеки через Telegram, оплати й віджет на телефоні.
 
 const Cards = styled.div`
   display: flex;
@@ -41,6 +44,9 @@ export default function MobileIntegrations() {
   usePageTitle("Інтеграції");
   const { mono, telegram } = useIntegrations();
   const [monoOpen, setMonoOpen] = useState(false);
+  const { data: phone, isLoading: phoneLoading } = useQuery({ queryKey: ["phone"], queryFn: getPhoneApi });
+  const working = (kind: "record" | "widget") => !!phone?.keys.some((k) => k.kind === kind && k.last_used_at > 0);
+  const waiting = phone?.waiting.length ?? 0;
 
   const needsToken = mono.connection?.last_error === "token";
   const monoStatus = mono.syncing ? "Синхронізація…" : mono.checking ? "" : needsToken ? "Потрібен новий токен" : mono.connected ? "Підключено" : "Не підключено";
@@ -148,6 +154,30 @@ export default function MobileIntegrations() {
               )}
             </ServiceCard.Buttons>
           )}
+        </ServiceCard>
+
+        <ServiceCard
+          tile={<Tile icon={<HiOutlineDevicePhoneMobile size={22} />} tint="green" size={44} />}
+          name="Оплати з телефону"
+          status={phoneLoading ? "" : waiting ? `Чекають на рахунок: ${waiting}` : working("record") ? "Працює" : "Не підключено"}
+          tone={waiting ? "warn" : working("record") ? "on" : "off"}
+        >
+          <ServiceCard.Text>Телефон сам записує оплати картками інших банків: iPhone через «Команди», Android через MacroDroid.</ServiceCard.Text>
+          <ServiceCard.Buttons>
+            <ActionButton as={Link} to="/settings/phone">{waiting ? "Вибрати рахунок" : working("record") ? "Відкрити" : "Як підключити"}</ActionButton>
+          </ServiceCard.Buttons>
+        </ServiceCard>
+
+        <ServiceCard
+          tile={<Tile icon={<HiOutlineSquares2X2 size={22} />} tint="orange" size={44} />}
+          name="Віджет на екрані"
+          status={phoneLoading ? "" : working("widget") ? "Працює" : "Не підключено"}
+          tone={working("widget") ? "on" : "off"}
+        >
+          <ServiceCard.Text>Витрати за сьогодні, бюджети й найближчий платіж на головному екрані iPhone.</ServiceCard.Text>
+          <ServiceCard.Buttons>
+            <ActionButton as={Link} to="/settings/widget">{working("widget") ? "Відкрити" : "Як додати"}</ActionButton>
+          </ServiceCard.Buttons>
         </ServiceCard>
       </Cards>
 

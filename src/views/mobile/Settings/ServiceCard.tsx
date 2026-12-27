@@ -67,9 +67,11 @@ const Buttons = styled.div`
   flex-wrap: wrap;
   gap: 8px;
 
-  & > button {
+  & > button,
+  & > a {
     flex: 1 1 auto;
     padding: 6px 16px;
+    text-decoration: none;
   }
 
   /* На картці звичайна кнопка має бути помітною: її тло темніше за картку. */
@@ -78,7 +80,8 @@ const Buttons = styled.div`
   }
 
   ${desk} {
-    & > button {
+    & > button,
+    & > a {
       flex: 0 0 auto;
     }
   }

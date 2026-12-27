@@ -41,6 +41,7 @@ export function ReminderSettings({ settings }: { settings: Settings }) {
       </Section>
       <Section title="Куди писати">
         <Group>
+          <Row to="/settings/notifications" title="Сповіщення на телефон" subtitle="На екран блокування" chevron />
           {settings.telegram_linked ? (
             <Row
               title="Telegram"
@@ -52,7 +53,7 @@ export function ReminderSettings({ settings }: { settings: Settings }) {
             <Row
               to="/settings/integrations"
               title="Підключити Telegram"
-              subtitle="Зараз нагадування видно лише тут і в Огляді"
+              subtitle="Під нагадуванням буде кнопка «Сплачено»"
               wrapSubtitle
               chevron
             />

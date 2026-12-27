@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "../../context/AuthContext";
 import { logoutApi } from "../../services/apiAuth";
+import { unsubscribePush } from "../../utils/push";
 
 /** Вихід з акаунта. Памʼятка про Face ID лишається: з нею зручно повернутись. */
 export function useLogout() {
@@ -12,6 +13,9 @@ export function useLogout() {
   const { lock } = useAuth();
 
   return useCallback(() => {
+    // Чужі сповіщення на цьому пристрої більше не потрібні.
+    unsubscribePush(localStorage.getItem("token") ?? undefined).catch(() => {});
+
     // Без інтернету вихід усе одно відбувається: на пристрої не лишається нічого.
     logoutApi().catch(() => {});
 

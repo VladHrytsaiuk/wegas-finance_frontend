@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   HiOutlineArrowDownTray,
   HiOutlineArrowRightOnRectangle,
+  HiOutlineBell,
   HiOutlineCog6Tooth,
   HiOutlinePuzzlePiece,
   HiOutlineQuestionMarkCircle,
@@ -88,6 +89,12 @@ function MobileSettings() {
             leading={icon(<HiOutlineUserGroup size={18} />)}
             title="Родина"
             trailing={members > 0 ? <Meta>{members}</Meta> : undefined}
+            chevron
+          />
+          <Row
+            to="/settings/notifications"
+            leading={icon(<HiOutlineBell size={18} />)}
+            title="Сповіщення"
             chevron
           />
           <Row
