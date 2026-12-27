@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { differenceInCalendarDays, differenceInCalendarMonths, endOfMonth, format, getDayOfYear } from "date-fns";
+import { differenceInCalendarDays, differenceInCalendarMonths, format, getDayOfYear } from "date-fns";
 import { uk } from "date-fns/locale";
 
 import type { HasykPose } from "../../../mobile/ui/Hasyk";
@@ -44,9 +44,6 @@ export interface HasykWhy {
 
 type Data = ReturnType<typeof useMobileOverview>;
 
-/** На початку місяця зарплата й перші покупки порівняння ще не дають. */
-const COMPARE_FROM_DAY = 5;
-const SAVE_FROM_DAY = 10;
 const SAVE_RATIO = 1.75;
 /** Раніше темп цілі ще випадковий, а надто далекий строк нічого не підкаже. */
 const GOAL_FROM_DAYS = 30;
@@ -68,7 +65,7 @@ export function timesText(ratio: number) {
   return steps.find(([from]) => ratio >= from)?.[1] ?? "майже вдвічі";
 }
 
-/** Стаття, яка найбільше додала до витрат проти тих самих днів минулого місяця. */
+/** Стаття, яка найбільше додала до витрат проти попередніх 30 днів. */
 export function biggestGrowth(now: TopStat[], before: TopStat[]) {
   const past = new Map(before.map((r) => [r.id || r.name, r.total]));
   return now
@@ -80,14 +77,14 @@ export function biggestGrowth(now: TopStat[], before: TopStat[]) {
 export function useHasykTip(data: Data) {
   const hidden = useHiddenTips();
   const amountsHidden = useAmountsHidden();
-  const { currency, language, owner, person, monthExpense, monthIncome, prevMonthExpense, monthFrom, prevMonthFrom, prevMonthEnd } = data;
+  const { currency, language, owner, person, expense, income, prevExpense, range, prevRange } = data;
   const money = (minor: number, cur = currency) => formatMoney(minor, cur, language, false);
 
   // Під "stats": нова операція оновлює й поради. Старий сервер їх не знає, тоді null.
   const { data: counted, isFetched } = useQuery({
     queryKey: ["stats", "hasyk", "tips", owner ?? "", currency],
     queryFn: () => getHasykTipsApi(owner),
-    enabled: data.monthReady,
+    enabled: data.flowReady,
     staleTime: 0,
   });
 
@@ -161,36 +158,36 @@ export function useHasykTip(data: Data) {
       });
     }
 
-    const ratio = monthExpense > 0 ? monthIncome / monthExpense : 0;
-    if (!person && data.goal && ratio >= SAVE_RATIO && today.getDate() >= SAVE_FROM_DAY) {
+    const ratio = expense > 0 ? income / expense : 0;
+    if (!person && data.goal && ratio >= SAVE_RATIO) {
       tips.push({ key: `save-${month}`, pose: "moneta", title: `Доходи обігнали витрати ${timesText(ratio)}`, text: `Відкладемо на «${data.goal.name}»?`, action: "Відкласти", to: `/goals/${data.goal.id}`, state: { topUp: true },
-        why: { text: "Порівняв доходи й витрати цього місяця.", facts: [["Доходи", money(monthIncome)], ["Витрати", money(monthExpense)]] } });
+        why: { text: "Порівняв доходи й витрати за останні 30 днів.", facts: [["Доходи", money(income)], ["Витрати", money(expense)]] } });
     }
 
-    const diff = monthExpense - prevMonthExpense;
-    if (prevMonthExpense > 0 && Math.abs(diff) >= 100 && today.getDate() >= COMPARE_FROM_DAY) {
+    const diff = expense - prevExpense;
+    if (prevExpense > 0 && Math.abs(diff) >= 100) {
       tips.push({
         key: `compare-${month}`,
         pose: diff > 0 ? "statystyka" : "rekord",
-        title: `Витратили на ${money(Math.abs(diff))} ${diff > 0 ? "більше" : "менше"}, ніж за 1–${format(prevMonthEnd, "d MMMM", { locale: uk })}`,
+        title: `Витратили на ${money(Math.abs(diff))} ${diff > 0 ? "більше" : "менше"}, ніж за попередні 30 днів`,
         action: "Показати",
-        to: "/statistics?period=month",
+        to: "/statistics?period=30d",
         why: {
-          text: "Порівняв витрати цього місяця з тими самими днями минулого.",
-          facts: [["Цього місяця", money(monthExpense)], ["Минулого, за ті самі дні", money(prevMonthExpense)]],
+          text: "Порівняв витрати за останні 30 днів із 30 днями перед ними.",
+          facts: [["Останні 30 днів", money(expense)], ["Попередні 30 днів", money(prevExpense)]],
         },
       });
     }
     return { urgent, rest: tips };
     // money залежить лише від currency і language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [counted, data.isNew, data.noOperations, data.goals, data.budgets, data.categories, data.goal, person, monthExpense, monthIncome, prevMonthExpense, prevMonthEnd, currency, language, amountsHidden]);
+  }, [counted, data.isNew, data.noOperations, data.goals, data.budgets, data.categories, data.goal, person, expense, income, prevExpense, currency, language, amountsHidden]);
 
   // Нагальне завжди перше, решта чергується щодня: одна й та сама порада набридає.
   const open = (list: HasykTip[]) => list.filter((t) => !hidden.includes(t.key));
   const others = open(rest);
-  const first = data.monthReady && isFetched ? (open(urgent)[0] ?? others[getDayOfYear(new Date()) % others.length]) : undefined;
-  const explains = !!first?.key.startsWith("compare-") && monthExpense > prevMonthExpense;
+  const first = data.flowReady && isFetched ? (open(urgent)[0] ?? others[getDayOfYear(new Date()) % others.length]) : undefined;
+  const explains = !!first?.key.startsWith("compare-") && expense > prevExpense;
 
   // Той самий запит, що й у «Статистиці» та бюджетах: зайвого разу не питаємо.
   const top = (from: number, to: number) => ({
@@ -198,8 +195,8 @@ export function useHasykTip(data: Data) {
     queryFn: () => statsService.getTopStats("expense", "category", { from, to, accountIds: [], currency, owner }, 0),
     enabled: explains,
   });
-  const { data: now } = useQuery(top(monthFrom, endOfMonth(monthFrom).getTime()));
-  const { data: before } = useQuery(top(prevMonthFrom, prevMonthEnd));
+  const { data: now } = useQuery(top(range.from, range.to));
+  const { data: before } = useQuery(top(prevRange.from, prevRange.to));
 
   let tip = first;
   if (first && explains && now && before) {

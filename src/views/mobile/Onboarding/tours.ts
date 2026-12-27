@@ -207,7 +207,7 @@ export function overviewTour(isChild: boolean): TourStep[] {
       target: part("month"),
       pose: "statystyka",
       title: "Скільки пішло",
-      text: isChild ? "Витрати й доходи за цей місяць." : "Витрати й доходи місяця та порівняння з минулим за ті самі дні.",
+      text: isChild ? "Витрати й доходи за останні 30 днів." : "Витрати й доходи за останні 30 днів та порівняння з попередніми 30.",
     },
     { target: part("attention"), pose: "cheky", title: "Що потребує уваги", text: "Чеки на розбір, строки, борги й комуналка." },
     { target: part("recent"), pose: "poshuk", title: "Останні операції", text: "Дотик по запису відкриє його — виправити чи видалити." },

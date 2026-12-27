@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { startOfMonth, endOfDay, endOfMonth, subMonths, min } from "date-fns";
+import { endOfDay, startOfDay, subDays } from "date-fns";
 
 import { useSettings } from "../../../context/SettingsContext";
 import { useBudgets } from "../../../hooks/Budgets/useBudgets";
@@ -19,6 +19,7 @@ import { plural } from "../../../mobile/plural";
 import { formatMoney, sortTransactions } from "../../../utils/helpers";
 import { balanceText, useAmountsHidden } from "../../../utils/privacy";
 import { collapseTransfers } from "../../../mobile/transfers";
+import { last30Days } from "./period";
 import type { Category } from "../../../types";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
 import type { ReminderKind } from "../../../services/apiReminders";
@@ -42,31 +43,26 @@ export function useMobileOverview(recentLimit = 5) {
   // У підсумках копійки лише заважають.
   const money = (amount: number, cur = currency) => formatMoney(amount, cur, language, false);
 
-  const [monthFrom, monthTo] = useMemo(() => {
-    const now = new Date();
-    return [startOfMonth(now).getTime(), endOfDay(now).getTime()];
-  }, []);
-
-  // Минулий місяць за ті самі дні (до того ж числа), щоб порівняння було чесним.
-  const [prevFrom, prevTo] = useMemo(() => {
-    const now = new Date();
-    const prev = subMonths(now, 1);
-    return [startOfMonth(prev).getTime(), min([endOfDay(prev), endOfMonth(prev)]).getTime()];
-  }, []);
+  // Останні 30 днів, як і «Статистика»: першого числа місяць був би майже порожній.
+  const range = useMemo(() => last30Days(), []);
+  const prevRange = useMemo(
+    () => ({ from: startOfDay(subDays(range.from, 30)).getTime(), to: endOfDay(subDays(range.from, 1)).getTime() }),
+    [range],
+  );
 
   const balanceQuery = useQuery({
     queryKey: ["stats", "balance", owner ?? "", currency],
     queryFn: () => statsService.getDashboard({ from: 0, to: 0, accountIds: [], currency, owner }),
   });
-  const monthQuery = useQuery({
-    queryKey: ["stats", "month", monthFrom, owner ?? "", currency],
+  const flowQuery = useQuery({
+    queryKey: ["stats", "month", range.from, owner ?? "", currency],
     queryFn: () =>
-      statsService.getDashboard({ from: monthFrom, to: monthTo, accountIds: [], currency, owner }),
+      statsService.getDashboard({ ...range, accountIds: [], currency, owner }),
   });
-  const prevMonthQuery = useQuery({
-    queryKey: ["stats", "month", prevFrom, owner ?? "", currency],
+  const prevQuery = useQuery({
+    queryKey: ["stats", "month", prevRange.from, owner ?? "", currency],
     queryFn: () =>
-      statsService.getDashboard({ from: prevFrom, to: prevTo, accountIds: [], currency, owner }),
+      statsService.getDashboard({ ...prevRange, accountIds: [], currency, owner }),
   });
   const recentQuery = useQuery({
     queryKey: ["stats", "recent", "overview", owner ?? ""],
@@ -234,15 +230,15 @@ export function useMobileOverview(recentLimit = 5) {
   return {
     // undefined, доки не завантажилось: «0 ₴» виглядало б як порожні рахунки.
     balance: balanceQuery.data?.total_balance,
-    monthReady: !!monthQuery.data,
+    flowReady: !!flowQuery.data,
     /** Перше завантаження: блоки зʼявляються разом, а не по одному, розсуваючи екран. */
-    isLoading: balanceQuery.isLoading || monthQuery.isLoading || recentQuery.isLoading || accountsLoading,
-    prevMonthEnd: prevTo,
-    monthExpense: monthQuery.data?.total_expense ?? 0,
-    monthIncome: monthQuery.data?.total_income ?? 0,
-    prevMonthExpense: prevMonthQuery.data?.total_expense ?? 0,
-    monthFrom,
-    prevMonthFrom: prevFrom,
+    isLoading: balanceQuery.isLoading || flowQuery.isLoading || recentQuery.isLoading || accountsLoading,
+    /** Витрати й доходи за останні 30 днів і витрати за 30 днів перед ними. */
+    expense: flowQuery.data?.total_expense ?? 0,
+    income: flowQuery.data?.total_income ?? 0,
+    prevExpense: prevQuery.data?.total_expense ?? 0,
+    range,
+    prevRange,
     goals,
     recent,
     /** Ще жодного рахунку: замість нулів показуємо, з чого почати. */

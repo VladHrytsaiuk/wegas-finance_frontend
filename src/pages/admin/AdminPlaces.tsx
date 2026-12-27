@@ -23,7 +23,8 @@ import {
 } from "../../services/apiInvestPlaces";
 import { InvestAccountTile } from "../../views/mobile/Invest/parts";
 import { AdminScreen, Loading, LoadProblem, Panel } from "./AdminScreen";
-import { LOGO_NOTE, LogoRows } from "./LogoRows";
+import { LOGO_HINT } from "../../utils/logoFile";
+import { LogoRows } from "./LogoRows";
 
 // Брокери, біржі, гаманці й застосунки, які пропонує форма нового інвестиційного
 // рахунку. Банки спільні для всього застосунку, вони в розділі «Банки».
@@ -162,7 +163,7 @@ function PlaceSheet({ open, onOpenChange, place }: { open: boolean; onOpenChange
           />
           <Row title="Спершу поповнення, потім купівля" trailing={<Switch label="Спершу поповнення, потім купівля" checked={form.track_cash} onChange={(track_cash) => set({ track_cash })} />} />
         </Group>
-        <Footnote>{ready && !form.logo ? "Логотип узято з контрагента з такою назвою. " : ""}{LOGO_NOTE} Побачать усі, хто веде інвестиції.</Footnote>
+        <Footnote>{ready && !form.logo ? "Логотип узято з контрагента з такою назвою. " : ""}{LOGO_HINT} Побачать усі, хто веде інвестиції.</Footnote>
       </Section>
       {place && (
         <Group>

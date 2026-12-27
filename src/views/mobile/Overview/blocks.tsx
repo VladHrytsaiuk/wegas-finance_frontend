@@ -1,8 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
-import { format } from "date-fns";
-import { uk, enUS } from "date-fns/locale";
 import {
   HiOutlineCloudArrowUp,
   HiOutlineInboxArrowDown,
@@ -15,7 +13,7 @@ import {
   HiOutlineBuildingLibrary,
 } from "react-icons/hi2";
 
-import { thisMonth } from "./thisMonth";
+import { LAST_30_DAYS, thisMonth } from "./period";
 import { desk } from "../../../desktop/pane";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { AvatarFace } from "../../../mobile/ui/Avatar";
@@ -275,37 +273,34 @@ export function StartSteps({ data, onAddAccount }: BlockProps & { onAddAccount: 
   );
 }
 
-export function MonthCard({ data, compared }: BlockProps & { /** Порівняння з минулим місяцем уже сказав Гасик. */ compared?: boolean }) {
-  const month = thisMonth(data.language);
-  // «1–24 листопада»: ті самі дні минулого місяця, з якими порівнюємо. Цілим словом, щоб не рвалось на тире.
-  const prevDays = <NoWrap>1–{format(data.prevMonthEnd, "d MMMM", { locale: data.language === "uk" ? uk : enUS })}</NoWrap>;
+export function MonthCard({ data, compared }: BlockProps & { /** Порівняння з попереднім періодом уже сказав Гасик. */ compared?: boolean }) {
   const money = (minor: number) => formatMoney(minor, data.currency, data.language, false);
-  // Витрати й доходи місяця на одній шкалі, щоб довжини смуг можна було порівняти.
-  const scale = Math.max(data.monthExpense, data.monthIncome, 1);
-  const diff = data.monthExpense - data.prevMonthExpense;
+  // Витрати й доходи на одній шкалі, щоб довжини смуг можна було порівняти.
+  const scale = Math.max(data.expense, data.income, 1);
+  const diff = data.expense - data.prevExpense;
   return (
     <Month to="/statistics" data-tour="month">
       <Flow>
         <FlowHead>
-          <span>Витрати {month}</span>
-          <strong>{money(data.monthExpense)}</strong>
+          <span>Витрати {LAST_30_DAYS}</span>
+          <strong>{money(data.expense)}</strong>
         </FlowHead>
-        <ProgressBar pct={(data.monthExpense / scale) * 100} color="var(--m-chart-expense)" height={8} />
+        <ProgressBar pct={(data.expense / scale) * 100} color="var(--m-chart-expense)" height={8} />
       </Flow>
       <Flow>
         <FlowHead>
-          <span>Доходи {month}</span>
-          <strong>{money(data.monthIncome)}</strong>
+          <span>Доходи {LAST_30_DAYS}</span>
+          <strong>{money(data.income)}</strong>
         </FlowHead>
-        <ProgressBar pct={(data.monthIncome / scale) * 100} color="var(--m-chart-income)" height={8} />
+        <ProgressBar pct={(data.income / scale) * 100} color="var(--m-chart-income)" height={8} />
       </Flow>
-      {data.prevMonthExpense > 0 && !compared && (
+      {data.prevExpense > 0 && !compared && (
         <Compare>
           {Math.abs(diff) < 100 ? (
-            <>Витрати такі самі, як за {prevDays}.</>
+            <>Витрати такі самі, як за попередні 30 днів.</>
           ) : (
             <>
-              Витратили на <strong>{money(Math.abs(diff))}</strong> {diff > 0 ? "більше" : "менше"}, ніж за {prevDays}.
+              Витратили на <strong>{money(Math.abs(diff))}</strong> {diff > 0 ? "більше" : "менше"}, ніж за попередні <NoWrap>30 днів</NoWrap>.
             </>
           )}
         </Compare>

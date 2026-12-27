@@ -3,13 +3,11 @@ import toast from "react-hot-toast";
 
 import { QuietButton } from "../../desktop/QuietButton";
 import { Meta, Row } from "../../mobile/ui/Group";
+import { LOGO_ACCEPT, logoErrorText, readLogo } from "../../utils/logoFile";
 
 // Вибір логотипа у формах банку й місця інвестицій.
 
 const MAX_BYTES = 100 * 1024;
-const TYPES = ["image/svg+xml", "image/png", "image/jpeg", "image/webp"];
-
-export const LOGO_NOTE = "SVG, PNG, JPG або WEBP до 100 КБ, краще квадратний.";
 
 interface LogoRowsProps {
   /** Завантажений логотип (data URL) або порожньо. */
@@ -27,17 +25,13 @@ export function LogoRows({ logo, preview, builtIn, onChange }: LogoRowsProps) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (!TYPES.includes(file.type)) return void toast.error("Лише SVG, PNG, JPG або WEBP");
-    if (file.size > MAX_BYTES) return void toast.error("Логотип завеликий (до 100 КБ)");
-    const reader = new FileReader();
-    reader.onload = () => onChange(String(reader.result ?? ""));
-    reader.readAsDataURL(file);
+    readLogo(file, MAX_BYTES).then(onChange, (error) => toast.error(logoErrorText(error)));
   };
   return (
     <>
       <Row onClick={() => input.current?.click()} leading={preview} title="Логотип" trailing={<Meta>{logo || builtIn ? "Замінити" : "Завантажити"}</Meta>} />
       {logo && <Row title={builtIn ? "Свій логотип" : "Обраний логотип"} trailing={<QuietButton onClick={() => onChange("")}>{builtIn ? "Повернути початковий" : "Прибрати"}</QuietButton>} />}
-      <input ref={input} type="file" accept=".svg,.png,.jpg,.jpeg,.webp" aria-label="Файл логотипа" hidden onChange={pick} />
+      <input ref={input} type="file" accept={LOGO_ACCEPT} aria-label="Файл логотипа" hidden onChange={pick} />
     </>
   );
 }

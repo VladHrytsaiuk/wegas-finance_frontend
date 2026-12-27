@@ -12,10 +12,11 @@ import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
+import { LOGO_ACCEPT, LOGO_HINT, logoErrorText, readLogo } from "../../../utils/logoFile";
 import { Tile } from "../../../mobile/ui/Tile";
 import { CP_KINDS, type CpKind } from "./catalog";
 
-// Контрагент: тип, назва, іконка або SVG-логотип, категорія; видалення.
+// Контрагент: тип, назва, іконка або логотип, категорія; видалення.
 // Колір контрагента задає його категорія — власного кольору в записі немає.
 
 const DEFAULT_ICON: Record<CpKind, string> = { shop: "HiBuildingStorefront", person: "HiUser", other: "HiGlobeAlt" };
@@ -69,11 +70,7 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.type !== "image/svg+xml") return void toast.error("Лише SVG-файли");
-    if (file.size > MAX_LOGO_BYTES) return void toast.error("Логотип завеликий (до 20 КБ)");
-    const reader = new FileReader();
-    reader.onloadend = () => setLogo(reader.result as string);
-    reader.readAsDataURL(file);
+    readLogo(file, MAX_LOGO_BYTES).then(setLogo, (error) => toast.error(logoErrorText(error)));
   };
 
   const save = () => {
@@ -135,7 +132,7 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
               />
               <Row
                 onClick={hasLogo ? () => setLogo("") : () => fileInput.current?.click()}
-                title="SVG-логотип"
+                title="Логотип"
                 trailing={<Meta>{hasLogo ? "Прибрати" : logo ? "Файлу немає, завантажити" : "Завантажити"}</Meta>}
               />
             </>
@@ -147,9 +144,9 @@ export function CounterpartySheet({ open, onOpenChange, counterparty, categories
             chevron
           />
         </Group>
-        {!isPerson && <Footnote>Логотип — лише SVG до 20 КБ; він замінює іконку.</Footnote>}
+        {!isPerson && <Footnote>{`Логотип замінює іконку. ${LOGO_HINT}`}</Footnote>}
       </Section>
-      <input ref={fileInput} type="file" accept=".svg,image/svg+xml" hidden onChange={pickLogo} />
+      <input ref={fileInput} type="file" accept={LOGO_ACCEPT} hidden onChange={pickLogo} />
 
       {editing && (
         <Section>

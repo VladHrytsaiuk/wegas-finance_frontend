@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { endOfMonth, format, startOfMonth } from "date-fns";
+import { format } from "date-fns";
 import { HiOutlineAdjustmentsHorizontal } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
@@ -32,7 +32,7 @@ import {
 } from "../views/mobile/Overview/blocks";
 import { HasykCard } from "../views/mobile/Overview/HasykCard";
 import { FirstSteps, type FirstStepsState } from "../views/mobile/Onboarding/FirstSteps";
-import { thisMonth } from "../views/mobile/Overview/thisMonth";
+import { LAST_30_DAYS } from "../views/mobile/Overview/period";
 import type { HasykTip } from "../views/mobile/Overview/hasykTip";
 import type { useMobileOverview } from "../views/mobile/Overview/useMobileOverview";
 import { TrendChart } from "../views/mobile/Statistics/TrendChart";
@@ -40,12 +40,12 @@ import { buildRows, percentLabel, trendPoints, type TrendPoint } from "../views/
 import { Block, Column, Columns } from "./Board";
 import { QuietButton } from "./QuietButton";
 
-// Огляд на ПК: зліва гроші місяця й операції, справа те, що чекає на дію, і
+// Огляд на ПК: зліва гроші за 30 днів й операції, справа те, що чекає на дію, і
 // рахунки. Які блоки показувати, обирають у «Налаштувати» (замість перетягування).
 
 type Data = ReturnType<typeof useMobileOverview>;
 
-/** Перша панель: заголовок, усі гроші й поруч місяць. */
+/** Перша панель: заголовок, усі гроші й поруч витрати з доходами. */
 const Money = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -77,7 +77,7 @@ const Share = styled.span`
 `;
 
 const BLOCKS = [
-  { key: "month", label: "Витрати й доходи місяця" },
+  { key: "month", label: "Витрати й доходи" },
   { key: "hasyk", label: "Порада Гасика" },
   { key: "trend", label: "Динаміка витрат" },
   { key: "recent", label: "Останні операції" },
@@ -102,17 +102,9 @@ function readHidden(): BlockKey[] {
   }
 }
 
-function useMonthRange() {
-  return useMemo(() => {
-    const now = new Date();
-    return { from: startOfMonth(now).getTime(), to: endOfMonth(now).getTime() };
-  }, []);
-}
-
-function MonthTrend({ data }: { data: Data }) {
+function SpendingTrend({ data }: { data: Data }) {
   const navigate = useNavigate();
-  const range = useMonthRange();
-  const { currency, language } = data;
+  const { currency, language, range } = data;
   const { data: trend = [] } = useQuery({
     queryKey: ["stats", "mobile-trend", "expense", range.from, range.to, "", data.owner ?? "", currency],
     queryFn: () => statsService.getTrend("expense", { ...range, accountIds: [], currency, owner: data.owner }),
@@ -122,15 +114,14 @@ function MonthTrend({ data }: { data: Data }) {
   const openDays = (p: TrendPoint) =>
     navigate(`/transactions?${new URLSearchParams({ filter: "expense", period: "custom", from: format(p.date, "yyyy-MM-dd"), to: format(p.end, "yyyy-MM-dd") })}`);
   return (
-    <Section title="Динаміка витрат" period={thisMonth(language)} action={<SectionAction to="/statistics?period=month">Статистика</SectionAction>}>
+    <Section title="Динаміка витрат" period={LAST_30_DAYS} action={<SectionAction to="/statistics?period=30d">Статистика</SectionAction>}>
       <TrendChart points={points} unit={unit} color="var(--m-chart-expense)" currency={currency} language={language} height={200} onPick={openDays} />
     </Section>
   );
 }
 
-function MonthTop({ data, by }: { data: Data; by: "category" | "counterparty" }) {
-  const range = useMonthRange();
-  const { currency, language } = data;
+function SpendingTop({ data, by }: { data: Data; by: "category" | "counterparty" }) {
+  const { currency, language, range } = data;
   const { data: top } = useQuery({
     queryKey: ["stats", "mobile-top", "expense", by, range.from, range.to, "", data.owner ?? "", currency],
     queryFn: () => statsService.getTopStats("expense", by, { ...range, accountIds: [], currency, owner: data.owner }, 0),
@@ -141,8 +132,8 @@ function MonthTop({ data, by }: { data: Data; by: "category" | "counterparty" })
   return (
     <Section
       title={by === "category" ? "Витрати за категоріями" : "Витрати за контрагентами"}
-      period={thisMonth(language)}
-      action={<SectionAction to={`/statistics?period=month${by === "category" ? "" : "&by=counterparty"}`}>Усі</SectionAction>}
+      period={LAST_30_DAYS}
+      action={<SectionAction to={`/statistics?period=30d${by === "category" ? "" : "&by=counterparty"}`}>Усі</SectionAction>}
     >
       <Group>
         {rows.slice(0, 5).map((row) => (
@@ -238,7 +229,7 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount, ste
             {head}
             <Money>
               <TotalBalance data={data} />
-              {!data.isNew && shown("month") && data.monthReady && <MonthCard data={data} compared={shownTip?.key.startsWith("compare-")} />}
+              {!data.isNew && shown("month") && data.flowReady && <MonthCard data={data} compared={shownTip?.key.startsWith("compare-")} />}
             </Money>
           </Block>
           {data.isLoading && (
@@ -260,7 +251,7 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount, ste
             )
           ) : (
             <>
-              <Block>{shown("trend") && <MonthTrend data={data} />}</Block>
+              <Block>{shown("trend") && <SpendingTrend data={data} />}</Block>
               <Block>{shown("recent") && <RecentList data={data} />}</Block>
               {data.noOperations && (
                 <Block>
@@ -288,8 +279,8 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount, ste
             <Block>{shown("budgets") && <BudgetList data={data} limit={4} />}</Block>
             <Block>{shown("accounts") && <AccountsBlock data={data} />}</Block>
             <Block>{shown("plans") && <PlansList data={data} />}</Block>
-            <Block>{shown("categories") && <MonthTop data={data} by="category" />}</Block>
-            <Block>{shown("shops") && <MonthTop data={data} by="counterparty" />}</Block>
+            <Block>{shown("categories") && <SpendingTop data={data} by="category" />}</Block>
+            <Block>{shown("shops") && <SpendingTop data={data} by="counterparty" />}</Block>
           </Column>
         )}
       </Columns>

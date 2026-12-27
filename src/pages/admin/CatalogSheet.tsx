@@ -10,6 +10,7 @@ import { Group, Meta, Row, Section } from "../../mobile/ui/Group";
 import { SearchField } from "../../mobile/ui/SearchField";
 import { Segmented } from "../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../mobile/ui/Sheet";
+import { LOGO_ACCEPT, LOGO_HINT, logoErrorText, readLogo } from "../../utils/logoFile";
 import { Tile } from "../../mobile/ui/Tile";
 import { matches } from "../../views/mobile/Settings/catalog";
 import type { CatalogKind, CatalogRecord } from "../../services/apiAdminCatalog";
@@ -94,11 +95,7 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    if (file.type !== "image/svg+xml") return void toast.error("Лише SVG-файли");
-    if (file.size > MAX_LOGO_BYTES) return void toast.error("Логотип завеликий (до 20 КБ)");
-    const reader = new FileReader();
-    reader.onload = () => setLogo(String(reader.result ?? ""));
-    reader.readAsDataURL(file);
+    readLogo(file, MAX_LOGO_BYTES).then(setLogo, (error) => toast.error(logoErrorText(error)));
   };
 
   const submit = () => {
@@ -158,7 +155,7 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
           {isCounterparty && (
             <Row
               onClick={hasLogo ? () => setLogo("") : () => fileInput.current?.click()}
-              title="SVG-логотип"
+              title="Логотип"
               trailing={<Meta>{hasLogo ? "Прибрати" : logo ? "Файлу немає, завантажити" : "Завантажити"}</Meta>}
             />
           )}
@@ -175,13 +172,14 @@ export function CatalogSheet({ open, onOpenChange, draft, config, groups, inside
           )}
         </Group>
         <Footnote>
+          {isCounterparty && `${LOGO_HINT} `}
           {typeLocked && "Тип не змінюється, поки тут є записи чи операції. "}
           {record
             ? "Зміни побачать усі сімʼї, крім тих, що виправили цей запис у себе."
             : "Зʼявиться в усіх сімей, крім тих, де така назва вже є."}
         </Footnote>
       </Section>
-      <input ref={fileInput} type="file" accept=".svg,image/svg+xml" hidden onChange={pickLogo} />
+      <input ref={fileInput} type="file" accept={LOGO_ACCEPT} hidden onChange={pickLogo} />
 
       {record && (
         <Section>

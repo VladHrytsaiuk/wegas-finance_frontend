@@ -20,7 +20,7 @@ import { useHasykTip, type HasykTip } from "./hasykTip";
 import { FirstSteps, useFirstSteps } from "../Onboarding/FirstSteps";
 import { useMobileOverview } from "./useMobileOverview";
 
-// Огляд: одна головна сума з місяцем, порада Гасика, далі лише те, що треба
+// Огляд: одна головна сума з витратами й доходами за 30 днів, порада Гасика, далі лише те, що треба
 // зробити, і останні операції. На телефоні кожен блок — окрема картка.
 
 const Board = styled(Screen)`
@@ -87,7 +87,7 @@ function MobileOverview() {
           </Head>
           <Card>
             <TotalBalance data={data} />
-            {data.monthReady && !data.isNew && <MonthCard data={data} compared={compared} />}
+            {data.flowReady && !data.isNew && <MonthCard data={data} compared={compared} />}
           </Card>
           {data.isLoading ? (
             <Card><Skeleton /></Card>

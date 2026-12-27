@@ -14,7 +14,8 @@ import { PrimaryButton, Sheet } from "../../mobile/ui/Sheet";
 import { Tile } from "../../mobile/ui/Tile";
 import { archiveBankApi, restoreBankApi, saveBankApi, type Bank, type BankInput } from "../../services/apiBanks";
 import { AdminScreen, Loading, LoadProblem, Panel } from "./AdminScreen";
-import { LOGO_NOTE, LogoRows } from "./LogoRows";
+import { LOGO_HINT } from "../../utils/logoFile";
+import { LogoRows } from "./LogoRows";
 
 // Банки, які пропонує форма картки та форма рахунку в інвестиціях.
 
@@ -130,7 +131,7 @@ function BankSheet({ open, onOpenChange, bank }: { open: boolean; onOpenChange: 
             onChange={(logo) => setForm((f) => ({ ...f, logo }))}
           />
         </Group>
-        <Footnote>{LOGO_NOTE}</Footnote>
+        <Footnote>{LOGO_HINT}</Footnote>
       </Section>
       {bank && (
         <Group>
