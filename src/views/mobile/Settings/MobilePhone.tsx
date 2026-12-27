@@ -112,8 +112,7 @@ export default function MobilePhone() {
     );
   }
 
-  const { sources, waiting, recent } = state;
-  const keys = state.keys.filter((k) => k.kind === "record");
+  const { keys, sources, waiting, recent } = state;
   const showSetup = setup || !!secret || !keys.some((k) => k.last_used_at > 0);
 
   const choices = (target: Asking): ConfirmAction[] => {

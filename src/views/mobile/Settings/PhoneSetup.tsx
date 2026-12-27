@@ -52,7 +52,7 @@ export function PhoneSetup({ secret, onSecret }: { secret: string; onSecret: (se
   const queryClient = useQueryClient();
   const [phone, setPhone] = useState<Phone>(() => (isAndroid() ? "android" : "ios27"));
   const create = useMutation({
-    mutationFn: () => createPhoneKeyApi("record", phone === "android" ? "MacroDroid" : `Команди, ${deviceName()}`),
+    mutationFn: () => createPhoneKeyApi(phone === "android" ? "MacroDroid" : `Команди, ${deviceName()}`),
     onSuccess: (made) => {
       onSecret(made.secret);
       return queryClient.invalidateQueries({ queryKey: ["phone"] });
@@ -70,7 +70,7 @@ export function PhoneSetup({ secret, onSecret }: { secret: string; onSecret: (se
       {secret ? (
         <div>
           <Column style={{ gap: 8 }}>
-            <KeyBox label="Адреса" value={phoneUrl("record")} copied="Адресу скопійовано" />
+            <KeyBox label="Адреса" value={phoneUrl()} copied="Адресу скопійовано" />
             <KeyBox label="Ключ" value={`Bearer ${secret}`} copied="Ключ скопійовано" />
           </Column>
           <Footnote>Ключ видно лише зараз. Він дозволяє тільки додавати операції, а бачити ваші гроші з ним не можна.</Footnote>

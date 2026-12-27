@@ -86,7 +86,6 @@ const Profile = lazyPage(() => import("./views/mobile/Settings/MobileProfile"));
 const Integrations = lazyPage(() => import("./views/mobile/Settings/MobileIntegrations"));
 const Notifications = lazyPage(() => import("./views/mobile/Settings/MobileNotifications"));
 const Phone = lazyPage(() => import("./views/mobile/Settings/MobilePhone"));
-const Widget = lazyPage(() => import("./views/mobile/Settings/MobileWidget"));
 const Security = lazyPage(() => import("./views/mobile/Settings/MobileSecurity"));
 const Categories = lazyPage(() => import("./views/mobile/Settings/MobileCategories"));
 const Tags = lazyPage(() => import("./views/mobile/Settings/MobileTags"));
@@ -451,7 +450,6 @@ function AppRoutes() {
               />
               <Route path="notifications" element={withRouteSuspense(<Notifications />)} />
               <Route path="phone" element={withRouteSuspense(<Phone />)} />
-              <Route path="widget" element={withRouteSuspense(<Widget />)} />
               <Route
                 path="security"
                 element={withRouteSuspense(<Security />)}

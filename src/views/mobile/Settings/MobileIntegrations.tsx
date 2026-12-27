@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format, isToday } from "date-fns";
 import { uk } from "date-fns/locale";
-import { HiOutlineAdjustmentsHorizontal, HiOutlineArrowPath, HiOutlineDevicePhoneMobile, HiOutlineLinkSlash, HiOutlinePaperAirplane, HiOutlineSquares2X2 } from "react-icons/hi2";
+import { HiOutlineAdjustmentsHorizontal, HiOutlineArrowPath, HiOutlineDevicePhoneMobile, HiOutlineLinkSlash, HiOutlinePaperAirplane } from "react-icons/hi2";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import styled from "styled-components";
@@ -18,7 +18,7 @@ import type { MonoConnection } from "../../../services/apiMonobank";
 import { getPhoneApi } from "../../../services/apiPhone";
 import { useIntegrations } from "./useIntegrations";
 
-// Інтеграції: Monobank (автоімпорт), чеки через Telegram, оплати й віджет на телефоні.
+// Інтеграції: Monobank (автоімпорт), чеки через Telegram й оплати з телефону.
 
 const Cards = styled.div`
   display: flex;
@@ -45,7 +45,7 @@ export default function MobileIntegrations() {
   const { mono, telegram } = useIntegrations();
   const [monoOpen, setMonoOpen] = useState(false);
   const { data: phone, isLoading: phoneLoading } = useQuery({ queryKey: ["phone"], queryFn: getPhoneApi });
-  const working = (kind: "record" | "widget") => !!phone?.keys.some((k) => k.kind === kind && k.last_used_at > 0);
+  const working = !!phone?.keys.some((k) => k.last_used_at > 0);
   const waiting = phone?.waiting.length ?? 0;
 
   const needsToken = mono.connection?.last_error === "token";
@@ -159,24 +159,12 @@ export default function MobileIntegrations() {
         <ServiceCard
           tile={<Tile icon={<HiOutlineDevicePhoneMobile size={22} />} tint="green" size={44} />}
           name="Оплати з телефону"
-          status={phoneLoading ? "" : waiting ? `Чекають на рахунок: ${waiting}` : working("record") ? "Працює" : "Не підключено"}
-          tone={waiting ? "warn" : working("record") ? "on" : "off"}
+          status={phoneLoading ? "" : waiting ? `Чекають на рахунок: ${waiting}` : working ? "Працює" : "Не підключено"}
+          tone={waiting ? "warn" : working ? "on" : "off"}
         >
           <ServiceCard.Text>Телефон сам записує оплати картками інших банків: iPhone через «Команди», Android через MacroDroid.</ServiceCard.Text>
           <ServiceCard.Buttons>
-            <ActionButton as={Link} to="/settings/phone">{waiting ? "Вибрати рахунок" : working("record") ? "Відкрити" : "Як підключити"}</ActionButton>
-          </ServiceCard.Buttons>
-        </ServiceCard>
-
-        <ServiceCard
-          tile={<Tile icon={<HiOutlineSquares2X2 size={22} />} tint="orange" size={44} />}
-          name="Віджет на екрані"
-          status={phoneLoading ? "" : working("widget") ? "Працює" : "Не підключено"}
-          tone={working("widget") ? "on" : "off"}
-        >
-          <ServiceCard.Text>Витрати за сьогодні, бюджети й найближчий платіж на головному екрані iPhone.</ServiceCard.Text>
-          <ServiceCard.Buttons>
-            <ActionButton as={Link} to="/settings/widget">{working("widget") ? "Відкрити" : "Як додати"}</ActionButton>
+            <ActionButton as={Link} to="/settings/phone">{waiting ? "Вибрати рахунок" : working ? "Відкрити" : "Як підключити"}</ActionButton>
           </ServiceCard.Buttons>
         </ServiceCard>
       </Cards>

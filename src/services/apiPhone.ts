@@ -2,11 +2,8 @@ import { isAxiosError } from "axios";
 
 import api from "./Axios";
 
-export type PhoneKeyKind = "record" | "widget";
-
 export interface PhoneKey {
   id: string;
-  kind: PhoneKeyKind;
   name: string;
   /** Останні символи ключа. */
   tail: string;
@@ -44,7 +41,7 @@ export interface PhoneState {
 }
 
 /** Адреса, на яку пише телефон: завжди повна, бо поза сайтом «/api» нічого не означає. */
-export const phoneUrl = (path: "record" | "widget") => new URL(`${api.defaults.baseURL}/phone/${path}`, window.location.origin).href;
+export const phoneUrl = () => new URL(`${api.defaults.baseURL}/phone/record`, window.location.origin).href;
 
 /** null — сервер ще старий. */
 export const getPhoneApi = async (): Promise<PhoneState | null> => {
@@ -58,8 +55,8 @@ export const getPhoneApi = async (): Promise<PhoneState | null> => {
 };
 
 /** Сам ключ сервер показує лише раз. */
-export const createPhoneKeyApi = async (kind: PhoneKeyKind, name: string) => {
-  const { data } = await api.post<{ secret: string; key: PhoneKey }>("/phone/keys", { kind, name });
+export const createPhoneKeyApi = async (name: string) => {
+  const { data } = await api.post<{ secret: string; key: PhoneKey }>("/phone/keys", { name });
   return data;
 };
 
