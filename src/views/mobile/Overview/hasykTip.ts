@@ -109,7 +109,7 @@ export function useHasykTip(data: Data) {
 
     const week = weekKey(today);
     if (week && counted && !data.isNew && !data.noOperations) {
-      urgent.push({ key: week, pose: "kava", title: "Підсумок тижня готовий", text: "Куди пішло найбільше, що вийшло краще й що попереду.", action: "Подивитись", to: "/week" });
+      urgent.push({ key: week, pose: "tyzhden", title: "Підсумок тижня готовий", text: "Куди пішло найбільше, що вийшло краще й що попереду.", action: "Подивитись", to: "/week" });
     }
 
     const [tight] = byFullness(data.budgets).filter((b) => budgetLevel(b) > 0);
@@ -147,7 +147,7 @@ export function useHasykTip(data: Data) {
       const left = balanceText(money(stats.remaining, goal.currency));
       tips.push({
         key: `goalpace-${month}-${goal.id}`,
-        pose: "vidkladaiemo",
+        pose: "doroha-do-tsili",
         title: `«${goal.name}»: із таким темпом буде ${when}`,
         text: late
           ? `Щоб встигнути до ${format(new Date(goal.date_deadline!), "d MMMM", { locale: uk })}, треба по ${balanceText(money(Math.min(stats.remaining, stats.dailyNeeded * 30), goal.currency))} на місяць.`

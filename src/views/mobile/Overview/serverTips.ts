@@ -30,7 +30,7 @@ export function serverTip(tip: HasykServerTip, money: Money, balance: Money): Ha
       const left = balance(tip.left, tip.currency);
       return {
         key,
-        pose: "pomylka",
+        pose: "platizh-skoro",
         title: `«${tip.name}» ${whenText(tip.date!)}, а грошей не вистачить`,
         text: `На рахунку «${tip.place}» ${left}, треба ${sum(tip.amount)}.`,
         action: "До рахунку",
@@ -44,7 +44,7 @@ export function serverTip(tip: HasykServerTip, money: Money, balance: Money): Ha
     case "pace":
       return {
         key,
-        pose: "moneta",
+        pose: "temp-biudzhetu",
         title: `«${tip.name}»: ліміту вистачить до ${dayName(tip.date!)}`,
         text: `Щоб дотягнути до кінця місяця, тримайтеся ${sum(tip.left)} на день.`,
         action: "До бюджету",
@@ -58,7 +58,7 @@ export function serverTip(tip: HasykServerTip, money: Money, balance: Money): Ha
     case "unusual":
       return {
         key,
-        pose: "statystyka",
+        pose: "nezvychno",
         title: `«${tip.name}»: за тиждень ${sum(tip.amount)}`,
         text: `Зазвичай виходить близько ${sum(tip.usual)}.`,
         action: "Показати",
@@ -72,7 +72,7 @@ export function serverTip(tip: HasykServerTip, money: Money, balance: Money): Ha
     case "subscription":
       return {
         key,
-        pose: "poshuk",
+        pose: "pidpyska",
         title: `Схоже на підписку: «${tip.name}», ${sum(tip.amount)}`,
         text: "У регулярних платежах її немає. Додайте, і я нагадуватиму про списання.",
         action: "До платежів",
@@ -88,7 +88,7 @@ export function serverTip(tip: HasykServerTip, money: Money, balance: Money): Ha
       const times = tip.count ?? 0;
       return {
         key,
-        pose: "cheky",
+        pose: "podorozhchalo",
         title: `Подорожчало: «${tip.name}», ${sum(tip.amount)}${per}`,
         text: `Раніше тут було ${sum(tip.usual)}${per}.`,
         action: "Показати покупку",

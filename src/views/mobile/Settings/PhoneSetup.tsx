@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import styled from "styled-components";
 
 import { Footnote } from "../../../mobile/ui/Field";
+import { Hasyk } from "../../../mobile/ui/Hasyk";
 import { ActionButton } from "../../../mobile/ui/Page";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { createPhoneKeyApi, phoneUrl } from "../../../services/apiPhone";
@@ -18,6 +19,10 @@ const Column = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+`;
+
+const Friend = styled(Hasyk)`
+  align-self: center;
 `;
 
 type Phone = "ios27" | "ios17" | "android";
@@ -65,6 +70,7 @@ export function PhoneSetup({ secret, onSecret }: { secret: string; onSecret: (se
 
   return (
     <Column>
+      {!secret && <Friend pose="oplata-telefonom" width={150} />}
       <Segmented label="Який телефон" options={PHONES} value={phone} onChange={setPhone} />
 
       {secret ? (

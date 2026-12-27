@@ -124,7 +124,7 @@ export default function MobileWeek() {
       Перевірте звʼязок і спробуйте ще раз.
     </Empty>
   ) : !data ? (
-    <Empty pose="kava" title="Підсумок скоро буде">Сервер ще на старій версії. Після оновлення тиждень зʼявиться тут сам.</Empty>
+    <Empty pose="tyzhden" title="Підсумок скоро буде">Сервер ще на старій версії. Після оновлення тиждень зʼявиться тут сам.</Empty>
   ) : data.total === 0 && data.saved.length === 0 ? (
     <Empty pose="tykho" title="Тихий тиждень">{`За ${spanText(data.from, data.to)} операцій немає, тож і підсумовувати нічого.`}</Empty>
   ) : null;
@@ -191,7 +191,7 @@ function WeekHero({ week }: { week: HasykWeek }) {
           <span>{same ? "Майже стільки ж, як тижнем раніше" : `На ${money(Math.abs(diff), week.currency)} ${diff > 0 ? "більше" : "менше"}, ніж тижнем раніше`}</span>
         )}
       </HeroWords>
-      <Hasyk pose="kava" width={120} plays={2} />
+      <Hasyk pose="tyzhden" width={120} plays={2} />
     </Hero>
   );
 }

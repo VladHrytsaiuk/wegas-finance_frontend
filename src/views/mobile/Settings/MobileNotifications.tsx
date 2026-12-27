@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import styled from "styled-components";
 import { HiOutlineComputerDesktop, HiOutlineDevicePhoneMobile } from "react-icons/hi2";
 
 import { usePageTitle } from "../../../hooks/usePageTitle";
@@ -8,6 +9,7 @@ import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Empty } from "../../../mobile/ui/Empty";
 import { Footnote, Switch } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
+import { Hasyk } from "../../../mobile/ui/Hasyk";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { ActionButton } from "../../../mobile/ui/Page";
 import { Tile } from "../../../mobile/ui/Tile";
@@ -30,6 +32,11 @@ import { errorText } from "./family";
 
 // Сповіщення на екран блокування: вмикаються на кожному пристрої окремо, а що
 // саме надсилати — одне для всіх пристроїв людини.
+
+const Friend = styled(Hasyk)`
+  align-self: center;
+  margin: -8px 0;
+`;
 
 const KEY = ["push"];
 
@@ -120,6 +127,7 @@ export default function MobileNotifications() {
 
   return (
     <SettingsScreen title="Сповіщення">
+      {!on && <Friend pose={support === "install" ? "telefon" : "spovishchennia"} width={150} />}
       <Section>
         {support === "install" ? (
           <Steps

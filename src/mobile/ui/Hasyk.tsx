@@ -8,7 +8,9 @@ import styled from "styled-components";
 export type HasykPose =
   | "aktyvy" | "aptechka" | "biudzhet" | "biudzhet-spokiy" | "borh" | "borhiv-nema" | "cheky" | "donka" | "investytsii" | "katehorii" | "kava" | "komunalka" | "moneta" | "nema-internetu" | "perekaz" | "pokupky" | "pomylka"
   | "poshuk" | "privit" | "rekord" | "rodyna" | "shablony" | "spokiy" | "statystyka" | "sviata" | "syn" | "tsil" | "tykho" | "uspikh" | "vidkladaiemo"
-  | "vishlist" | "zakhyst" | "zavantazhennia";
+  | "vishlist" | "zakhyst" | "zavantazhennia"
+  | "bank" | "doroha-do-tsili" | "investytsii-vitaiemo" | "nezvychno" | "oplata-telefonom" | "pidpyska" | "platizh-skoro" | "podorozhchalo" | "pokazuie" | "spovishchennia" | "telefon" | "telegram"
+  | "temp-biudzhetu" | "tyzhden" | "vypyska";
 
 /** Полотно, не таке, як звичайне 640 × 640. */
 const CANVAS: Partial<Record<HasykPose, [number, number]>> = {
@@ -27,6 +29,8 @@ const SHIFT: Partial<Record<HasykPose, number>> = {
   investytsii: 8,
   kava: 7.5,
   moneta: 8.5,
+  pidpyska: 7.5,
+  podorozhchalo: 8,
   pokupky: 8,
   pomylka: 8,
   poshuk: 7.5,
@@ -34,7 +38,10 @@ const SHIFT: Partial<Record<HasykPose, number>> = {
   spokiy: 7.5,
   statystyka: 8,
   sviata: 8,
+  telefon: 8,
+  "temp-biudzhetu": 8,
   tykho: 7,
+  tyzhden: 8,
   vidkladaiemo: 5,
   vishlist: 4,
   zakhyst: 8,
