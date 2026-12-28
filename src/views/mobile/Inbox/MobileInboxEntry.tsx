@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -14,15 +14,20 @@ import {
 
 import {
   deleteInboxItemApi,
+  getInboxApi,
   getInboxAccountCandidatesApi,
   getInboxEntryApi,
   getInboxTransactionCandidatesApi,
   linkInboxTransactionApi,
+  PENDING_INBOX_STATUSES,
   selectInboxAccountApi,
 } from "../../../services/apiInbox";
 import { getCategoriesApi } from "../../../services/apiCategories";
-import { getTransactionsApi } from "../../../services/apiTransactions";
+import { getAccountsApi } from "../../../services/apiAccounts";
+import { getTransactionsApi, unlinkReceiptSourceApi } from "../../../services/apiTransactions";
 import type { Transaction } from "../../../types";
+import { useIsMobile } from "../../../hooks/useIsMobile";
+import { AccountTile } from "../../../mobile/accountTile";
 import { useSettings } from "../../../context/SettingsContext";
 import { useBanks } from "../../../hooks/useBanks";
 import { findBank } from "../../../mobile/bankLogo";
@@ -34,7 +39,7 @@ import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { NamedAccountValue } from "../../../mobile/ui/PickedValue";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { MoreMenu } from "../../../mobile/ui/MoreMenu";
-import { NavBar } from "../../../mobile/ui/NavBar";
+import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import {
   ConfirmSheet,
   type ConfirmAction,
@@ -43,6 +48,9 @@ import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { PrimaryButton } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
+import { AccountPeek } from "./AccountPeek";
+import { ReceiptCompare } from "./ReceiptCompare";
+import { apart, maskDigits } from "./receiptMatch";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { initialFromReceipt } from "./receiptPrefill";
 import { INBOX_STATUS, isAutoNote, receiptTitle } from "./inboxLabels";
@@ -68,30 +76,6 @@ const SOURCE_LABEL: Record<string, string> = {
   pdf: "PDF чек",
   photo: "Фото чека",
 };
-
-const CONFIDENCE: Record<string, string> = {
-  high: "висока впевненість",
-  medium: "середня впевненість",
-  low: "низька впевненість",
-};
-
-const SmallButton = styled.button`
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 10px;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--m-on-accent);
-  background: var(--m-accent);
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.5;
-  }
-`;
 
 const HeroNotes = styled.div`
   display: flex;
@@ -129,6 +113,16 @@ const PhotoCount = styled.span`
   background: rgba(0, 0, 0, 0.6);
 `;
 
+/** Яку з операцій зараз порівнюємо. */
+const Mark = styled.span<{ $on: boolean }>`
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: ${(p) => (p.$on ? "6px solid var(--m-accent)" : "1.5px solid var(--m-label-2)")};
+  border-radius: 50%;
+`;
+
 const LinkButton = styled.button`
   align-self: flex-start;
   min-height: 44px;
@@ -152,8 +146,14 @@ const Hint = styled.p`
 const errorMessage = (error: unknown, fallback: string) =>
   (axios.isAxiosError(error) && error.response?.data?.error) || fallback;
 
+/** Кожен чек — окремий екран: вибране в попередньому не переходить у наступний. */
 export default function MobileInboxEntry() {
   const { inboxId = "" } = useParams();
+  return <Entry key={inboxId} inboxId={inboxId} />;
+}
+
+function Entry({ inboxId }: { inboxId: string }) {
+  const isMobile = useIsMobile();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { language } = useSettings();
@@ -164,6 +164,10 @@ export default function MobileInboxEntry() {
   const [manualSearch, setManualSearch] = useState("");
   const [viewerOpen, setViewerOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  /** Операція, яку порівнюють; спершу — найімовірніша. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  const [peek, setPeek] = useState<string | null>(null);
+  const compare = useRef<HTMLDivElement>(null);
   const [confirm, setConfirm] = useState<null | {
     message: string;
     actions: ConfirmAction[];
@@ -188,10 +192,15 @@ export default function MobileInboxEntry() {
     enabled:
       !!entry?.receipt_source?.payment_mask && !entry.selected_account_id,
   });
-  const { data: txCandidates = [] } = useQuery({
+  const { data: txCandidates = [], isSuccess: candidatesReady } = useQuery({
     queryKey: ["inbox", inboxId, "transaction-candidates"],
     queryFn: () => getInboxTransactionCandidatesApi(inboxId),
     enabled: entry?.total != null && entry.status !== "linked",
+  });
+  const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
+  const { data: queue } = useQuery({
+    queryKey: ["inbox", "mobile-pending"],
+    queryFn: () => getInboxApi({ status: [...PENDING_INBOX_STATUSES], limit: 100 }),
   });
   const { data: manualResults } = useQuery({
     queryKey: ["inbox", inboxId, "manual-transactions", manualSearch],
@@ -224,11 +233,13 @@ export default function MobileInboxEntry() {
       selectInboxAccountApi(inboxId, accountId),
     onSuccess: (updated) => {
       queryClient.setQueryData(["inbox", inboxId], updated);
+      setPeek(null);
+      setChosen(null);
       refreshInbox();
-      toast.success("Рахунок підтверджено");
+      toast.success(updated.status === "linked" ? "Знайшли операцію й звʼязали" : "Рахунок запамʼятали");
     },
     onError: (error) =>
-      toast.error(errorMessage(error, "Не вдалося підтвердити рахунок")),
+      toast.error(errorMessage(error, "Не вдалося зберегти рахунок")),
   });
 
   const link = useMutation({
@@ -244,6 +255,16 @@ export default function MobileInboxEntry() {
     },
     onError: (error) =>
       toast.error(errorMessage(error, "Не вдалося зв'язати чек з операцією")),
+  });
+
+  const unlink = useMutation({
+    mutationFn: (transactionId: string) => unlinkReceiptSourceApi(transactionId, entry!.receipt_source.id),
+    onSuccess: (_, transactionId) => {
+      queryClient.invalidateQueries({ queryKey: ["transaction", transactionId] });
+      refreshInbox();
+      toast.success("Чек відкріплено");
+    },
+    onError: (error) => toast.error(errorMessage(error, "Не вдалося відкріпити чек")),
   });
 
   const remove = useMutation({
@@ -303,30 +324,32 @@ export default function MobileInboxEntry() {
   const items = source?.items ?? [];
   const linked = entry.status === "linked";
   const recommended = accountCandidates.find((c) => c.recommended);
-  const partialAccounts = accountCandidates.filter((c) => !c.recommended);
   const visibleCandidates = txCandidates.filter(
     (c) => showLowConfidence || c.confidence !== "low",
   );
   const lowCount = txCandidates.filter((c) => c.confidence === "low").length;
-  const maskDigits = (source?.payment_mask ?? "").replace(/\D/g, "").slice(-4);
+  const digits = maskDigits(source?.payment_mask);
+  const compared = linked ? null : (chosen ?? visibleCandidates[0]?.transaction_id ?? null);
+  // Далі за чергою, а після останнього — знову з початку: пропущений чек не губиться.
+  const pending = queue?.data ?? [];
+  const place = pending.findIndex((e) => e.id === inboxId);
+  const others = pending.filter((e) => e.id !== inboxId);
+  const next = pending.slice(place + 1).concat(pending.slice(0, Math.max(0, place)))[0];
+  const goNext = () => {
+    if (!next) return;
+    document.getElementById("main")?.scrollTo(0, 0);
+    navigate(`/inbox/${next.id}`, { replace: true });
+  };
   const sourceUrl = safeExternalUrl(source?.source_url);
   const showNote =
     !!entry.note?.trim() &&
     !isAutoNote(entry.note) &&
     entry.note.trim().toLowerCase() !== title.trim().toLowerCase();
-  const statusTone = linked
-    ? "accent"
-    : entry.status === "needs_account" || entry.status === "needs_review"
-      ? "warning"
-      : "muted";
-
-  const confirmLink = (transactionId: string, label: string) =>
-    setConfirm({
-      message: `Зв'язати чек з операцією «${label}»? Товари з чека перейдуть в операцію.`,
-      actions: [
-        { label: "Зв'язати чек", onSelect: () => link.mutate(transactionId) },
-      ],
-    });
+  const choose = (transactionId: string) => {
+    setChosen(transactionId);
+    // На телефоні порівняння лишилось вище за список.
+    requestAnimationFrame(() => compare.current?.scrollIntoView({ block: "nearest" }));
+  };
 
   const accountName = (c: { bank_name: string; account_name: string }) => {
     const bank = c.bank_name === "other" ? "" : (findBank(banks, c.bank_name)?.name ?? c.bank_name);
@@ -340,6 +363,8 @@ export default function MobileInboxEntry() {
         onBack={back}
         trailing={
           !linked && (
+            <>
+            {isMobile && next && <NavButton type="button" onClick={goNext}>Наступний</NavButton>}
             <MoreMenu
               label="Дії з чеком"
               disabled={remove.isPending}
@@ -352,6 +377,7 @@ export default function MobileInboxEntry() {
                 },
               ]}
             />
+            </>
           )
         }
       />
@@ -383,19 +409,34 @@ export default function MobileInboxEntry() {
           note={
             <HeroNotes>
               {total == null && <span>Сума ще не вказана</span>}
-              <StatusBadge $tone={statusTone}>
-                {INBOX_STATUS[entry.status] ?? entry.status}
-              </StatusBadge>
+              {(linked || entry.status === "unlinked") && (
+                <StatusBadge $tone={linked ? "accent" : "muted"}>{INBOX_STATUS[entry.status]}</StatusBadge>
+              )}
             </HeroNotes>
           }
         />
 
+        {linked && next && (
+          <PrimaryButton type="button" onClick={goNext}>
+            Наступний чек, ще {others.length}
+          </PrimaryButton>
+        )}
         {linked && entry.matched_transaction_id && (
           <Group>
             <Row
               to={`/transactions/${entry.matched_transaction_id}`}
               title="Відкрити операцію"
               chevron
+            />
+            <Row
+              title="Відкріпити чек"
+              disabled={unlink.isPending}
+              onClick={() =>
+                setConfirm({
+                  message: "Відкріпити чек від операції? Товари з нього зникнуть з операції, а сам чек повернеться в «Чеки».",
+                  actions: [{ label: "Відкріпити", destructive: true, onSelect: () => unlink.mutate(entry.matched_transaction_id!) }],
+                })
+              }
             />
           </Group>
         )}
@@ -411,95 +452,34 @@ export default function MobileInboxEntry() {
           </PhotoButton>
         )}
 
-        {/* 1. Рахунок оплати за маскою картки */}
-        {!entry.selected_account_id &&
-          (recommended || partialAccounts.length > 0) && (
-            <Section caption="Рахунок оплати">
-              <Group>
-                {recommended && (
-                  <Row
-                    title={accountName(recommended)}
-                    subtitle={`•••• ${recommended.matched_card_number} · точний збіг картки й валюти`}
-                    trailing={
-                      <SmallButton
-                        type="button"
-                        disabled={selectAccount.isPending}
-                        onClick={() =>
-                          selectAccount.mutate(recommended.account_id)
-                        }
-                      >
-                        Підтвердити
-                      </SmallButton>
-                    }
-                  />
-                )}
-                {partialAccounts.map((c) => (
-                  <Row
-                    key={c.account_id}
-                    title={accountName(c)}
-                    subtitle={`•••• ${c.matched_card_number} · збіг ${c.matched_digits} цифр`}
-                    trailing={
-                      <SmallButton
-                        type="button"
-                        disabled={selectAccount.isPending}
-                        onClick={() => selectAccount.mutate(c.account_id)}
-                      >
-                        Обрати
-                      </SmallButton>
-                    }
-                  />
-                ))}
-              </Group>
-            </Section>
-          )}
-        {!entry.selected_account_id &&
-          partialAccounts.length > 0 &&
-          !recommended && (
-            <Hint>
-              Збіг неповний, тому підтвердьте потрібний рахунок вручну.
-            </Hint>
-          )}
-
-        {/* 2. Операція, з якою зв'язати */}
-        {!linked && txCandidates.length > 0 && (
-          <Section caption="Можливі операції">
+        {/* 1. Чек поруч із найімовірнішою операцією */}
+        {compared && (
+          <div ref={compare}>
+            <ReceiptCompare
+              key={compared}
+              entry={entry}
+              transactionId={compared}
+              language={language}
+              busy={link.isPending}
+              onLink={() => link.mutate(compared)}
+            />
+          </div>
+        )}
+        {!linked && visibleCandidates.length > 1 && (
+          <Section caption={`Схожі операції: ${visibleCandidates.length}`}>
             <Group>
-              {visibleCandidates.slice(0, 3).map((c) => {
-                const minutes = occurredAt
-                  ? Math.round(Math.abs(c.date - occurredAt) / 60000)
-                  : null;
-                const label =
-                  c.counterparty_name || c.note || (c.is_synced ? "Банківська операція" : "Операція");
-                return (
-                  <Row
-                    key={c.transaction_id}
-                    onClick={() => confirmLink(c.transaction_id, label)}
-                    title={label}
-                    subtitle={[
-                      format(new Date(c.date), "d MMM, HH:mm", { locale: uk }),
-                      CONFIDENCE[c.confidence],
-                      minutes != null ? `${minutes} хв від чека` : null,
-                      c.matched_by.length
-                        ? `збіг: ${c.matched_by.join(", ")}`
-                        : null,
-                      c.is_synced ? "з банку" : "вручну",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    wrapSubtitle
-                    trailing={
-                      <Amount>
-                        {formatMoney(
-                          c.amount,
-                          c.currency || currency,
-                          language,
-                        )}
-                      </Amount>
-                    }
-                    chevron
-                  />
-                );
-              })}
+              {visibleCandidates.map((c) => (
+                <Row
+                  key={c.transaction_id}
+                  onClick={() => choose(c.transaction_id)}
+                  current={c.transaction_id === compared}
+                  leading={<Mark $on={c.transaction_id === compared} />}
+                  title={c.counterparty_name || c.note || (c.is_synced ? "Банківська операція" : "Операція")}
+                  subtitle={[format(new Date(c.date), "d MMM, HH:mm", { locale: uk }), occurredAt ? apart(c.date, occurredAt) : ""].filter(Boolean).join(", ")}
+                  wrapSubtitle
+                  trailing={<Amount>{formatMoney(c.amount, c.currency || currency, language)}</Amount>}
+                />
+              ))}
             </Group>
           </Section>
         )}
@@ -509,20 +489,50 @@ export default function MobileInboxEntry() {
           </LinkButton>
         )}
 
-        {/* 3. Або створити операцію з чека */}
-        {!linked && (
+        {/* 2. Або створити операцію з чека */}
+        {!linked && !compared && (
           <>
+            {total != null && txCandidates.length === 0 && candidatesReady && (
+              <Note>Схожої оплати немає</Note>
+            )}
             <PrimaryButton type="button" onClick={() => setCreating(true)}>
               Створити операцію з чека
             </PrimaryButton>
-            <Hint>
-              {entry.selected_account
-                ? `Рахунок: ${entry.selected_account.name}. Усі дані чека вже заповнені.`
-                : total == null
-                  ? "Введіть суму з фото й оберіть категорію."
-                  : "Дані чека вже заповнені, лишиться перевірити рахунок і категорію."}
-            </Hint>
+            {total == null && <Hint>Введіть суму з фото й оберіть категорію.</Hint>}
           </>
+        )}
+        {compared && (
+          <Section caption="Якщо це інша оплата">
+            <Group>
+              <Row onClick={() => setCreating(true)} title="Створити операцію з чека" chevron />
+            </Group>
+          </Section>
+        )}
+
+        {/* 3. Рахунок: потрібен, лише поки операції ще немає */}
+        {!linked && !entry.selected_account_id && accountCandidates.length > 0 && (
+          <Section caption="Оплата ще прийде з банку?">
+            <Group>
+              {accountCandidates.map((c) => {
+                const account = accounts.find((a) => a.id === c.account_id);
+                return (
+                  <Row
+                    key={c.account_id}
+                    onClick={() => setPeek(c.account_id)}
+                    leading={account && <AccountTile account={account} />}
+                    title={accountName(c)}
+                    subtitle={
+                      c.recommended
+                        ? `•••• ${c.matched_card_number}, як на чеку`
+                        : `•••• ${c.matched_card_number}, схожі цифри`
+                    }
+                    wrapSubtitle
+                    chevron
+                  />
+                );
+              })}
+            </Group>
+          </Section>
         )}
 
         {/* 4. Зв'язати з наявною операцією вручну */}
@@ -533,11 +543,7 @@ export default function MobileInboxEntry() {
                 <Row
                   onClick={() => setManualOpen(true)}
                   title="Знайти операцію"
-                  subtitle={
-                    entry.selected_account_id
-                      ? `На обраному рахунку з сумою ${money(total)}`
-                      : `Серед усіх операцій з сумою ${money(total)}`
-                  }
+                  subtitle={`Із сумою ${money(total)}`}
                   chevron
                 />
               </Group>
@@ -559,7 +565,7 @@ export default function MobileInboxEntry() {
                     return (
                       <Row
                         key={tx.id}
-                        onClick={() => confirmLink(tx.id, label)}
+                        onClick={() => choose(tx.id)}
                         title={label}
                         subtitle={format(
                           new Date(tx.date),
@@ -603,11 +609,11 @@ export default function MobileInboxEntry() {
             />
           )}
           {source?.payment_provider?.trim() && <Row title="Оплата" trailing={<Meta>{source.payment_provider.trim()}</Meta>} />}
-          {maskDigits.length === 4 && (
+          {digits.length === 4 && (
             <Row
-              title="Картка (ЕПЗ)"
+  title="Картка"
               trailing={
-                <Meta>•••• {maskDigits}</Meta>
+                <Meta>•••• {digits}</Meta>
               }
             />
           )}
@@ -697,6 +703,15 @@ export default function MobileInboxEntry() {
           onClose={() => setViewerOpen(false)}
         />
       )}
+      <AccountPeek
+        account={accounts.find((a) => a.id === peek) ?? null}
+        digits={digits}
+        at={occurredAt}
+        language={language}
+        busy={selectAccount.isPending}
+        onOpenChange={(open) => !open && setPeek(null)}
+        onChoose={(id) => selectAccount.mutate(id)}
+      />
       <ConfirmSheet
         open={!!confirm}
         onOpenChange={(open) => !open && setConfirm(null)}
@@ -709,7 +724,7 @@ export default function MobileInboxEntry() {
           onOpenChange={(open) => !open && setCreating(false)}
           onUpload={() => undefined}
           title="Операція з чека"
-          prefill={initialFromReceipt(entry)}
+          prefill={initialFromReceipt(entry, recommended?.account_id)}
           receiptPhoto={photoUrls[0]}
           onCreated={async (transactionId) => {
             try {

@@ -102,3 +102,6 @@ export function serverTip(tip: HasykServerTip, money: Money, balance: Money): Ha
     }
   }
 }
+
+/** Гроші скінчаться раніше за платіж: таку пораду показуємо перед завданнями. */
+export const isUrgentTip = (tip: HasykTip) => tip.pose === "platizh-skoro";

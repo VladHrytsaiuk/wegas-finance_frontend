@@ -30,8 +30,8 @@ export function receiptTitle(entry: {
 
 export const INBOX_ACTION: Record<string, string> = {
   new: "Новий",
-  needs_account: "Оберіть рахунок",
-  needs_link: "Звʼяжіть з операцією",
+  needs_account: "Без операції",
+  needs_link: "Без операції",
   needs_review: "Перевірте",
-  unlinked: "Відкріплено — звʼяжіть знову",
+  unlinked: "Відкріплено",
 };

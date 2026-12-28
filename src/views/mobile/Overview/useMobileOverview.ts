@@ -110,7 +110,7 @@ export function useMobileOverview(recentLimit = 5) {
       items.push({
         key: "inbox",
         title: `${inboxCount} ${plural(inboxCount, "чек чекає", "чеки чекають", "чеків чекають")} розбору`,
-        subtitle: "Підтвердьте збіг або оберіть рахунок",
+        subtitle: "Порівняйте з оплатами й звʼяжіть",
         to: "/transactions?filter=inbox",
         tint: "green",
         icon: "inbox",
@@ -247,6 +247,7 @@ export function useMobileOverview(recentLimit = 5) {
     accounts: accounts,
     categories: categories as Category[],
     attention,
+    inboxCount,
     // Сімейні ліміти поруч із грішми однієї людини лише плутали б.
     budgets: person ? [] : budgets,
     shopping,

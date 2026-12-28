@@ -35,6 +35,7 @@ import { TxRow } from "../../../mobile/ui/TxRow";
 import { BudgetRow } from "../Budgets/BudgetRow";
 import { byFullness } from "../Budgets/budgets";
 import { REMINDER_ICONS } from "../Reminders/reminders";
+import type { TakenByHasyk } from "./useHasykTasks";
 import type { AttentionItem, useMobileOverview } from "./useMobileOverview";
 
 // Блоки Огляду: на телефоні один під одним, на ПК у дві колонки.
@@ -309,13 +310,15 @@ export function MonthCard({ data, compared }: BlockProps & { /** Порівня�
   );
 }
 
-export function AttentionList({ data }: BlockProps) {
+export function AttentionList({ data, taken }: BlockProps & { taken?: TakenByHasyk }) {
   const waiting = useWaitingOperations();
   const refused = waiting.filter((entry) => entry.error).length;
   const review = useCategoryReview();
+  const groups = taken?.categories ? [] : review.groups;
+  const attention = taken?.receipts ? data.attention.filter((item) => item.key !== "inbox") : data.attention;
   const [reviewOpen, setReviewOpen] = useState(false);
   const sheet = <CategoryReviewSheet open={reviewOpen} onOpenChange={setReviewOpen} />;
-  if (data.attention.length === 0 && waiting.length === 0 && review.groups.length === 0) return reviewOpen ? sheet : null;
+  if (attention.length === 0 && waiting.length === 0 && groups.length === 0) return reviewOpen ? sheet : null;
   return (
     <div data-tour="attention">
     <Section title="Потребує уваги">
@@ -333,8 +336,8 @@ export function AttentionList({ data }: BlockProps) {
             chevron
           />
         )}
-        {review.groups.length > 0 && <CategoryReviewRow groups={review.groups} onOpen={() => setReviewOpen(true)} />}
-        {data.attention.map((item) => (
+        {groups.length > 0 && <CategoryReviewRow groups={groups} onOpen={() => setReviewOpen(true)} />}
+        {attention.map((item) => (
           <Row
             key={item.key}
             to={item.to}

@@ -27,28 +27,14 @@ import { MatchesSheet } from "./MatchesSheet";
 
 // Черга чеків, які чекають на дію: вкладка «Чеки» на телефоні, колонка списку на ПК.
 
-// Підсумок над чеками, як на старій сторінці: що саме чекає на дію.
-function inboxSummary(entries: InboxEntry[]) {
-  const noAccount = entries.filter((e) => e.status === "needs_account").length;
-  const review = entries.filter((e) => e.status === "needs_review").length;
-  const parts = [
-    noAccount ? `${noAccount} без рахунку` : "",
-    review ? `${review} на перевірці` : "",
-  ].filter(Boolean);
-  return parts.length
-    ? parts.join(" · ")
-    : `${entries.length} ${plural(entries.length, "готовий", "готові", "готових")} до звʼязування`;
-}
-
-function ReceiptRow({ entry }: { entry: InboxEntry }) {
+function ReceiptRow({ entry, matched }: { entry: InboxEntry; matched: boolean }) {
   const { currency, language } = useSettings();
   const locale = language === "uk" ? uk : enUS;
   const title = receiptTitle(entry);
   const when = entry.occurred_at ?? entry.created_at;
-  // Як у старому списку: статус, дата, рахунок і кількість позицій.
-  const itemCount = entry.receipt_source?.items?.length ?? 0;
+  // Рахунок і товари видно на самому чеку: тут досить стану й дати.
   const subtitle = [
-    INBOX_ACTION[entry.status] ?? entry.status,
+    matched ? "Є схожа оплата" : (INBOX_ACTION[entry.status] ?? entry.status),
     when
       ? format(
           new Date(when),
@@ -57,10 +43,6 @@ function ReceiptRow({ entry }: { entry: InboxEntry }) {
             : "d MMM yyyy",
           { locale },
         )
-      : null,
-    entry.selected_account?.name,
-    itemCount
-      ? `${itemCount} ${plural(itemCount, "товар", "товари", "товарів")}`
       : null,
   ]
     .filter(Boolean)
@@ -106,7 +88,7 @@ export function ReceiptList() {
   const { data: found = [] } = useQuery({
     queryKey: ["inbox", "matches"],
     queryFn: getInboxMatchesApi,
-    enabled: entries.length > 1,
+    enabled: entries.length > 0,
   });
   // Показуємо лише те, що є в списку нижче.
   const matches = found.filter((m) => entries.some((e) => e.id === m.inbox_id));
@@ -134,10 +116,10 @@ export function ReceiptList() {
           />
         </Group>
       )}
-      <Section caption={inboxSummary(entries)}>
+      <Section caption={`${entries.length} ${plural(entries.length, "чек чекає", "чеки чекають", "чеків чекають")} на розбір`}>
         <Group>
           {entries.map((entry) => (
-            <ReceiptRow key={entry.id} entry={entry} />
+            <ReceiptRow key={entry.id} entry={entry} matched={matches.some((m) => m.inbox_id === entry.id)} />
           ))}
         </Group>
       </Section>

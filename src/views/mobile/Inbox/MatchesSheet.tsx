@@ -36,6 +36,10 @@ const Mark = styled.span<{ $on: boolean }>`
   }
 `;
 
+const Pair = styled.span`
+  display: block;
+`;
+
 interface Props {
   matches: InboxMatch[];
   entries: InboxEntry[];
@@ -46,6 +50,7 @@ export function MatchesSheet({ matches, entries, onClose }: Props) {
   const queryClient = useQueryClient();
   const { language } = useSettings();
   const locale = language === "uk" ? uk : enUS;
+  const day = (at: number) => format(new Date(at), "d MMM, HH:mm", { locale });
   const [skipped, setSkipped] = useState<string[]>([]);
   const chosen = matches.filter((m) => !skipped.includes(m.inbox_id));
 
@@ -86,7 +91,12 @@ export function MatchesSheet({ matches, entries, onClose }: Props) {
               onClick={() => setSkipped((ids) => (on ? [...ids, m.inbox_id] : ids.filter((id) => id !== m.inbox_id)))}
               leading={<Mark $on={on}>{on && <HiCheckCircle size={24} aria-hidden="true" />}</Mark>}
               title={entry ? receiptTitle(entry) : "Чек"}
-              subtitle={[tx.counterparty_name || tx.note, m.account_name, format(new Date(tx.date), "d MMM, HH:mm", { locale })].filter(Boolean).join(", ")}
+              subtitle={
+                <>
+                  {entry?.occurred_at && <Pair>Чек: {day(entry.occurred_at)}</Pair>}
+                  <Pair>Операція: {[day(tx.date), tx.counterparty_name || tx.note, m.account_name].filter(Boolean).join(", ")}</Pair>
+                </>
+              }
               wrapSubtitle
               trailing={<Meta>{formatMoney(tx.amount, tx.currency, language)}</Meta>}
             />

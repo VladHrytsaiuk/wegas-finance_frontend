@@ -5,9 +5,10 @@ import { emptyInitial, type SheetInitial } from "../AddSheet/editState";
 import { minorToInput } from "../AddSheet/items";
 import { isAutoNote } from "./inboxLabels";
 
+// cardAccountId — рахунок, чия картка точно та, що на чеку.
 // Операція з чека: усе, що відомо з чека, вже заповнено (як «Створити
 // транзакцію» на старій сторінці чека).
-export function initialFromReceipt(entry: InboxEntry): SheetInitial {
+export function initialFromReceipt(entry: InboxEntry, cardAccountId = ""): SheetInitial {
   const source = entry.receipt_source;
   const total = entry.total ?? source?.total ?? 0;
   const occurredAt = entry.occurred_at ?? source?.receipt_date ?? null;
@@ -30,7 +31,7 @@ export function initialFromReceipt(entry: InboxEntry): SheetInitial {
     kind: "expense",
     amount: total ? minorToInput(total) : "",
     categoryId: source?.category?.id ?? "",
-    accountId: entry.selected_account_id ?? "",
+    accountId: entry.selected_account_id ?? cardAccountId,
     merchantId: source?.counterparty?.id ?? "",
     ...(date
       ? { date: format(date, "yyyy-MM-dd"), time: format(date, "HH:mm") }

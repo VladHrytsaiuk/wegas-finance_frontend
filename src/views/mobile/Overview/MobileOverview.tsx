@@ -15,8 +15,10 @@ import { Empty } from "../../../mobile/ui/Empty";
 import { AccountSheet } from "../Accounts/AccountSheet";
 import { AttentionList, BudgetList, Card, MemberAvatars, MonthCard, PlansList, RecentList, StartSteps, TotalBalance } from "./blocks";
 import { Skeleton } from "../../../mobile/ui/Skeleton";
-import { HasykCard } from "./HasykCard";
+import { isUrgentTip } from "./serverTips";
+import { HasykSlider } from "./HasykSlider";
 import { useHasykTip, type HasykTip } from "./hasykTip";
+import { useHasykTasks } from "./useHasykTasks";
 import { FirstSteps, useFirstSteps } from "../Onboarding/FirstSteps";
 import { useMobileOverview } from "./useMobileOverview";
 
@@ -57,6 +59,7 @@ function MobileOverview() {
   const isMobile = useIsMobile();
   const data = useMobileOverview(isMobile ? 5 : 8);
   const { tip: advice, hide: hideAdvice } = useHasykTip(data);
+  const { tasks, taken, ready } = useHasykTasks(data.inboxCount, data.language);
   const steps = useFirstSteps(data);
   const { isStartupper } = useUserRole();
   // Гасик радить по одному: поки йдуть перші кроки, звичайна порада чекає.
@@ -103,8 +106,10 @@ function MobileOverview() {
                   <StartSteps data={data} onAddAccount={() => setAddingAccount(true)} />
                 </Card>
               )}
-              {tip && <HasykCard key={tip.key} tip={tip} onHide={hide} />}
-              <Card><AttentionList data={data} /></Card>
+              {ready && (
+                <HasykSlider tasks={tasks} tip={tip} tipFirst={!!tip && isUrgentTip(tip)} onHideTip={hide} />
+              )}
+              <Card><AttentionList data={data} taken={taken} /></Card>
               <Card><BudgetList data={data} /></Card>
               <Card><PlansList data={data} /></Card>
               {data.noOperations && !data.isNew && (
@@ -119,7 +124,7 @@ function MobileOverview() {
           )}
         </>
       ) : (
-        <DesktopOverview data={data} tip={tip} onHideTip={hide} steps={firstSteps ? steps : undefined} today={today} onAddAccount={() => setAddingAccount(true)} />
+        <DesktopOverview data={data} tip={ready ? tip : undefined} tasks={tasks} taken={taken} onHideTip={hide} steps={firstSteps ? steps : undefined} today={today} onAddAccount={() => setAddingAccount(true)} />
       )}
 
       {addingAccount && (

@@ -30,7 +30,9 @@ import {
   StartSteps,
   TotalBalance,
 } from "../views/mobile/Overview/blocks";
-import { HasykCard } from "../views/mobile/Overview/HasykCard";
+import { HasykSlider } from "../views/mobile/Overview/HasykSlider";
+import { isUrgentTip } from "../views/mobile/Overview/serverTips";
+import type { HasykTask, TakenByHasyk } from "../views/mobile/Overview/useHasykTasks";
 import { FirstSteps, type FirstStepsState } from "../views/mobile/Onboarding/FirstSteps";
 import { LAST_30_DAYS } from "../views/mobile/Overview/period";
 import type { HasykTip } from "../views/mobile/Overview/hasykTip";
@@ -78,6 +80,7 @@ const Share = styled.span`
 
 const BLOCKS = [
   { key: "month", label: "Витрати й доходи" },
+  { key: "tasks", label: "Треба розібрати" },
   { key: "hasyk", label: "Порада Гасика" },
   { key: "trend", label: "Динаміка витрат" },
   { key: "recent", label: "Останні операції" },
@@ -184,6 +187,8 @@ function AccountsBlock({ data }: { data: Data }) {
 interface DesktopOverviewProps {
   data: Data;
   tip?: HasykTip;
+  tasks: HasykTask[];
+  taken: TakenByHasyk;
   onHideTip: () => void;
   today: string;
   onAddAccount: () => void;
@@ -191,7 +196,7 @@ interface DesktopOverviewProps {
   steps?: FirstStepsState;
 }
 
-export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount, steps }: DesktopOverviewProps) {
+export function DesktopOverview({ data, tip, tasks, taken, onHideTip, today, onAddAccount, steps }: DesktopOverviewProps) {
   const [hidden, setHidden] = useState(readHidden);
   const [choosing, setChoosing] = useState(false);
   const shown = (key: BlockKey) => !hidden.includes(key);
@@ -237,7 +242,9 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount, ste
               <Skeleton />
             </Block>
           )}
-          {!data.isLoading && shownTip && <HasykCard key={shownTip.key} tip={shownTip} onHide={onHideTip} />}
+          {!data.isLoading && (
+            <HasykSlider tasks={shown("tasks") ? tasks : []} tip={shownTip} tipFirst={!!shownTip && isUrgentTip(shownTip)} onHideTip={onHideTip} />
+          )}
           {steps && (
             <Block>
               <FirstSteps data={data} steps={steps} onAddAccount={onAddAccount} />
@@ -275,7 +282,7 @@ export function DesktopOverview({ data, tip, onHideTip, today, onAddAccount, ste
         )}
         {!data.isLoading && !data.isNew && (
           <Column>
-            <Block>{shown("attention") && <AttentionList data={data} />}</Block>
+            <Block>{shown("attention") && <AttentionList data={data} taken={shown("tasks") ? taken : undefined} />}</Block>
             <Block>{shown("budgets") && <BudgetList data={data} limit={4} />}</Block>
             <Block>{shown("accounts") && <AccountsBlock data={data} />}</Block>
             <Block>{shown("plans") && <PlansList data={data} />}</Block>
