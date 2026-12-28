@@ -67,7 +67,7 @@ export default function MobilePhone() {
   const { language } = useSettings();
   const { user } = useUserRole();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [asking, setAsking] = useState<Asking | null>(null);
   const [picking, setPicking] = useState<Asking | null>(null);
   const [removing, setRemoving] = useState<PhoneKey | null>(null);
@@ -121,6 +121,19 @@ export default function MobilePhone() {
   }
 
   const { keys, sources, waiting, recent } = state;
+  // Зі сповіщення «Якою карткою платили?» одразу відкриваємо цю оплату.
+  const called = waiting.find((op) => op.id === params.get("pick"));
+  const shown: Asking | null = asking ?? (called && !picking ? { op: called } : null);
+  const closeAsking = () => {
+    setAsking(null);
+    if (params.has("pick")) setParams({}, { replace: true });
+  };
+  const cardLabel = (id: string) => {
+    const account = allAccounts.find((a) => a.id === id);
+    if (!account) return "";
+    const digits = [account.card_number, ...(account.card_numbers ?? [])].find(Boolean)?.slice(-4);
+    return `«${account.name}»${digits ? ` •${digits}` : ""}`;
+  };
   const showSetup = setup || !!secret || !keys.some((k) => k.last_used_at > 0);
 
   const guide = params.get("guide");
@@ -145,6 +158,13 @@ export default function MobilePhone() {
     const pick = { label: "Вибрати рахунок", onSelect: () => setPicking(target) };
     if ("op" in target) {
       const { op } = target;
+      const cards = (op.choices ?? []).filter(cardLabel);
+      if (cards.length)
+        return [
+          ...cards.map((id) => ({ label: cardLabel(id), onSelect: () => assign.mutate({ target, account: id }) })),
+          { label: "Інший рахунок", onSelect: () => setPicking(target) },
+          { label: "Не записувати цю", onSelect: () => remove.mutate(() => discardPhoneOperationApi(op.id)) },
+        ];
       const suggested = op.suggested && nameOf(op.suggested);
       return [
         ...(suggested ? [{ label: `На «${suggested}»`, onSelect: () => assign.mutate({ target, account: op.suggested! }) }] : []),
@@ -155,7 +175,7 @@ export default function MobilePhone() {
     }
     const { source } = target;
     return [
-      pick,
+      { ...pick, label: source.ask ? "Завжди на один рахунок" : pick.label },
       ...(source.account_id ? [{ label: "Не записувати", onSelect: () => assign.mutate({ target, account: "" }) }] : []),
       { label: "Забути й запитати знову", destructive: true, onSelect: () => remove.mutate(() => deletePhoneSourceApi(source.id)) },
     ];
@@ -203,7 +223,7 @@ export default function MobilePhone() {
                 key={source.id}
                 onClick={() => setAsking({ source })}
                 title={source.title}
-                subtitle={source.account_id ? (nameOf(source.account_id) ?? "Рахунку вже немає") : "Не записуємо"}
+                subtitle={source.ask ? "Питаємо, якою карткою платили" : source.account_id ? (nameOf(source.account_id) ?? "Рахунку вже немає") : "Не записуємо"}
                 chevron
               />
             ))}
@@ -251,10 +271,18 @@ export default function MobilePhone() {
       <ActionButton onClick={() => setTrying(true)}>Перевірити сповіщення</ActionButton>
 
       <ConfirmSheet
-        open={!!asking}
-        onOpenChange={(open) => !open && setAsking(null)}
-        message={asking ? ("op" in asking ? `${asking.op.source}: запамʼятаємо вибір для наступних оплат` : asking.source.title) : ""}
-        actions={asking ? choices(asking) : []}
+        open={!!shown}
+        onOpenChange={(open) => !open && closeAsking()}
+        message={
+          !shown
+            ? ""
+            : "source" in shown
+              ? shown.source.title
+              : shown.op.choices?.length
+                ? `Якою карткою платили? ${shown.op.merchant || shown.op.source}, ${formatMoney(shown.op.amount, shown.op.currency)}`
+                : `${shown.op.source}: запамʼятаємо вибір для наступних оплат`
+        }
+        actions={shown ? choices(shown) : []}
       />
       <AccountPicker
         open={!!picking}

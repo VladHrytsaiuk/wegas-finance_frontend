@@ -16,6 +16,8 @@ export interface PhoneSource {
   title: string;
   /** Порожній — із цього джерела не записуємо. */
   account_id: string;
+  /** Назва підходить до кількох карток: питаємо про кожну оплату. */
+  ask?: boolean;
 }
 
 export interface PhoneOperation {
@@ -29,6 +31,8 @@ export interface PhoneOperation {
   date: number;
   status: "recorded" | "waiting" | "duplicate" | "skipped";
   suggested?: string;
+  /** Рахунки карток з такою самою назвою. */
+  choices?: string[];
   account_id: string;
   transaction_id: string;
 }
