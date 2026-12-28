@@ -71,7 +71,7 @@ export default function MobileGeneralSettings() {
         <Group>
           <Row
             title="Перевіряти чеки вручну"
-            subtitle="Якщо вимкнути, однозначні чеки самі прив'язуватимуться до операцій Monobank."
+            subtitle="Якщо вимкнути, однозначні чеки самі прив'язуватимуться до операцій Monobank і оплат із телефону."
             wrapSubtitle
             trailing={
               <Switch

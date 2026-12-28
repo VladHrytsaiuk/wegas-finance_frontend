@@ -38,10 +38,14 @@ export interface PhoneState {
   sources: PhoneSource[];
   waiting: PhoneOperation[];
   recent: PhoneOperation[];
+  /** Сервер приймає чеки через «Поділитися». */
+  receipts?: boolean;
 }
 
 /** Адреса, на яку пише телефон: завжди повна, бо поза сайтом «/api» нічого не означає. */
-export const phoneUrl = () => new URL(`${api.defaults.baseURL}/phone/record`, window.location.origin).href;
+const phoneAddress = (path: string) => new URL(`${api.defaults.baseURL}/phone/${path}`, window.location.origin).href;
+export const phoneUrl = () => phoneAddress("record");
+export const phoneReceiptUrl = () => phoneAddress("receipt");
 
 /** null — сервер ще старий. */
 export const getPhoneApi = async (): Promise<PhoneState | null> => {

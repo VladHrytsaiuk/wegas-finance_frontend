@@ -29,9 +29,11 @@ import {
   type PhoneSource,
 } from "../../../services/apiPhone";
 import { getUsersApi } from "../../../services/apiUsers";
+import { isAndroid } from "../../../utils/device";
 import { formatDate, formatMoney } from "../../../utils/helpers";
 import { AccountPicker } from "../AddSheet/Pickers";
 import { PhoneGuide } from "./PhoneGuide";
+import { PhoneReceiptGuide } from "./PhoneReceiptGuide";
 import { PhoneSetup } from "./PhoneSetup";
 import { PhoneTrySheet } from "./PhoneTrySheet";
 import { SettingsScreen } from "./SettingsScreen";
@@ -41,6 +43,7 @@ import { GUIDES, type GuideKind } from "./phoneGuideSteps";
 // Оплати з телефону: що чекає на рахунок, куди що пишемо, останні записи й підключення.
 
 const TITLE = "Оплати з телефону";
+const RECEIPTS = "Чеки через «Поділитися»";
 const STATUS: Record<PhoneOperation["status"], string> = {
   recorded: "Записано",
   waiting: "Чекає на рахунок",
@@ -130,6 +133,14 @@ export default function MobilePhone() {
     );
   }
 
+  if (guide === "receipt" && state.receipts) {
+    return (
+      <SettingsScreen title={RECEIPTS} backLabel={TITLE} backTo="/settings/phone">
+        <PhoneReceiptGuide secret={secret} onSecret={setSecret} />
+      </SettingsScreen>
+    );
+  }
+
   const choices = (target: Asking): ConfirmAction[] => {
     const pick = { label: "Вибрати рахунок", onSelect: () => setPicking(target) };
     if ("op" in target) {
@@ -173,6 +184,14 @@ export default function MobilePhone() {
       {showSetup && (
         <Section title={keys.length ? "Підключити телефон" : "Телефон записує оплати сам"}>
           <PhoneSetup secret={secret} onSecret={setSecret} />
+        </Section>
+      )}
+
+      {state.receipts && !isAndroid() && (
+        <Section title="Чеки">
+          <Group>
+            <Row to="/settings/phone?guide=receipt" title={RECEIPTS} subtitle="Надсилати чек просто із застосунку АТБ" wrapSubtitle chevron />
+          </Group>
         </Section>
       )}
 

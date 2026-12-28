@@ -84,7 +84,7 @@ export function useIntegrations() {
     if (linked && waitingStart) {
       // Користувач натиснув Start у боті
       queueMicrotask(() => setWaitingStart(false));
-      toast.success("Telegram підключено. Можна надсилати XML або URL чеків.");
+      toast.success("Telegram підключено. Можна надсилати чеки.");
     }
   }, [linked, waitingStart]);
 

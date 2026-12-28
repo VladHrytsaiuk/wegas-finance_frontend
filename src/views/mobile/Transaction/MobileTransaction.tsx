@@ -69,7 +69,7 @@ import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { CategoryPicker } from "../AddSheet/Pickers";
 import { useAsked } from "../../../hooks/useAsked";
-import { ingestReceiptXmlApi, linkInboxTransactionApi } from "../../../services/apiInbox";
+import { ingestReceiptFileApi, linkInboxTransactionApi } from "../../../services/apiInbox";
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
 import { initialForRepeat } from "../AddSheet/editState";
 import { templateFromTransaction } from "../Templates/templates";
@@ -204,7 +204,7 @@ const errorMessage = (error: unknown) =>
     : "Щось пішло не так";
 
 /** id — операція, показана поруч зі стрічкою на ПК без власної адреси. */
-const isReceiptXml = (file: File) => /\.xml$/i.test(file.name) || /\bxml$/.test(file.type);
+const isReceiptFile = (file: File) => /\.(xml|pdf)$/i.test(file.name) || /\b(xml|pdf)$/.test(file.type);
 
 export default function MobileTransaction({ id }: { id?: string }) {
   const { transactionId: routeId = "" } = useParams();
@@ -334,10 +334,10 @@ export default function MobileTransaction({ id }: { id?: string }) {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
-  // Чек може бути і фото, і файлом XML: з файлу сервер сам дістане позиції.
+  // Чек може бути і фото, і файлом: з XML чи PDF сервер сам дістане позиції.
   const addReceipt = useMutation({
     mutationFn: async (file: File) => {
-      const entry = await ingestReceiptXmlApi(file);
+      const entry = await ingestReceiptFileApi(file);
       const linkedTo = entry.matched_transaction_id;
       if (entry.status === "linked" && linkedTo) return { entry, linked: linkedTo === transactionId };
       try {
@@ -357,10 +357,10 @@ export default function MobileTransaction({ id }: { id?: string }) {
     onError: (error) => toast.error(errorMessage(error)),
   });
   const attach = (files: File[]) => {
-    const xml = files.find(isReceiptXml);
-    const photos = files.filter((f) => !isReceiptXml(f));
+    const receipt = files.find(isReceiptFile);
+    const photos = files.filter((f) => !isReceiptFile(f));
     if (photos.length) addPhotos.mutate(photos);
-    if (xml) addReceipt.mutate(xml);
+    if (receipt) addReceipt.mutate(receipt);
   };
 
   const deletePhoto = useMutation({
@@ -723,7 +723,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
                 onClick={attaching ? undefined : () => photoInput.current?.click()}
                 leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
                 title={attaching ? "Завантаження…" : canList ? "Додати чек" : "Додати фото чека"}
-                subtitle={canList ? "Фото або файл XML" : undefined}
+                subtitle={canList ? "Фото, XML або PDF з АТБ" : undefined}
               />
             )}
             {canList && (
@@ -763,7 +763,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
         <input
           ref={photoInput}
           type="file"
-          accept={canList ? ".xml,image/*" : "image/*"}
+          accept={canList ? ".xml,.pdf,image/*" : "image/*"}
           multiple
           hidden
           onChange={(e) => {

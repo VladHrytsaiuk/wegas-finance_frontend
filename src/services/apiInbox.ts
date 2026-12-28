@@ -201,7 +201,8 @@ export const createInboxPhotoApi = async (data: FormData): Promise<InboxEntry> =
   return response.data;
 };
 
-export const ingestReceiptXmlApi = async (file: File): Promise<InboxEntry> => {
+/** XML або PDF: що це, сервер визначає за вмістом. */
+export const ingestReceiptFileApi = async (file: File): Promise<InboxEntry> => {
   const data = new FormData();
   data.append("file", file);
   const response = await api.post<InboxEntry>("/receipt-ingestion/xml", data);

@@ -9,7 +9,7 @@ import styled from "styled-components";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { getAccountsApi, type Account } from "../../../services/apiAccounts";
 import { detectStatementApi, type DetectedStatement } from "../../../services/apiImport";
-import { createInboxPhotoApi, ingestReceiptUrlApi, ingestReceiptXmlApi, type InboxEntry } from "../../../services/apiInbox";
+import { createInboxPhotoApi, ingestReceiptUrlApi, ingestReceiptFileApi, type InboxEntry } from "../../../services/apiInbox";
 import { compressImage } from "../../../utils/compressor";
 import { useAccountBank } from "../../../mobile/accountBank";
 import { AccountTile } from "../../../mobile/accountTile";
@@ -46,11 +46,12 @@ interface Props {
 }
 
 const isPhoto = (file: File) => file.type.startsWith("image/") || /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name);
+const isPdf = (file: File) => /\.pdf$/i.test(file.name);
 const isReceipt = (file: File) => /\.xml$/i.test(file.name) || /\bxml$/.test(file.type);
 
 const receiptFrom = async (source: File | string): Promise<InboxEntry> => {
   if (typeof source === "string") return ingestReceiptUrlApi(source);
-  if (isReceipt(source)) return ingestReceiptXmlApi(source);
+  if (isReceipt(source) || isPdf(source)) return ingestReceiptFileApi(source);
   const data = new FormData();
   data.append("json", "{}");
   data.append("file", await compressImage(source));
@@ -110,7 +111,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
   const batch = useMutation({
     mutationFn: async (files: File[]) => {
       setProgress(0);
-      const good = files.filter((f) => isPhoto(f) || isReceipt(f));
+      const good = files.filter((f) => isPhoto(f) || isReceipt(f) || isPdf(f));
       const done = await uploadBatch(good, receiptFrom, (error) => reasonOf(error, UNREADABLE), setProgress);
       for (const file of files) {
         if (good.includes(file)) continue;
@@ -141,6 +142,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
       return { file, found, account: list.find((a) => a.id === found.account_id) ?? null };
     },
     onSuccess: ({ file, found, account: known }) => {
+      if (found.bank_type === "receipt") return receipt.mutate(file);
       setStatement({ file, found });
       setAccount(known);
     },
@@ -267,7 +269,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
           {detect.isPending
             ? "Визначаємо банк і рахунок…"
             : batch.isPending
-              ? `Додаємо чеки: ${progress} з ${batch.variables.filter((f) => isPhoto(f) || isReceipt(f)).length}`
+              ? `Додаємо чеки: ${progress} з ${batch.variables.filter((f) => isPhoto(f) || isReceipt(f) || isPdf(f)).length}`
               : "Додаємо чек…"}
         </Working>
       ) : (
@@ -285,7 +287,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
               Обрати файли
             </PrimaryButton>
             <Footnote>
-              Чеки (XML або фото), можна багато одразу, чи одна виписка monobank, ПриватБанку або Ощадбанку (PDF, Excel, CSV). Що це за файл і якого рахунку, визначимо самі.
+              Чеки (XML, PDF з АТБ або фото), можна багато одразу, чи одна виписка monobank, ПриватБанку або Ощадбанку (PDF, Excel, CSV). Що це за файл і якого рахунку, визначимо самі.
               {!isMobile && " Файли можна й просто перетягнути у вікно."}
             </Footnote>
           </div>
