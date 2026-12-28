@@ -30,6 +30,8 @@ export interface KnownItem {
   name: string;
   price: number;
   categoryId: string;
+  /** Усі категорії, куди його відносили, від останньої. */
+  chosen: string[];
 }
 
 /** Копійки → текст для поля: 140, 42,5 → «42,50». */
@@ -109,12 +111,18 @@ export function knownItemsFrom(
   for (const tx of transactions) {
     for (const item of tx.items || []) {
       const key = itemKey(item.name);
-      if (!key || isDiscountItem(item) || known.has(key)) continue;
+      if (!key || isDiscountItem(item)) continue;
+      const seen = known.get(key);
+      if (seen) {
+        if (item.category_id) seen.chosen.push(item.category_id);
+        continue;
+      }
       known.set(key, {
         name: item.name.trim(),
         // Вага щоразу інша, тож минула сума вагового товару — не підказка.
         price: item.weight ? 0 : item.price_per_unit,
         categoryId: item.category_id || "",
+        chosen: item.category_id ? [item.category_id] : [],
       });
     }
   }

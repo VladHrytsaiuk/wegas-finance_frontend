@@ -725,6 +725,7 @@ function Entry({ inboxId }: { inboxId: string }) {
           onUpload={() => undefined}
           title="Операція з чека"
           prefill={initialFromReceipt(entry, recommended?.account_id)}
+          editKey={`receipt-${inboxId}`}
           receiptPhoto={photoUrls[0]}
           onCreated={async (transactionId) => {
             try {

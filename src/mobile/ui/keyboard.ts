@@ -18,6 +18,8 @@ const searchIn = (box: ParentNode) => box.querySelector<HTMLInputElement>('input
 
 /** Куди стати, щойно діалог відкрився: поле, інакше обране, інакше перший рядок. */
 export function focusFirst(box: HTMLElement) {
+  const start = box.querySelector<HTMLElement>("[data-start]");
+  if (start) return start.focus({ preventScroll: true });
   const field = box.querySelector<HTMLInputElement>(FIELD);
   const chosen = box.querySelector('[data-row] [aria-label="Обрано"]')?.closest<HTMLElement>("[data-row]");
   const target = field ?? chosen ?? options(box)[0] ?? box;

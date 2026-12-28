@@ -34,20 +34,24 @@ interface CategoryPickerProps {
   noneLabel?: string;
   /** Найчастіші категорії, перші найважливіші. */
   frequent?: string[];
+  /** Категорія, чий розділ стоїть першим і вже розгорнутий: товари АТБ шукають у «Продуктах». */
+  near?: string;
 }
 
 // Дерево категорій. Спершу видно часті й розділи, підкатегорії відкриває дотик.
 // Пошук розгортає знайдене, і кожна підкатегорія стоїть під своїм розділом.
-export function CategoryPicker({ open, onOpenChange, categories, value, onSelect, noneLabel, frequent = [] }: CategoryPickerProps) {
+export function CategoryPicker({ open, onOpenChange, categories, value, onSelect, noneLabel, frequent = [], near }: CategoryPickerProps) {
   const [query, setQuery] = useState("");
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const searching = !!query.trim();
+  const nearby = categories.find((c) => c.id === near);
+  const nearRoot = nearby?.parent_id || nearby?.id;
 
   const groups = useMemo(() => {
     const ids = new Set(categories.map((c) => c.id));
     const roots = categories.filter((c) => !c.parent_id || !ids.has(c.parent_id));
     const all = roots.map((root) => ({ root, own: true, kids: categories.filter((c) => c.parent_id === root.id) }));
-    if (!query.trim()) return all;
+    if (!query.trim()) return all.sort((x, y) => Number(y.root.id === nearRoot) - Number(x.root.id === nearRoot));
     const rank = (g: (typeof all)[number]) => (startsWith(g.root.name, query) ? 0 : g.kids.some((k) => startsWith(k.name, query)) ? 1 : g.own ? 2 : 3);
     return all
       .map(({ root, kids }) => {
@@ -56,7 +60,7 @@ export function CategoryPicker({ open, onOpenChange, categories, value, onSelect
       })
       .filter((g) => g.own || g.kids.length > 0)
       .sort((x, y) => rank(x) - rank(y));
-  }, [categories, query]);
+  }, [categories, query, nearRoot]);
 
   const close = (next: boolean) => {
     if (!next) {
@@ -118,7 +122,7 @@ export function CategoryPicker({ open, onOpenChange, categories, value, onSelect
               // Розділ без збігу лише підказує, де лежить знайдене: Enter його не візьме.
               if (searching) return [<Row key={root.id} onClick={own ? () => pick(root.id) : undefined} leading={tile} title={own ? root.name : <Meta>{root.name}</Meta>} trailing={mark(root.id)} />, ...children];
               if (!kids.length) return [<Row key={root.id} onClick={() => pick(root.id)} leading={tile} title={root.name} trailing={mark(root.id)} />];
-              const unfolded = toggled[root.id] ?? (picked?.id === root.id || picked?.parent_id === root.id);
+              const unfolded = toggled[root.id] ?? (picked?.id === root.id || picked?.parent_id === root.id || nearRoot === root.id);
               return [
                 <Row
                   key={root.id}

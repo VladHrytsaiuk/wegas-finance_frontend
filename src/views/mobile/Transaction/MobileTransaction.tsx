@@ -71,6 +71,7 @@ import { CategoryPicker } from "../AddSheet/Pickers";
 import { useAsked } from "../../../hooks/useAsked";
 import { ingestReceiptFileApi, linkInboxTransactionApi } from "../../../services/apiInbox";
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
+import { hasUnsavedEdit } from "../AddSheet/draft";
 import { initialForRepeat } from "../AddSheet/editState";
 import { templateFromTransaction } from "../Templates/templates";
 import { TemplateSheet } from "../Templates/TemplateSheet";
@@ -220,7 +221,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
     message: string;
     actions: ConfirmAction[];
   }>(null);
-  const [editing, setEditing] = useState<false | "all" | "items">(false);
+  const [editing, setEditing] = useState<false | "all" | "items" | number>(false);
   const review = useCategoryReview();
   const [pickingCategory, setPickingCategory] = useAsked("category");
   const [repeating, setRepeating] = useState(false);
@@ -549,6 +550,17 @@ export default function MobileTransaction({ id }: { id?: string }) {
           tone={tone}
         />
 
+        {!editing && hasUnsavedEdit(tx) && (
+          <Group>
+            <Row
+              onClick={() => setEditing("all")}
+              leading={<HiExclamationTriangle size={22} color="var(--m-accent)" />}
+              title="Незбережені зміни"
+              trailing={<span style={{ color: "var(--m-accent)", fontWeight: 600 }}>Продовжити</span>}
+            />
+          </Group>
+        )}
+
         {multiCurrency && fromAcc && toAcc && (
           <>
             <Exchange>
@@ -784,6 +796,8 @@ export default function MobileTransaction({ id }: { id?: string }) {
                 return (
                   <Row
                     key={item.id || index}
+                    onClick={discount || type !== "expense" ? undefined : () => setEditing(items.slice(0, index).filter((i) => !isDiscountItem(i) && i.total_amount >= 0).length)}
+                    chevron={!discount && type === "expense"}
                     title={item.name}
                     subtitle={
                       [
@@ -908,6 +922,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
         <AddSheet
           open
           startWithItems={editing === "items"}
+          startItem={typeof editing === "number" ? editing : undefined}
           onOpenChange={(open) => !open && setEditing(false)}
           onUpload={() => undefined}
           transaction={tx}
@@ -918,6 +933,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
           open
           onOpenChange={(open) => !open && setRepeating(false)}
           onUpload={() => undefined}
+          editKey={`repeat-${tx.id}`}
           prefill={initialForRepeat(tx, (accountId) => !!accounts.find((a) => a.id === accountId)?.is_synced)}
           title="Повторити"
         />

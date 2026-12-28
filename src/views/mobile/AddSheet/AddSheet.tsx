@@ -64,7 +64,7 @@ import {
   type Kind,
   type SheetInitial,
 } from "./editState";
-import { isWorthKeeping, readDraft, writeDraft, type OperationDraft } from "./draft";
+import { fingerprint, isWorthKeeping, readDraft, readEdit, writeDraft, writeEdit, type OperationDraft } from "./draft";
 import type { TransactionFull } from "../Transaction/transactionFull";
 import {
   dominantCategory,
@@ -126,6 +126,20 @@ const Unfinished = styled.div`
     font: inherit;
     color: var(--m-label-2);
     cursor: pointer;
+  }
+
+  p {
+    flex: 1;
+    align-self: center;
+    margin: 0;
+    padding: 8px 0 8px 16px;
+  }
+
+  p + button {
+    padding: 0 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--m-accent);
   }
 
   button:first-child {
@@ -344,12 +358,16 @@ interface AddSheetProps {
   title?: string;
   /** Одразу відкрити список товарів. */
   startWithItems?: boolean;
+  /** Товар наявної операції, з якого почати: правлять його й одразу зберігають. */
+  startItem?: number;
   /** Валюта боргу чи рахунку за послугу: підставляється рахунок саме в ній. */
   preferCurrency?: string;
   /** Фото чека, з якого створюють операцію: щоб бачити суму, поки її вводять. */
   receiptPhoto?: string;
   /** Нова операція з «+»: незавершене зберігається й пропонується наступного разу. */
   keepDraft?: boolean;
+  /** Чиї незбережені зміни берегти, коли це ще не операція (напр. чек). */
+  editKey?: string;
   /** Ненадіслана операція з черги: форма відкривається з нею й замінює її. */
   resume?: { id: string; draft: OperationDraft };
 }
@@ -366,18 +384,27 @@ export function AddSheet({
   onCreated,
   title,
   startWithItems = false,
+  startItem,
   preferCurrency,
   receiptPhoto,
   keepDraft = false,
+  editKey: givenKey,
   resume,
 }: AddSheetProps) {
   const isEdit = !!transaction;
   const isMobile = useIsMobile();
-  const [init] = useState(() =>
+  const [original] = useState(() =>
     transaction
       ? initialFromTransaction(transaction)
       : (resume?.draft ?? prefill ?? emptyInitial()),
   );
+  // Згорнули з незбереженими змінами: наступного разу форма відкривається з ними.
+  const editKey = transaction?.id ?? givenKey;
+  // У ще не створеної операції час «зараз» і підставлений рахунок щоразу інші.
+  const [base] = useState(() => fingerprint(transaction ? original : { ...original, date: "", time: "", accountId: "" }));
+  const [kept] = useState(() => (editKey ? readEdit(editKey, base, original) : undefined));
+  const [restored, setRestored] = useState(!!kept);
+  const init = kept ?? original;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [addingAccount, setAddingAccount] = useState(false);
@@ -390,7 +417,7 @@ export function AddSheet({
   const [kind, setKind] = useState<Kind>(init.kind);
   const [debtType, setDebtType] = useState<DebtType>(init.debtType);
   const [amount, setAmount] = useState(init.amount);
-  const [targetAmount, setTargetAmount] = useState(resume?.draft.targetAmount ?? "");
+  const [targetAmount, setTargetAmount] = useState((resume?.draft ?? kept)?.targetAmount ?? "");
   const [pickedCategoryId, setCategoryId] = useState(init.categoryId);
   const [pickedAccountId, setAccountId] = useState(init.accountId);
   const [targetAccountId, setTargetAccountId] = useState(init.targetAccountId);
@@ -401,14 +428,21 @@ export function AddSheet({
   const [time, setTime] = useState(init.time);
   const [tagIds, setTagIds] = useState<string[]>(init.tagIds);
   const [assetId, setAssetId] = useState(init.assetId);
-  const [newAsset, setNewAsset] = useState<NewAssetDraft | null>(resume?.draft.newAsset ?? null);
+  const [newAsset, setNewAsset] = useState<NewAssetDraft | null>((resume?.draft ?? kept)?.newAsset ?? null);
   const [mileage, setMileage] = useState(init.mileage);
   const [isService, setIsService] = useState(init.isService);
   // Фото, прикріплені до операції (вже стиснені).
   const [photos, setPhotos] = useState<File[]>(resume?.draft.photos ?? []);
   const [note, setNote] = useState(init.note);
   const [templateId, setTemplateId] = useState(init.templateId);
-  const [picker, setPicker] = useState<Picker>(startWithItems ? "items" : null);
+  const [picker, setPicker] = useState<Picker>(null);
+  // Кадром пізніше за саму форму: відкриті разом, вони ховають одна одну від VoiceOver.
+  const itemsFirst = startWithItems || startItem !== undefined;
+  useEffect(() => {
+    if (!itemsFirst) return;
+    const frame = requestAnimationFrame(() => setPicker("items"));
+    return () => cancelAnimationFrame(frame);
+  }, [itemsFirst]);
   // «Більше»: дата й час, теги, актив, фото — як «Додатково» у старій мобільній формі.
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [items, setItems] = useState<DraftItem[]>(init.items);
@@ -435,6 +469,10 @@ export function AddSheet({
   useEffect(() => {
     if (keepDraft && open) writeDraft(latest);
   }, [keepDraft, open, latest]);
+  const changed = !!editKey && fingerprint(draft) !== fingerprint(original);
+  useEffect(() => {
+    if (editKey && open) writeEdit(editKey, base, changed ? draft : undefined);
+  }, [editKey, open, base, changed, draft]);
 
   // Поки операція зберігається, довідники форми не оновлюємо: інакше після
   // збереження вони вантажились би ще раз для вже закритої форми.
@@ -693,7 +731,7 @@ export function AddSheet({
     setTemplateId(t.id);
   };
 
-  const fillFromDraft = (d: OperationDraft) => {
+  const fill = (d: OperationDraft) => {
     setKind(d.kind);
     setDebtType(d.debtType);
     setAmount(d.amount);
@@ -716,10 +754,30 @@ export function AddSheet({
     setItems(d.items);
     setDiscount(d.discount);
     setFormKey((k) => k + 1);
+  };
+
+  const fillFromDraft = (d: OperationDraft) => {
+    fill(d);
     // Якщо вже встигли щось ввести, воно міняється місцями з незавершеним.
     setOffer(unfinished);
     if (d.photoCount > d.photos.length + (d.newAsset?.files.length ?? 0))
       toast("Фото треба додати ще раз");
+  };
+
+  const forget = () => {
+    if (editKey) writeEdit(editKey, base, undefined);
+  };
+
+  const undoChanges = () => {
+    fill({ ...original, targetAmount: "", newAsset: null, photos: [], photoCount: 0 });
+    setRestored(false);
+  };
+
+  // Свайп чи дотик повз панель: зміни не губляться, але й не збережені. В операції
+  // про це нагадує її власний екран.
+  const hide = (next: boolean) => {
+    if (!next && changed && !isEdit && !mutation.isPending) toast("Зміни ще не збережено. Вони чекають, поки ви повернетесь.");
+    onOpenChange(next);
   };
 
   // Форма звільняється, а введене чекає наступного «+».
@@ -733,7 +791,13 @@ export function AddSheet({
   // з готовими даними (чек, повтор) стирає його, бо їх відкривають заново.
   const cancel = () => {
     // Операція вже надсилається: ховаємо панель, а не починаємо другу таку саму.
-    if (isEdit || mutation.isPending) {
+    if (mutation.isPending) {
+      onOpenChange(false);
+      return;
+    }
+    if (isEdit) {
+      if (JSON.stringify(items) !== JSON.stringify(original.items) && !window.confirm("Відкинути зміни в товарах?")) return;
+      forget();
       onOpenChange(false);
       return;
     }
@@ -748,6 +812,7 @@ export function AddSheet({
       )
     )
       return;
+    forget();
     close();
   };
 
@@ -786,6 +851,7 @@ export function AddSheet({
     },
     onSuccess: async ({ id, queued, names }, saving) => {
       if (keepDraft) writeDraft(offer);
+      forget();
       if (!queued) invalidate(OPERATION_KEYS);
       if (!isEdit) {
         try {
@@ -881,7 +947,8 @@ export function AddSheet({
     setItems(next);
     setDiscount(nextDiscount);
     const total = itemsTotal(next, nextDiscount);
-    if (next.length > 0 && total > 0 && !locked) setAmount(minorToInput(total));
+    // Нова назва чи категорія суми не міняє.
+    if (next.length > 0 && total > 0 && total !== itemsTotal(items, discount) && !locked) setAmount(minorToInput(total));
   };
 
   const withAsset = kind === "expense" || kind === "income";
@@ -925,8 +992,8 @@ export function AddSheet({
                 items,
                 discount,
                 categoryId,
-                init.discountName,
-                init.discountSourceId,
+                original.discountName,
+                original.discountSourceId,
               )
             : [],
           tag_ids: tagIds,
@@ -1051,6 +1118,13 @@ export function AddSheet({
     });
   };
 
+  // Прийшли виправити один товар: зберігаємо звідси, без проміжної форми.
+  const saveItems = () => {
+    if (mutation.isPending) return;
+    if (changed) save();
+    else onOpenChange(false);
+  };
+
   // «Фото чека» без введених даних — одразу в «Чеки» (як «лише фото» у старій
   // формі); якщо операцію вже почали заповнювати — фото прикріплюється до неї.
   const startedFilling = minor > 0 || items.length > 0;
@@ -1140,7 +1214,7 @@ export function AddSheet({
     <>
       <Sheet
         open={open}
-        onOpenChange={onOpenChange}
+        onOpenChange={hide}
         onCancel={cancel}
         onIncomplete={fillNext}
         firstField={keepDraft ? amountInput : undefined}
@@ -1273,6 +1347,17 @@ export function AddSheet({
             </button>
             <button type="button" aria-label="Прибрати незавершену операцію" onClick={() => setOffer(undefined)}>
               <HiXMark size={20} aria-hidden="true" />
+            </button>
+          </Unfinished>
+        )}
+
+        {restored && changed && (
+          <Unfinished role="status">
+            <p>
+              <b>Повернули незбережені зміни</b>
+            </p>
+            <button type="button" onClick={undoChanges}>
+              Відкинути
             </button>
           </Unfinished>
         )}
@@ -1631,6 +1716,10 @@ export function AddSheet({
         key={formKey}
         open={picker === "items"}
         onOpenChange={(next) => !next && setPicker(null)}
+        // Після видалення чи додавання товару номер рядка вказував би вже не на той.
+        startIndex={formKey === 0 && init.items.length === original.items.length ? startItem : undefined}
+        doneLabel={startItem !== undefined && ready ? (mutation.isPending ? "Збереження…" : "Зберегти") : undefined}
+        onDone={startItem !== undefined && ready ? saveItems : undefined}
         items={items}
         discount={discount}
         onChange={changeItems}

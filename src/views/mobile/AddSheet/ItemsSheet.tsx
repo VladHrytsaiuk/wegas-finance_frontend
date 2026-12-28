@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { HiMinus, HiPlus } from "react-icons/hi2";
+import { HiOutlineSparkles } from "react-icons/hi2";
 import styled from "styled-components";
 
 import type { Category } from "../../../types";
@@ -11,146 +11,41 @@ import { Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import { Section, Group, Row, Amount, Meta } from "../../../mobile/ui/Group";
 import { Tile } from "../../../mobile/ui/Tile";
 import { categoryLabel } from "../../../mobile/categoryLabel";
+import { plural } from "../../../mobile/plural";
 import { lineText } from "../../../mobile/lineText";
+import { numberField } from "../../../mobile/numberField";
 import { CategoryPicker } from "./Pickers";
+import { remembered, sortItems } from "./itemMemory";
+import { AddButton, FieldInput, ItemFields, RemoveButton } from "./ItemFields";
 import {
   findKnown,
   itemTotal,
   itemsTotal,
   minorToInput,
-  suggestKnown,
   type DraftItem,
   type KnownItem,
 } from "./items";
-import { numberField } from "../../../mobile/numberField";
 
-// Ручне введення чека: товари по одному, у кожного своя категорія (підбирається
-// за історією), знижка окремо, сума рахується сама.
-
-const FieldInput = styled.input`
-  flex: 1;
-  width: 100%;
-  min-width: 0;
-  border: none;
-  background: none;
-  outline: none;
-  font: inherit;
-  font-size: 16px;
-  color: var(--m-label);
-  text-align: right;
-
-  &::placeholder {
-    color: var(--m-placeholder);
-  }
-`;
-
-const NameInput = styled(FieldInput)`
-  text-align: left;
-`;
-
-const Stepper = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 9px;
-  background: var(--m-fill);
-`;
-
-const StepButton = styled.button`
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 32px;
-  border: none;
-  background: none;
-  color: var(--m-label);
-  cursor: pointer;
-
-  &:disabled {
-    color: var(--m-label-3);
-  }
-`;
-
-const StepValue = styled.input`
-  width: 36px;
-  border: none;
-  background: none;
-  outline: none;
-  font: inherit;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: var(--m-label);
-`;
-
-// Підказки з минулих чеків — рядок чипів, як QuickType над клавіатурою.
-const Suggestions = styled.div`
-  display: flex;
-  gap: 8px;
-  margin: -12px -16px 0;
-  padding: 0 16px;
-  overflow-x: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const Suggestion = styled.button`
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 220px;
-  padding: 6px 12px;
-  border: none;
-  border-radius: 12px;
-  background: var(--m-surface);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  strong {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--m-label);
-  }
-
-  span {
-    font-size: 12px;
-    color: var(--m-label-2);
-  }
-`;
-
-const AddButton = styled.button`
-  height: 44px;
-  border: none;
-  border-radius: 12px;
-  background: var(--m-surface);
-  color: var(--m-accent);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    color: var(--m-label-3);
-  }
-`;
-
-const RemoveButton = styled(SheetTextButton)`
-  justify-self: center;
-  margin-top: -12px;
-  color: var(--m-danger);
-`;
+// Товари чека. Товар розгортається на своєму місці у списку, і кожна зміна
+// записується одразу: окремої кнопки «Зберегти», про яку можна забути, немає.
 
 const Total = styled(Amount)`
   font-weight: 600;
+`;
+
+// Розгорнутий товар: ледь темніше тло тримає його поля разом.
+const Editor = styled.div`
+  background: color-mix(in srgb, var(--m-label) 4%, transparent);
+`;
+
+const Picked = styled(Meta)`
+  font-weight: 600;
+  color: var(--m-accent);
+`;
+
+const Start = styled.div`
+  position: absolute;
+  outline: none;
 `;
 
 // Сума з будь-яким роздільником → копійки.
@@ -159,10 +54,99 @@ function toMinor(value: string) {
   return Number.isFinite(number) && number > 0 ? Math.round(number * 100) : 0;
 }
 
+/** Колонка панелі, що прокручується. */
+function scroller(from: HTMLElement | null) {
+  let box = from?.parentElement ?? null;
+  while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  return box;
+}
+
+interface ItemEditorProps {
+  item: DraftItem;
+  onChange: (item: DraftItem) => void;
+  onRemove: () => void;
+  onDone: () => void;
+  onPickCategory: () => void;
+  known: KnownItem[];
+  categories: Category[];
+  mainCategoryId: string;
+  currency: string;
+  language: string;
+}
+
+function ItemEditor({ item, onChange, onRemove, onDone, onPickCategory, ...shared }: ItemEditorProps) {
+  const [original] = useState(item);
+  const [name, setName] = useState(item.name);
+  const [price, setPrice] = useState(() => minorToInput(item.price));
+
+  const apply = (patch: Partial<DraftItem>) => {
+    const next = { ...item, ...patch };
+    // Сума з чека лишається, якщо кількість і ціна ті самі (вагові товари).
+    const untouched = next.quantity === original.quantity && next.price === original.price;
+    const weighed = next.quantity === 1 ? original : undefined;
+    onChange({
+      ...next,
+      total: untouched ? original.total : undefined,
+      weight: weighed?.weight,
+      unit: weighed?.unit,
+    });
+  };
+
+  const before = sortItems([item], shared.known, shared.categories).items[0].categoryId;
+
+  return (
+    <Editor data-editor="">
+      <Row
+        onClick={onPickCategory}
+        title="Категорія"
+        trailing={<Meta data-picked="">{categoryLabel(shared.categories, item.categoryId || shared.mainCategoryId) ?? "Оберіть"}</Meta>}
+        chevron
+      />
+      {before !== item.categoryId && (
+        <Row
+          onClick={() => apply({ categoryId: before })}
+          title="Як минулого разу"
+          trailing={<Picked data-picked="">{categoryLabel(shared.categories, before)}</Picked>}
+        />
+      )}
+      <ItemFields
+        {...shared}
+        name={name}
+        onName={(value) => {
+          setName(value);
+          // Порожню назву чи ціну не записуємо: поки стирають, у чеку лишається попередня.
+          if (value.trim()) apply({ name: value.trim() });
+        }}
+        quantity={item.quantity}
+        onQuantity={(quantity) => apply({ quantity })}
+        price={price}
+        onPrice={(value) => {
+          setPrice(value);
+          if (toMinor(value)) apply({ price: toMinor(value) });
+        }}
+        onSuggestion={(s) => {
+          setName(s.name);
+          if (s.price) setPrice(minorToInput(s.price));
+          apply({ name: s.name, ...(s.price ? { price: s.price } : {}) });
+        }}
+        onEnter={onDone}
+        ready={!!name.trim() && toMinor(price) > 0}
+      />
+      <RemoveButton type="button" onClick={onRemove}>
+        Видалити товар
+      </RemoveButton>
+    </Editor>
+  );
+}
 
 interface ItemsSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** «Готово»: інший напис і дія, коли прийшли виправити товар наявної операції. */
+  doneLabel?: string;
+  onDone?: () => void;
+  /** Товар, який одразу розгорнути. */
+  startIndex?: number;
   items: DraftItem[];
   discount: number;
   onChange: (items: DraftItem[], discount: number) => void;
@@ -177,6 +161,9 @@ interface ItemsSheetProps {
 export function ItemsSheet({
   open,
   onOpenChange,
+  doneLabel = "Готово",
+  onDone,
+  startIndex,
   items,
   discount,
   onChange,
@@ -187,18 +174,60 @@ export function ItemsSheet({
   language,
 }: ItemsSheetProps) {
   const nameInput = useRef<HTMLInputElement>(null);
-  const priceInput = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [price, setPrice] = useState("");
   // null — категорію ще не обирали вручну, тоді вона підбирається сама.
   const [pickedCategory, setPickedCategory] = useState<string | null>(null);
-  const [discountText, setDiscountText] = useState(() =>
-    minorToInput(discount),
-  );
-  const [editing, setEditing] = useState<number | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [nameFocused, setNameFocused] = useState(false);
+  // Кому обирають категорію: товару зі списку чи новому.
+  const [choosing, setChoosing] = useState<number | "new" | null>(null);
+  const [discountText, setDiscountText] = useState(() => minorToInput(discount));
+  const [editing, setEditing] = useState<number | null>(startIndex ?? null);
+  // Порожній чек починають із нового товару; у готовому спершу видно товари.
+  const [adding, setAdding] = useState(items.length === 0);
+  const [wasOpen, setWasOpen] = useState(open);
+  const [seen, setSeen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    setSeen(true);
+    if (open && seen) {
+      setEditing(null);
+      setAdding(items.length === 0 || !!name.trim());
+    }
+  }
+  // Де стояв рядок, якого торкнулися: після розгортання він лишається під пальцем.
+  const held = useRef<{ index: number; top: number } | null>(null);
+
+  const row = (index: number) => list.current?.querySelectorAll<HTMLElement>(":scope > [data-row]")[index];
+
+  useLayoutEffect(() => {
+    const at = held.current;
+    held.current = null;
+    const el = at ? row(at.index) : undefined;
+    const box = el ? scroller(el) : null;
+    if (!at || !el || !box) return;
+    box.scrollTop += el.getBoundingClientRect().top - at.top;
+    // Розгорнуте не ховається за нижнім краєм, але й сам рядок не їде за верхній.
+    const editor = list.current?.querySelector("[data-editor]");
+    if (!editor) return;
+    const view = box.getBoundingClientRect();
+    const below = editor.getBoundingClientRect().bottom + 12 - view.bottom;
+    const room = el.getBoundingClientRect().top - view.top - 12;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (below > 0 && room > 0) box.scrollBy({ top: Math.min(below, room), behavior: calm ? "instant" : "smooth" });
+  }, [editing]);
+
+  // Товар, з якого прийшли, — одразу перед очима.
+  useEffect(() => {
+    if (!open || startIndex === undefined) return;
+    const frame = requestAnimationFrame(() => {
+      const el = list.current?.querySelectorAll<HTMLElement>(":scope > [data-row]")[startIndex];
+      const box = el ? scroller(el) : null;
+      if (el && box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, startIndex]);
 
   const money = (minor: number) => formatMoney(minor, currency, language);
   const categoryName = (id: string) => categoryLabel(categories, id);
@@ -209,96 +238,39 @@ export function ItemsSheet({
   const { data: predicted } = useQuery({
     queryKey: ["predictCategory", debouncedName],
     queryFn: () => predictCategoryApi(debouncedName),
-    enabled:
-      open &&
-      pickedCategory === null &&
-      !exact?.categoryId &&
-      debouncedName.length >= 3,
+    enabled: open && pickedCategory === null && !exact?.categoryId && debouncedName.length >= 3,
     staleTime: 5 * 60 * 1000,
     retry: false,
   });
-  const autoCategory =
-    exact?.categoryId || (debouncedName === name.trim() ? predicted : "") || "";
-  const draftCategory =
-    pickedCategory ?? (categoryName(autoCategory) ? autoCategory : "");
+  const autoCategory = remembered(known, categories, name) || exact?.categoryId || (debouncedName === name.trim() ? predicted : "") || "";
+  const draftCategory = pickedCategory ?? (categoryName(autoCategory) ? autoCategory : "");
 
   const priceMinor = toMinor(price);
   const canAdd = name.trim().length > 0 && priceMinor > 0 && quantity > 0;
-  const suggestions = nameFocused ? suggestKnown(known, name) : [];
 
-  const clearDraft = () => {
+  const add = () => {
+    if (!canAdd) return;
+    onChange([...items, { name: name.trim(), quantity, price: priceMinor, categoryId: draftCategory }], discount);
     setName("");
     setQuantity(1);
     setPrice("");
     setPickedCategory(null);
-    setEditing(null);
   };
 
-  const submit = () => {
-    if (!canAdd) return;
-    // Сума з чека лишається, якщо кількість і ціну не чіпали (вагові товари).
-    const original = editing === null ? undefined : items[editing];
-    const keepTotal =
-      original &&
-      original.quantity === quantity &&
-      original.price === priceMinor
-        ? original.total
-        : undefined;
-    const item = {
-      name: name.trim(),
-      quantity,
-      price: priceMinor,
-      categoryId: draftCategory,
-      total: keepTotal,
-      ...(original?.weight && quantity === 1 ? { weight: original.weight, unit: original.unit } : {}),
-      receiptSourceId: original?.receiptSourceId,
-    };
-    const next =
-      editing === null
-        ? [...items, item]
-        : items.map((it, i) => (i === editing ? item : it));
-    onChange(next, discount);
-    clearDraft();
-    // Наступний товар — одразу з клавіатурою.
-    nameInput.current?.focus();
+  const toggle = (index: number) => {
+    const el = row(index);
+    held.current = el ? { index, top: el.getBoundingClientRect().top } : null;
+    setEditing(editing === index ? null : index);
+    setAdding(false);
   };
 
-  const edit = (index: number) => {
-    const item = items[index];
-    setName(item.name);
-    setQuantity(item.quantity);
-    setPrice(minorToInput(item.price));
-    setPickedCategory(item.categoryId);
-    setEditing(index);
+  const close = () => {
+    // Заповнений, але ще не доданий товар теж іде в чек.
+    if (adding && canAdd) add();
+    onOpenChange(false);
   };
 
-  const remove = () => {
-    if (editing === null) return;
-    onChange(
-      items.filter((_, i) => i !== editing),
-      discount,
-    );
-    clearDraft();
-  };
-
-  // Знайомий товар — одразу підставляємо його останню ціну.
-  const changeName = (value: string) => {
-    setName(value);
-    const match = findKnown(known, value);
-    if (match && !price) setPrice(minorToInput(match.price));
-  };
-
-  const pickSuggestion = (item: KnownItem) => {
-    setName(item.name);
-    setPrice(minorToInput(item.price));
-    setNameFocused(false);
-  };
-
-  const changeDiscount = (text: string) => {
-    setDiscountText(text);
-    onChange(items, toMinor(text));
-  };
-
+  const sorted = sortItems(items, known, categories);
   const total = itemsTotal(items, discount);
   const mainName = categoryName(mainCategoryId);
   const draftCategoryLabel = draftCategory
@@ -315,172 +287,130 @@ export function ItemsSheet({
       title="Товари"
       hideCancel
       trailing={
-        <SheetTextButton
-          type="button"
-          $bold
-          onClick={() => onOpenChange(false)}
-        >
-          Готово
+        <SheetTextButton type="button" $bold onClick={onDone && !(adding && canAdd) ? onDone : close}>
+          {doneLabel}
         </SheetTextButton>
       }
     >
-      <Section caption={editing === null ? "Новий товар" : "Редагування"}>
-        <Group>
-          <Row
-            title={
-              <NameInput
-                ref={nameInput}
-                type="text"
-                aria-label="Назва товару"
-                placeholder="Назва"
-                autoComplete="off"
-                value={name}
-                onChange={(e) => changeName(e.target.value)}
-                onFocus={() => setNameFocused(true)}
-                onBlur={() => setTimeout(() => setNameFocused(false), 150)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter") return;
-                  if (canAdd) submit();
-                  else priceInput.current?.focus();
-                }}
-                enterKeyHint="next"
-              />
-            }
-          />
-          <Row
-            onClick={() => setPickerOpen(true)}
-            title="Категорія"
-            trailing={<Meta>{draftCategoryLabel}</Meta>}
-            chevron
-          />
-          <Row
-            title="Кількість"
-            trailing={
-              <Stepper>
-                <StepButton
-                  type="button"
-                  tabIndex={-1}
-                  aria-label="Менше"
-                  disabled={quantity <= 1}
-                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                >
-                  <HiMinus size={18} />
-                </StepButton>
-                <StepValue
-                  type="text"
-                  inputMode="numeric"
-                  aria-label="Кількість"
-                  value={quantity}
-                  onFocus={(e) => e.target.select()}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") submit();
-                    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-                    e.preventDefault();
-                    setQuantity((q) => Math.max(1, q + (e.key === "ArrowUp" ? 1 : -1)));
-                  }}
-                  onChange={(e) =>
-                    setQuantity(
-                      Math.max(
-                        1,
-                        Number.parseInt(
-                          e.target.value.replace(/\D/g, ""),
-                          10,
-                        ) || 1,
-                      ),
-                    )
-                  }
-                />
-                <StepButton
-                  type="button"
-                  tabIndex={-1}
-                  aria-label="Більше"
-                  onClick={() => setQuantity((q) => q + 1)}
-                >
-                  <HiPlus size={18} />
-                </StepButton>
-              </Stepper>
-            }
-          />
-          <Row
-            title={quantity > 1 ? "Ціна за шт." : "Ціна"}
-            trailing={
-              <FieldInput
-                ref={priceInput}
-                type="text"
-                inputMode="decimal"
-                aria-label="Ціна"
-                placeholder="0,00"
-                {...numberField(price, setPrice)}
-                onKeyDown={(e) => e.key === "Enter" && submit()}
-                enterKeyHint="done"
-              />
-            }
-          />
-        </Group>
-      </Section>
-
-      {suggestions.length > 0 && (
-        <Suggestions role="group" aria-label="Раніше купували">
-          {suggestions.map((s) => (
-            <Suggestion
-              key={s.name}
-              type="button"
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => pickSuggestion(s)}
+      {/* На ПК з готового чека фокус не стрибає вниз, на «Знижку». */}
+      {!adding && <Start data-start="" tabIndex={-1} />}
+      {adding ? (
+        <Section caption="Новий товар">
+          <Group>
+            <ItemFields
+              nameInput={nameInput}
+              name={name}
+              onName={(value) => {
+                setName(value);
+                // Знайомий товар — одразу підставляємо його останню ціну.
+                const match = findKnown(known, value);
+                if (match && !price) setPrice(minorToInput(match.price));
+              }}
+              quantity={quantity}
+              onQuantity={setQuantity}
+              price={price}
+              onPrice={setPrice}
+              known={known}
+              onSuggestion={(s) => {
+                setName(s.name);
+                setPrice(minorToInput(s.price));
+              }}
+              categories={categories}
+              currency={currency}
+              language={language}
+              onEnter={() => {
+                add();
+                nameInput.current?.focus();
+              }}
+              ready={canAdd}
             >
-              <strong>{s.name}</strong>
-              <span>
-                {[s.price ? money(s.price) : "", categoryName(s.categoryId)]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </Suggestion>
-          ))}
-        </Suggestions>
+              <Row
+                onClick={() => setChoosing("new")}
+                title="Категорія"
+                trailing={<Meta data-picked="">{draftCategoryLabel}</Meta>}
+                chevron
+              />
+            </ItemFields>
+            <AddButton
+              type="button"
+              disabled={!canAdd}
+              onClick={() => {
+                add();
+                // Наступний товар — одразу з клавіатурою.
+                nameInput.current?.focus();
+              }}
+            >
+              {quantity > 1 && priceMinor ? `Додати · ${money(quantity * priceMinor)}` : "Додати товар"}
+            </AddButton>
+          </Group>
+        </Section>
+      ) : (
+        <Group>
+          <AddButton
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setAdding(true);
+            }}
+          >
+            Додати товар
+          </AddButton>
+        </Group>
       )}
 
-      <AddButton type="button" disabled={!canAdd} onClick={submit}>
-        {editing !== null
-          ? "Зберегти зміни"
-          : quantity > 1 && priceMinor
-            ? `Додати · ${money(quantity * priceMinor)}`
-            : "Додати товар"}
-      </AddButton>
-      {editing !== null && (
-        <RemoveButton type="button" onClick={remove}>
-          Видалити товар
-        </RemoveButton>
+      {sorted.count > 0 && (
+        <Group>
+          <Row
+            onClick={() => onChange(sorted.items, discount)}
+            leading={<HiOutlineSparkles size={22} color="var(--m-accent)" aria-hidden="true" />}
+            title={`Розкласти ${sorted.count} ${plural(sorted.count, "товар", "товари", "товарів")}`}
+            subtitle="За категоріями, як минулого разу"
+          />
+        </Group>
       )}
 
       {items.length > 0 && (
         <Section caption={`У чеку · ${items.length}`}>
           <Group>
-            {items.map((item, index) => {
-              const category = categories.find(
-                (c) => c.id === (item.categoryId || mainCategoryId),
-              );
-              return (
-                <Row
-                  key={`${item.name}-${index}`}
-                  onClick={() => edit(index)}
-                  leading={
-                    <Tile
-                      iconName={category?.icon}
-                      color={category?.color}
-                      size={30}
+            <div ref={list}>
+              {items.map((item, index) => {
+                const category = categories.find((c) => c.id === (item.categoryId || mainCategoryId));
+                return (
+                  <Fragment key={index}>
+                    <Row
+                      onClick={() => toggle(index)}
+                      expanded={editing === index}
+                      leading={<Tile iconName={category?.icon} color={category?.color} size={30} />}
+                      title={item.name}
+                      subtitle={[
+                        categoryName(category?.id ?? ""),
+                        lineText({ ...item, total: itemTotal(item) }, currency, language),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                      trailing={<Amount>{money(itemTotal(item))}</Amount>}
                     />
-                  }
-                  title={item.name}
-                  subtitle={[
-                    categoryName(category?.id ?? ""),
-                    lineText({ ...item, total: itemTotal(item) }, currency, language),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                  trailing={<Amount>{money(itemTotal(item))}</Amount>}
-                />
-              );
-            })}
+                    {editing === index && (
+                      <ItemEditor
+                        item={item}
+                        onChange={(next) => onChange(items.map((it, i) => (i === index ? next : it)), discount)}
+                        onRemove={() => {
+                          setEditing(null);
+                          onChange(items.filter((_, i) => i !== index), discount);
+                        }}
+                        onDone={() => setEditing(null)}
+                        onPickCategory={() => setChoosing(index)}
+                        known={known}
+                        categories={categories}
+                        mainCategoryId={mainCategoryId}
+                        currency={currency}
+                        language={language}
+                      />
+                    )}
+                  </Fragment>
+                );
+              })}
+            </div>
           </Group>
         </Section>
       )}
@@ -494,7 +424,10 @@ export function ItemsSheet({
               inputMode="decimal"
               aria-label="Знижка"
               placeholder="0,00"
-              {...numberField(discountText, changeDiscount)}
+              {...numberField(discountText, (text) => {
+                setDiscountText(text);
+                onChange(items, toMinor(text));
+              })}
             />
           }
         />
@@ -505,12 +438,16 @@ export function ItemsSheet({
       </Group>
 
       <CategoryPicker
-        open={pickerOpen}
-        onOpenChange={setPickerOpen}
+        open={choosing !== null}
+        onOpenChange={(next) => !next && setChoosing(null)}
         categories={categories}
-        value={draftCategory}
-        onSelect={setPickedCategory}
+        value={typeof choosing === "number" ? (items[choosing]?.categoryId ?? "") : draftCategory}
+        onSelect={(id) => {
+          if (typeof choosing === "number") onChange(items.map((it, i) => (i === choosing ? { ...it, categoryId: id } : it)), discount);
+          else setPickedCategory(id);
+        }}
         noneLabel={mainName ? `Як в операції · ${mainName}` : "Як в операції"}
+        near={mainCategoryId}
       />
     </Sheet>
   );
