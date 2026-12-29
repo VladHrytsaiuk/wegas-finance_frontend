@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { HiMinus, HiPlus } from "react-icons/hi2";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 
 import type { Category } from "../../../types";
 import { formatMoney } from "../../../utils/helpers";
@@ -26,10 +26,6 @@ export const FieldInput = styled.input`
   &::placeholder {
     color: var(--m-placeholder);
   }
-`;
-
-const NameInput = styled(FieldInput)`
-  text-align: left;
 `;
 
 const Stepper = styled.div`
@@ -110,7 +106,7 @@ const Suggestion = styled.button`
   }
 `;
 
-const wide = css`
+export const AddButton = styled.button`
   width: 100%;
   height: 48px;
   border: none;
@@ -118,21 +114,17 @@ const wide = css`
   font: inherit;
   font-size: 16px;
   font-weight: 600;
-  cursor: pointer;
-`;
-
-export const AddButton = styled.button`
-  ${wide}
   color: var(--m-accent);
+  cursor: pointer;
 
   &:disabled {
     color: var(--m-label-3);
   }
-`;
 
-export const RemoveButton = styled.button`
-  ${wide}
-  color: var(--m-danger);
+  /* Під полями нового товару. */
+  [data-row] + & {
+    border-top: 1px solid var(--m-separator);
+  }
 `;
 
 interface ItemFieldsProps {
@@ -179,12 +171,13 @@ export function ItemFields({
   return (
     <>
       <Row
-        title={
-          <NameInput
+        title="Назва"
+        trailing={
+          <FieldInput
             ref={nameInput}
             type="text"
             aria-label="Назва товару"
-            placeholder="Назва"
+            placeholder="Наприклад, молоко"
             autoComplete="off"
             value={name}
             onChange={(e) => {

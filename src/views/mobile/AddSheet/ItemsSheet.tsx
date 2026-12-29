@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { HiOutlineSparkles } from "react-icons/hi2";
+import { HiOutlineSparkles, HiOutlineTrash } from "react-icons/hi2";
 import styled from "styled-components";
 
 import type { Category } from "../../../types";
@@ -16,7 +16,7 @@ import { lineText } from "../../../mobile/lineText";
 import { numberField } from "../../../mobile/numberField";
 import { CategoryPicker } from "./Pickers";
 import { remembered, sortItems } from "./itemMemory";
-import { AddButton, FieldInput, ItemFields, RemoveButton } from "./ItemFields";
+import { AddButton, FieldInput, ItemFields } from "./ItemFields";
 import {
   findKnown,
   itemTotal,
@@ -33,9 +33,18 @@ const Total = styled(Amount)`
   font-weight: 600;
 `;
 
-// Розгорнутий товар: ледь темніше тло тримає його поля разом.
+// Розгорнутий товар — окрема картка, відсунута від решти чека.
+const Cards = styled.div`
+  display: grid;
+  gap: 12px;
+`;
+
 const Editor = styled.div`
-  background: color-mix(in srgb, var(--m-label) 4%, transparent);
+  border-top: 1px solid var(--m-separator);
+`;
+
+const Danger = styled.span`
+  color: var(--m-danger);
 `;
 
 const Picked = styled(Meta)`
@@ -132,9 +141,11 @@ function ItemEditor({ item, onChange, onRemove, onDone, onPickCategory, ...share
         onEnter={onDone}
         ready={!!name.trim() && toMinor(price) > 0}
       />
-      <RemoveButton type="button" onClick={onRemove}>
-        Видалити товар
-      </RemoveButton>
+      <Row
+        onClick={onRemove}
+        leading={<HiOutlineTrash size={20} color="var(--m-danger)" aria-hidden="true" />}
+        title={<Danger>Видалити товар</Danger>}
+      />
     </Editor>
   );
 }
@@ -199,7 +210,7 @@ export function ItemsSheet({
   // Де стояв рядок, якого торкнулися: після розгортання він лишається під пальцем.
   const held = useRef<{ index: number; top: number } | null>(null);
 
-  const row = (index: number) => list.current?.querySelectorAll<HTMLElement>(":scope > [data-row]")[index];
+  const row = (index: number) => list.current?.querySelectorAll<HTMLElement>(":scope > * > [data-row]")[index];
 
   useLayoutEffect(() => {
     const at = held.current;
@@ -208,6 +219,8 @@ export function ItemsSheet({
     const box = el ? scroller(el) : null;
     if (!at || !el || !box) return;
     box.scrollTop += el.getBoundingClientRect().top - at.top;
+    // Рядок перейшов до іншої картки: на ПК Tab має йти далі з нього.
+    if (window.innerWidth >= 768) el.focus({ preventScroll: true });
     // Розгорнуте не ховається за нижнім краєм, але й сам рядок не їде за верхній.
     const editor = list.current?.querySelector("[data-editor]");
     if (!editor) return;
@@ -222,7 +235,7 @@ export function ItemsSheet({
   useEffect(() => {
     if (!open || startIndex === undefined) return;
     const frame = requestAnimationFrame(() => {
-      const el = list.current?.querySelectorAll<HTMLElement>(":scope > [data-row]")[startIndex];
+      const el = list.current?.querySelectorAll<HTMLElement>(":scope > * > [data-row]")[startIndex];
       const box = el ? scroller(el) : null;
       if (el && box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12;
     });
@@ -268,6 +281,41 @@ export function ItemsSheet({
     // Заповнений, але ще не доданий товар теж іде в чек.
     if (adding && canAdd) add();
     onOpenChange(false);
+  };
+
+  const line = (item: DraftItem, index: number) => {
+    const category = categories.find((c) => c.id === (item.categoryId || mainCategoryId));
+    return (
+      <Fragment key={index}>
+        <Row
+          onClick={() => toggle(index)}
+          expanded={editing === index}
+          leading={<Tile iconName={category?.icon} color={category?.color} size={30} />}
+          title={item.name}
+          subtitle={[categoryName(category?.id ?? ""), lineText({ ...item, total: itemTotal(item) }, currency, language)]
+            .filter(Boolean)
+            .join(" · ")}
+          trailing={<Amount>{money(itemTotal(item))}</Amount>}
+        />
+        {editing === index && (
+          <ItemEditor
+            item={item}
+            onChange={(next) => onChange(items.map((it, i) => (i === index ? next : it)), discount)}
+            onRemove={() => {
+              setEditing(null);
+              onChange(items.filter((_, i) => i !== index), discount);
+            }}
+            onDone={() => setEditing(null)}
+            onPickCategory={() => setChoosing(index)}
+            known={known}
+            categories={categories}
+            mainCategoryId={mainCategoryId}
+            currency={currency}
+            language={language}
+          />
+        )}
+      </Fragment>
+    );
   };
 
   const sorted = sortItems(items, known, categories);
@@ -371,47 +419,15 @@ export function ItemsSheet({
 
       {items.length > 0 && (
         <Section caption={`У чеку · ${items.length}`}>
-          <Group>
-            <div ref={list}>
-              {items.map((item, index) => {
-                const category = categories.find((c) => c.id === (item.categoryId || mainCategoryId));
-                return (
-                  <Fragment key={index}>
-                    <Row
-                      onClick={() => toggle(index)}
-                      expanded={editing === index}
-                      leading={<Tile iconName={category?.icon} color={category?.color} size={30} />}
-                      title={item.name}
-                      subtitle={[
-                        categoryName(category?.id ?? ""),
-                        lineText({ ...item, total: itemTotal(item) }, currency, language),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                      trailing={<Amount>{money(itemTotal(item))}</Amount>}
-                    />
-                    {editing === index && (
-                      <ItemEditor
-                        item={item}
-                        onChange={(next) => onChange(items.map((it, i) => (i === index ? next : it)), discount)}
-                        onRemove={() => {
-                          setEditing(null);
-                          onChange(items.filter((_, i) => i !== index), discount);
-                        }}
-                        onDone={() => setEditing(null)}
-                        onPickCategory={() => setChoosing(index)}
-                        known={known}
-                        categories={categories}
-                        mainCategoryId={mainCategoryId}
-                        currency={currency}
-                        language={language}
-                      />
-                    )}
-                  </Fragment>
-                );
-              })}
-            </div>
-          </Group>
+          <Cards ref={list}>
+            {[
+              { key: "above", from: 0, to: editing ?? items.length },
+              { key: "open", from: editing ?? items.length, to: (editing ?? items.length) + 1 },
+              { key: "below", from: (editing ?? items.length) + 1, to: items.length },
+            ]
+              .filter(({ from, to }) => from < Math.min(to, items.length))
+              .map(({ key, from, to }) => <Group key={key}>{items.slice(from, to).map((item, i) => line(item, from + i))}</Group>)}
+          </Cards>
         </Section>
       )}
 
