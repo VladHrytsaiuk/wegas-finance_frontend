@@ -130,10 +130,10 @@ export default function MobileIntegrations() {
         >
           <ServiceCard.Text>
             {telegram.linked
-              ? `Надсилайте чек (XML, PDF з АТБ або посилання) боту${bot ? ` @${bot}` : ""}${telegram.status?.telegram_username ? ` з акаунта @${telegram.status.telegram_username}` : ""}.`
+              ? `Надсилайте чек (XML, PDF з АТБ чи каси A-Check або посилання) боту${bot ? ` @${bot}` : ""}${telegram.status?.telegram_username ? ` з акаунта @${telegram.status.telegram_username}` : ""}.`
               : telegram.waitingStart
                 ? `Натисніть Start у боті${bot ? ` @${bot}` : ""}, і статус оновиться сам.`
-                : `Надсилайте чек (XML, PDF з АТБ або посилання) боту${bot ? ` @${bot}` : ""}, і він з'явиться в «Чеках». Під час підключення відкриється Telegram: натисніть там Start.`}
+                : `Надсилайте чек (XML, PDF з АТБ чи каси A-Check або посилання) боту${bot ? ` @${bot}` : ""}, і він з'явиться в «Чеках». Під час підключення відкриється Telegram: натисніть там Start.`}
           </ServiceCard.Text>
           {!telegram.loading && (
             <ServiceCard.Buttons>

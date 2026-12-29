@@ -550,7 +550,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
           tone={tone}
         />
 
-        {!editing && hasUnsavedEdit(tx) && (
+        {editing === false && hasUnsavedEdit(tx) && (
           <Group>
             <Row
               onClick={() => setEditing("all")}
@@ -735,7 +735,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
                 onClick={attaching ? undefined : () => photoInput.current?.click()}
                 leading={<HiOutlineCamera size={22} color="var(--m-accent)" />}
                 title={attaching ? "Завантаження…" : canList ? "Додати чек" : "Додати фото чека"}
-                subtitle={canList ? "Фото, XML або PDF з АТБ" : undefined}
+                subtitle={canList ? "Фото, XML або PDF (АТБ, A-Check)" : undefined}
               />
             )}
             {canList && (
@@ -918,7 +918,8 @@ export default function MobileTransaction({ id }: { id?: string }) {
         message={confirm?.message ?? ""}
         actions={confirm?.actions ?? []}
       />
-      {editing && (
+      {/* Товар — це його номер, і перший має номер 0. */}
+      {editing !== false && (
         <AddSheet
           open
           startWithItems={editing === "items"}

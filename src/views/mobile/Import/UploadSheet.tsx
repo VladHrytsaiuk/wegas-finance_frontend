@@ -287,7 +287,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
               Обрати файли
             </PrimaryButton>
             <Footnote>
-              Чеки (XML, PDF з АТБ або фото), можна багато одразу, чи одна виписка monobank, ПриватБанку або Ощадбанку (PDF, Excel, CSV). Що це за файл і якого рахунку, визначимо самі.
+              Чеки (XML, PDF з АТБ чи каси A-Check або фото), можна багато одразу, чи одна виписка monobank, ПриватБанку або Ощадбанку (PDF, Excel, CSV). Що це за файл і якого рахунку, визначимо самі.
               {!isMobile && " Файли можна й просто перетягнути у вікно."}
             </Footnote>
           </div>

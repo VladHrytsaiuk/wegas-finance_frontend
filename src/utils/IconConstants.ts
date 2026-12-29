@@ -170,6 +170,8 @@ import {
   Plane,
   Rabbit,
   Salad,
+  Popcorn,
+  Soup,
   Shirt,
   Stethoscope,
   Utensils,
@@ -318,6 +320,8 @@ export const ICON_MAP: Record<string, React.ElementType> = {
   LuUtensils: Utensils,
   LuCoffee: Coffee,
   LuSalad: Salad,
+  LuPopcorn: Popcorn,
+  LuSoup: Soup,
   LuStethoscope: Stethoscope,
   LuDumbbell: Dumbbell,
   LuGamepad2: Gamepad2,
@@ -340,7 +344,7 @@ export const PICKER_ICON_NAMES = [
   // Food, home & everyday
   "HiShoppingBag", "HiShoppingCart", "HiBuildingStorefront", "HiTag",
   "HiHome", "HiHomeModern", "HiBuildingOffice", "HiBuildingLibrary",
-  "LuUtensils", "LuCoffee", "LuSalad", "HiCake", "LuShirt", "LuBed",
+  "LuUtensils", "LuCoffee", "LuSalad", "LuPopcorn", "LuSoup", "HiCake", "LuShirt", "LuBed",
   // Money & work
   "HiBanknotes", "HiCreditCard", "HiCurrencyDollar", "HiReceiptPercent",
   "HiCalculator", "HiChartBar", "HiChartPie", "HiBriefcase", "HiWallet",
