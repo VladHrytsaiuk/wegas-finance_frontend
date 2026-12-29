@@ -97,6 +97,14 @@ function MobileAccountsList() {
   const banks = useBanks();
   const total = accounts.filter((a) => !a.is_group && !a.is_archived).length;
 
+  // «Разом» — усі рахунки цього екрана. Сума з Огляду не містить тих, які там вимкнули,
+  // тож додаємо їх: коли ввімкнено всі, обидва екрани показують одне й те саме до копійки.
+  const everything =
+    balance &&
+    accounts
+      .filter((a) => a.out_of_total && !a.is_group && !a.is_archived && (!owner || a.user_id === owner))
+      .reduce((sum, a) => sum + (convert(a.balance, a.currency, currency) ?? 0), balance.total_balance);
+
   const { sections, archived } = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const visible = ordered.filter((a) => {
@@ -126,7 +134,7 @@ function MobileAccountsList() {
     const parts: string[] = [];
     if (account.card_number) parts.push(`•• ${account.card_number.slice(-4)}`);
     if (account.is_synced) parts.push("синхронізується");
-    if (account.out_of_total && !account.is_archived) parts.push("не в загальній сумі");
+    if (account.out_of_total && !account.is_archived) parts.push("не в сумі на Огляді");
     // Рахунок іншого члена сім'ї — підписуємо, чий він.
     if (account.user_id && user?.id && account.user_id !== user.id) {
       const owner = members.find((m) => m.id === account.user_id);
@@ -178,9 +186,9 @@ function MobileAccountsList() {
     );
   };
 
-  const totalLine = balance && total > 0 && (
+  const totalLine = everything !== undefined && total > 0 && (
     <TotalLine>
-      Разом {balanceText(formatMoney(balance.total_balance, currency, language))}
+      Разом {balanceText(formatMoney(everything, currency, language))}
       <HideAmounts />
     </TotalLine>
   );

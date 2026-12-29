@@ -57,6 +57,16 @@ const logoSrc = (logo: string) => {
   return `/${folder}/${/\.(svg|png|jpe?g|webp)$/i.test(logo) ? logo : `${logo}.svg`}`;
 };
 
+// Уже показані логотипи тримаємо в памʼяті: наступний екран малює їх одразу, без запиту.
+const loaded = new Map<string, HTMLImageElement>();
+
+function keep(src: string) {
+  if (loaded.has(src) || src.startsWith("data:")) return;
+  const image = new Image();
+  image.src = src;
+  loaded.set(src, image);
+}
+
 // Іконка за назвою; невідома назва — нейтральна мітка, а не знак питання.
 function TileIcon({ name, size }: { name?: string; size: number }) {
   const key = normalizeIconName(name);
@@ -76,6 +86,8 @@ export function Tile({
   const [failedLogo, setFailedLogo] = useState<string | null>(null);
 
   if (logo && failedLogo !== logo) {
+    const src = logoSrc(logo);
+    const known = loaded.has(src);
     return (
       <Box
         $size={size}
@@ -85,11 +97,13 @@ export function Tile({
         aria-hidden="true"
       >
         <LogoImg
-          src={logoSrc(logo)}
+          src={src}
           alt=""
           width={size}
           height={size}
-          loading="lazy"
+          loading={known ? "eager" : "lazy"}
+          decoding={known ? "sync" : "async"}
+          onLoad={() => keep(src)}
           onError={() => {
             setFailedLogo(logo);
             onLogoError?.();

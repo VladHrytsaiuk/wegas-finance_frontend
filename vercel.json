@@ -9,8 +9,14 @@
       "destination": "http://vsr1.nxtcloud.online:8080/wegasfinance/uploads/:path*"
     },
     {
-      "source": "/((?!assets/).*)",
+      "source": "/((?!assets/|banks/|brands/).*)",
       "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(banks|brands)/:path*",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400, stale-while-revalidate=604800" }]
     }
   ]
 }

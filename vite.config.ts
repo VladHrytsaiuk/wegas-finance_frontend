@@ -38,6 +38,15 @@ export default defineConfig({
           "OurBranding/hasyk/avatar-*.svg",
           "hasyk/*.svg",
         ],
+        // Логотип завантажується, коли його вперше показали, а далі береться з пристрою.
+        // Усі наперед не зберігаємо: їх півтори сотні, і вони затримували б оновлення сайту.
+        runtimeCaching: [
+          {
+            urlPattern: /\/(?:banks|brands)\/[^/]+\.svg$/,
+            handler: "StaleWhileRevalidate",
+            options: { cacheName: "wegas-logos", cacheableResponse: { statuses: [200] }, expiration: { maxEntries: 300 } },
+          },
+        ],
         // Потрібне лише для експорту: завантажиться, коли людина його натисне.
         globIgnores: ["**/jspdf*", "**/exceljs*", "**/html2canvas*", "**/roboto*", "**/index.es*", "**/purify*", "push-sw.js"],
       },

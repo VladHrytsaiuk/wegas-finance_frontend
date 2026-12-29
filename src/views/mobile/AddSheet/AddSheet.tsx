@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, subDays } from "date-fns";
 import toast from "react-hot-toast";
@@ -474,6 +474,26 @@ export function AddSheet({
     if (editKey && open) writeEdit(editKey, base, changed ? draft : undefined);
   }, [editKey, open, base, changed, draft]);
 
+  // Форма «+» живе весь час, поки відкрито застосунок, тож «зараз» у ній — момент запуску.
+  // Порожня форма бере поточний час щоразу, як її відкрили чи повернулись у застосунок;
+  // вибрані вручну дату й час не чіпаємо.
+  const stamp = useRef({ date: original.date, time: original.time });
+  const refreshNow = useEffectEvent(() => {
+    const untouched = date === stamp.current.date && time === stamp.current.time;
+    if (!keepDraft || unfinished || !untouched) return;
+    const now = emptyInitial();
+    stamp.current = { date: now.date, time: now.time };
+    setDate(now.date);
+    setTime(now.time);
+  });
+  useEffect(() => {
+    if (!open) return;
+    refreshNow();
+    const back = () => document.visibilityState === "visible" && refreshNow();
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [open]);
+
   // Поки операція зберігається, довідники форми не оновлюємо: інакше після
   // збереження вони вантажились би ще раз для вже закритої форми.
   const saving = useIsMutating({ mutationKey: SAVE_KEY }) > 0;
@@ -695,8 +715,10 @@ export function AddSheet({
     setCounterpartyId("");
     setMerchantId("");
     setNote("");
-    setDate(format(new Date(), "yyyy-MM-dd"));
-    setTime(format(new Date(), "HH:mm"));
+    const now = emptyInitial();
+    stamp.current = { date: now.date, time: now.time };
+    setDate(now.date);
+    setTime(now.time);
     setTagIds([]);
     setAssetId("");
     setNewAsset(null);
