@@ -93,6 +93,7 @@ const Tags = lazyPage(() => import("./views/mobile/Settings/MobileTags"));
 const Counterparties = lazyPage(() => import("./views/mobile/Settings/MobileCounterparties"));
 const FamilySettings = lazyPage(() => import("./views/mobile/Settings/MobileFamily"));
 const Export = lazyPage(() => import("./views/mobile/Settings/MobileExport"));
+const Gift = lazyPage(() => import("./views/mobile/Gift/MobileGift"));
 const PageNotFound = lazyPage(() => import("./pages/PageNotFound"));
 const AdminCatalog = lazyPage(() => import("./pages/admin/AdminCatalog"));
 const AdminUsers = lazyPage(() => import("./pages/admin/AdminUsers"));
@@ -490,6 +491,10 @@ function AppRoutes() {
           <Route
             path="register"
             element={withRouteSuspense(<Register />, <LaunchFallback />)}
+          />
+          <Route
+            path="gift"
+            element={withRouteSuspense(<Gift />, <LaunchFallback />)}
           />
           <Route
             path="*"

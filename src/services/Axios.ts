@@ -134,7 +134,8 @@ api.interceptors.response.use(
           localStorage.removeItem("user_email");
           localStorage.removeItem("has_pin");
           localStorage.removeItem("has_passkeys");
-          window.location.href = "/login";
+          // Подарунок за QR відкривається й без входу: туди він кличе сам.
+          if (window.location.pathname !== "/gift") window.location.href = "/login";
         }
         
         return Promise.reject(refreshError);

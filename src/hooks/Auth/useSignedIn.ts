@@ -10,6 +10,7 @@ import { useTheme } from "../../context/ThemeContext";
 import type { AuthResponse } from "../../services/apiAuth";
 import { settingsService } from "../../services/apiSettings";
 import { touchLock } from "../../utils/appLock";
+import { giftWaits } from "../../views/mobile/Gift/giftState";
 
 /** Що робимо після вдалого входу — однаково для пароля й для Face ID. */
 export function useSignedIn(setToken?: (token: string) => void) {
@@ -52,7 +53,7 @@ export function useSignedIn(setToken?: (token: string) => void) {
         });
 
       toast.success(t("auth:auth.login_alert_success", { name: data.user.name }));
-      navigate("/dashboard", { replace: true });
+      navigate(giftWaits() ? "/gift" : "/dashboard", { replace: true });
     },
     [queryClient, setToken, unlock, i18n, theme, reloadSettings, t, navigate],
   );

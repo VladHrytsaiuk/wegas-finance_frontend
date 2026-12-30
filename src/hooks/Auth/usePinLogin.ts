@@ -11,6 +11,7 @@ import { touchLock } from "../../utils/appLock";
 import { readHint } from "../../utils/passkey";
 import { usePasskeySignIn } from "./usePasskeySignIn";
 import { useSignedIn } from "./useSignedIn";
+import { giftWaits } from "../../views/mobile/Gift/giftState";
 
 // Вхід за PIN і, якщо на пристрої вже є ключ, за Face ID. Сторінку /pin-login у
 // потік входу не підключаємо (рішення Vlad).
@@ -64,7 +65,7 @@ export function usePinLogin() {
       touchLock();
       
       toast.success(t("auth:auth.login_alert_success", { name: user?.name || "" }));
-      navigate("/dashboard", { replace: true, state: { unlocked: true } });
+      navigate(giftWaits() ? "/gift" : "/dashboard", { replace: true, state: { unlocked: true } });
     } catch (err: unknown) {
       // З увімкненим кодом заходять паролем: там є поле для другого кроку.
       if (isAxiosError(err) && err.response?.data?.code === "otp_required") {

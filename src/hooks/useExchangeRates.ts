@@ -56,12 +56,15 @@ export function useExchangeRates() {
   /** Курси до гривні: скільки гривень коштує одиниця валюти (UAH = 1). */
   const toUah = (code: string) => (code === "UAH" ? 1 : data?.find((r) => r.currency_code === code)?.rate);
 
-  /** Сума в найменших одиницях з однієї валюти в іншу; undefined, якщо курсу немає. */
+  /**
+   * Сума в найменших одиницях з однієї валюти в іншу; undefined, якщо курсу немає.
+   * Частку копійки відкидаємо, як і сервер: інакше підсумки розходяться на копійку.
+   */
   const convert = (amount: number, from: string, to: string) => {
     if (from === to) return amount;
     const a = toUah(from);
     const b = toUah(to);
-    return a && b ? Math.round((amount * a) / b) : undefined;
+    return a && b ? Math.trunc((amount * a) / b) : undefined;
   };
 
   return { usd, eur, isLoading, convert };
