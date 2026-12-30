@@ -38,3 +38,29 @@ self.addEventListener("notificationclick", (event) => {
     }),
   );
 });
+
+// Збережена на пристрої стара версія не знає сторінки подарунка й каже «не знайдено».
+// Щойно нова версія стала на місце, відкриваємо таку вкладку наново. На першому
+// встановленні нічого не чіпаємо: там сторінка й так свіжа.
+let hadOlderVersion = false;
+self.addEventListener("install", () => {
+  hadOlderVersion = !!self.registration.active;
+});
+self.addEventListener("activate", (event) => {
+  if (!hadOlderVersion) return;
+  event.waitUntil(
+    self.clients
+      .claim()
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then((tabs) => {
+        for (const tab of tabs) {
+          const url = new URL(tab.url);
+          if (url.pathname !== "/gift" || url.search) continue;
+          // Інша адреса, бо перехід на ту саму з «#» сторінку не перезавантажує.
+          url.search = "?new";
+          // Не чекаємо: сторінка сама чекає, поки ця версія запрацює.
+          tab.navigate(url.href).catch(() => {});
+        }
+      }),
+  );
+});
