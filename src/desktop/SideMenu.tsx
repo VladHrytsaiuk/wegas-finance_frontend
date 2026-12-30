@@ -37,6 +37,8 @@ import { useWorkspace, WORKSPACE_HOME, type WorkspaceMode } from "../context/Wor
 import { useExchangeRates } from "../hooks/useExchangeRates";
 import { useUserRole } from "../hooks/useUserRole";
 import { AvatarFace } from "../mobile/ui/Avatar";
+import { useSettings } from "../context/SettingsContext";
+import { arrangeMenu } from "../mobile/menuLayout";
 import { FeedbackSheet } from "../mobile/FeedbackSheet";
 import { Logo } from "../mobile/ui/Logo";
 import { getInboxPendingCountApi } from "../services/apiInbox";
@@ -268,6 +270,9 @@ const INVESTMENTS: typeof FINANCE = [
   },
 ];
 
+// Головне, завжди вгорі; решту людина закріплює чи прибирає сама.
+const CORE = 4;
+
 const GROUPS: Record<WorkspaceMode, typeof FINANCE> = { finance: FINANCE, investments: INVESTMENTS };
 
 const Switch = styled.div`
@@ -291,11 +296,20 @@ export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
   const { mode } = useWorkspace();
   const { usd, eur, isLoading } = useExchangeRates();
   const [feedback, setFeedback] = useState(false);
+  const { menu } = useSettings();
   const { data: receipts = 0 } = useQuery({
     queryKey: ["inbox", "pending-count"],
     queryFn: getInboxPendingCountApi,
     staleTime: 30 * 1000,
   });
+
+  const arranged = arrangeMenu(FINANCE, menu);
+  const groups =
+    mode === "finance"
+      ? arranged.groups.map((group, i) =>
+          i ? group : { ...group, items: [...group.items.slice(0, CORE), ...arranged.pinned, ...group.items.slice(CORE)] },
+        )
+      : GROUPS[mode];
 
   const name = user?.name || localStorage.getItem("user_name") || "Профіль";
   const isPlatformAdmin = (user as { is_platform_admin?: boolean } | undefined)?.is_platform_admin;
@@ -340,7 +354,7 @@ export function SideMenu({ narrow, onToggle, onAdd }: SideMenuProps) {
       </AddButton>
 
       <Scroll>
-        {GROUPS[mode].map((group, i) => (
+        {groups.map((group, i) => group.items.length > 0 && (
           <div key={i} data-tour={`menu-${mode}-${i}`}>
             {group.title && <GroupTitle $narrow={narrow}>{group.title}</GroupTitle>}
             {group.items.map((item) => (

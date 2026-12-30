@@ -7,7 +7,7 @@ import React, {
 } from "react";
 import { AxiosError } from "axios";
 import i18n, { allowedLanguage } from "../i18n";
-import { settingsService, type AppSettings } from "../services/apiSettings";
+import { settingsService, type AppSettings, type MenuLayout } from "../services/apiSettings";
 import { readSnapshot, writeSnapshot } from "../utils/snapshot";
 import { useTheme } from "./ThemeContext";
 
@@ -20,6 +20,7 @@ interface SettingsContextType {
   language: string;
   theme: string;
   requireReceiptReview: boolean;
+  menu: MenuLayout | undefined;
   isLoading: boolean;
   updateSettings: (newSettings: Partial<AppSettings>) => Promise<void>;
   /** Після входу: налаштування належать акаунту, а не пристрою. */
@@ -89,7 +90,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       }
 
       try {
-        await settingsService.saveSettings(updated);
+        // Лише змінене: решту на іншому пристрої могли вже змінити. Мова — завжди:
+        // в акаунті могла лишитися та, яку застосунок уже не показує.
+        await settingsService.saveSettings({ ...newData, language: updated.language });
         writeSnapshot(SNAPSHOT, updated);
       } catch (error) {
         console.error("Error saving settings:", error);
@@ -118,6 +121,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       language: settings.language,
       theme: settings.theme,
       requireReceiptReview: settings.require_receipt_review,
+      menu: settings.menu,
       isLoading,
       updateSettings,
       reloadSettings,
@@ -127,6 +131,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({
       settings.language,
       settings.theme,
       settings.require_receipt_review,
+      settings.menu,
       isLoading,
       updateSettings,
       reloadSettings,

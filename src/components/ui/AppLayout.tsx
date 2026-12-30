@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { useUserRole } from "../../hooks/useUserRole";
 import { useWebSocketAuth } from "../../hooks/useWebSocketAuth";
 import { useBudgetWarnings } from "../../hooks/Budgets/useBudgetWarnings";
+import { useFamilyChanges } from "../../hooks/useFamilyChanges";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { usePushEvents } from "../../hooks/usePushEvents";
 import { clearSavedQueries } from "../../offline/savedQueries";
@@ -25,6 +26,7 @@ function AppLayout() {
   useBudgetWarnings();
   useOutboxSync();
   usePushEvents();
+  useFamilyChanges();
 
   // Акаунт змінили в іншій вкладці: ця досі показувала б попередній, хоча
   // запити вже йдуть від нового. user_id пишеться лише під час входу й виходу.

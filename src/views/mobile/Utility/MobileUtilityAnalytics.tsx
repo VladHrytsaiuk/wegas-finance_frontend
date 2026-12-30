@@ -9,7 +9,11 @@ import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavBar } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
-import { monthLabel, serviceType } from "./utility";
+import { Footnote } from "../../../mobile/ui/Field";
+import { Tile } from "../../../mobile/ui/Tile";
+import { useUtilityForecast } from "../../../hooks/Utility/useUtilityForecast";
+import { forecastTotals } from "./forecast";
+import { monthLabel, monthName, serviceType } from "./utility";
 import { Page, Body } from "../../../mobile/ui/Page";
 import { Empty } from "../../../mobile/ui/Empty";
 
@@ -86,6 +90,9 @@ export default function MobileUtilityAnalytics() {
   const { language } = useSettings();
   const { isLoading, chartData, allKeys, totalYearCost, avgMonthly, hasData } =
     useUtilityAnalytics();
+  const { forecast, isLoading: forecastLoading } = useUtilityForecast();
+  const total = (period: "month" | "year") =>
+    forecast ? forecastTotals(forecast.items, period).map(([currency, sum]) => formatMoney(sum, currency, language)).join(" + ") : "";
   const money = (major: number) => formatMoney(major * 100, "UAH", language);
 
   type Row = Record<string, number | string>;
@@ -97,15 +104,51 @@ export default function MobileUtilityAnalytics() {
     <Page>
       <NavBar backLabel="Комуналка" onBack={() => navigate("/utility")} />
       <Body>
-        <LargeTitle title="Аналітика" subtitle="Витрати за останній рік" />
+        <LargeTitle title="Аналітика" />
 
-        {isLoading && <ScreenState loading />}
-        {!isLoading && !hasData && (
+        {(isLoading || forecastLoading) && <ScreenState loading />}
+        {!isLoading && !forecastLoading && !hasData && !forecast && (
           <Empty pose="statystyka" title="Даних ще немає">За цей період рахувати нічого.</Empty>
+        )}
+
+        {forecast && !isLoading && (
+          <Section title="Прогноз">
+            <Tiles>
+              <Stat>
+                <Meta>На {monthName(forecast.month)}</Meta>
+                <strong>≈ {total("month")}</strong>
+              </Stat>
+              <Stat>
+                <Meta>На рік наперед</Meta>
+                <strong>≈ {total("year")}</strong>
+              </Stat>
+            </Tiles>
+            <Group>
+              {forecast.items.map(({ meter, month, basis }) => {
+                const type = serviceType(meter.type);
+                return (
+                  <Row
+                    key={meter.id}
+                    to={`/utility/${meter.id}`}
+                    leading={<Tile icon={<type.Icon size={24} />} color={type.color} size={40} />}
+                    title={meter.name}
+                    subtitle={{ year: "Як торік", average: "За середнім", flat: "Щомісяця" }[basis]}
+                    trailing={<strong>{formatMoney(month, meter.currency, language)}</strong>}
+                  />
+                );
+              })}
+            </Group>
+            <Footnote>
+              За нинішніми тарифами.
+              {forecast.averaged && " Де торішніх показників немає, рахуємо за середнім, без сезону."}
+              {forecast.skipped.length > 0 && ` Не враховано, бо замало свіжих показників: ${forecast.skipped.map((m) => m.name).join(", ")}.`}
+            </Footnote>
+          </Section>
         )}
 
         {hasData && (
           <>
+            <Section title="За останній рік">
             <Tiles>
               <Stat>
                 <Meta>Всього за рік</Meta>
@@ -116,6 +159,7 @@ export default function MobileUtilityAnalytics() {
                 <strong>{money(avgMonthly)}</strong>
               </Stat>
             </Tiles>
+            </Section>
 
             <Legend aria-label="Типи послуг">
               {allKeys.map((key) => (

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { HiOutlineSparkles } from "react-icons/hi2";
 
 import { useGeneralSettings } from "../../../hooks/Settings/useGeneralSettings";
@@ -7,6 +8,8 @@ import { Footnote, Switch } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { Tile } from "../../../mobile/ui/Tile";
+import { useSettings } from "../../../context/SettingsContext";
+import { MenuSectionsSheet } from "../../../mobile/MenuSections";
 import { SettingsScreen } from "./SettingsScreen";
 
 // Загальні: тема, мова (поки вимкнена), валюта (зберігаються одразу) і перевірка чеків.
@@ -24,6 +27,8 @@ const CURRENCIES = [
 export default function MobileGeneralSettings() {
   usePageTitle("Загальні");
   const { state, actions } = useGeneralSettings();
+  const { menu } = useSettings();
+  const [arranging, setArranging] = useState(false);
   const busy = state.isLoading || state.isPending;
   // Мова може приходити як «uk-UA».
   const language = (state.localLanguage ?? "uk").split("-")[0];
@@ -43,6 +48,7 @@ export default function MobileGeneralSettings() {
               />
             }
           />
+          {menu && <Row onClick={() => setArranging(true)} title="Розділи меню" chevron />}
         </Group>
       </Section>
 
@@ -100,6 +106,7 @@ export default function MobileGeneralSettings() {
           </Footnote>
         </Section>
       )}
+      {arranging && <MenuSectionsSheet onClose={() => setArranging(false)} />}
     </SettingsScreen>
   );
 }

@@ -42,6 +42,9 @@ const OTHER_TYPE: ServiceType = {
 export const serviceType = (value: string): ServiceType =>
   SERVICE_TYPES.find((t) => t.value === value) ?? OTHER_TYPE;
 
+/** Платять щомісяця те саме, а не за спожите; так само рахує сервер. */
+export const isFlatFee = (type: string) => type === "internet" || type === "rent";
+
 export type MeterGrouping = "asset" | "type" | "name";
 
 export const METER_GROUPINGS: { value: MeterGrouping; label: string }[] = [
@@ -129,6 +132,9 @@ export function monthLabel(value: string): string {
     return value;
   }
 }
+
+/** «січень» — у називному й знахідному однаково. */
+export const monthName = (date: Date) => format(date, "LLLL", { locale: uk });
 
 export const dateLabel = (ms?: number | null) =>
   ms ? format(new Date(ms), "dd.MM.yyyy") : "—";

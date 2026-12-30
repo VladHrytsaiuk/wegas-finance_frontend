@@ -10,7 +10,7 @@ import { decimalInput, parseDecimal } from "../../../mobile/decimal";
 import { RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
-import { fmtNumber, unitLabel } from "./utility";
+import { fmtNumber, isFlatFee, unitLabel } from "./utility";
 import { numberField } from "../../../mobile/numberField";
 
 // Внесення показника: дата, цифри (не менші за попередні) і тариф на цей
@@ -57,8 +57,7 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
 
   // Як рахує бекенд: різниця з попереднім. Перший показник лічильника — точка
   // відліку (без нарахування); інтернет і квартплата платяться з першого запису.
-  const flatFee = meter.type === "internet" || meter.type === "rent";
-  const baseline = !hasPrevious && !flatFee;
+  const baseline = !hasPrevious && !isFlatFee(meter.type);
   const consumed = valid
     ? baseline
       ? 0

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
+  HiOutlineAdjustmentsHorizontal,
   HiOutlineChartBar,
   HiOutlineBookmark,
   HiOutlineCalendarDays,
@@ -33,6 +34,9 @@ import { plural } from "../../../mobile/plural";
 import { Tile } from "../../../mobile/ui/Tile";
 import { budgetTotals } from "../Budgets/budgets";
 import { useLeftToPay } from "../Payments/usePlanned";
+import { arrangeMenu } from "../../../mobile/menuLayout";
+import { MenuSectionsSheet } from "../../../mobile/MenuSections";
+import { NavButton } from "../../../mobile/ui/NavBar";
 import { FeedbackSheet } from "../../../mobile/FeedbackSheet";
 
 interface Item {
@@ -47,8 +51,9 @@ const icon = (node: ReactNode) => <Tile icon={node} tint="gray" size={30} />;
 function MobileMore() {
   usePageTitle("Ще");
   const { user } = useUserRole();
-  const { currency, language } = useSettings();
+  const { currency, language, menu } = useSettings();
   const [feedback, setFeedback] = useState(false);
+  const [arranging, setArranging] = useState(false);
 
   const { data: goals = [] } = useQuery({ queryKey: ["goals"], queryFn: getGoalsApi });
   const { data: lists = [] } = useQuery({ queryKey: ["shopping-lists"], queryFn: getShoppingListsApi });
@@ -145,26 +150,39 @@ function MobileMore() {
     },
   ];
 
+  const { pinned, groups } = arrangeMenu(sections, menu);
+  const row = (item: Item) => (
+    <Row
+      key={item.to}
+      to={item.to}
+      leading={icon(item.icon)}
+      title={item.label}
+      trailing={item.detail && <Meta>{item.detail}</Meta>}
+      chevron
+    />
+  );
+
   return (
     <Screen>
-      <LargeTitle title="Ще" />
+      <LargeTitle
+        title="Ще"
+        trailing={
+          menu && (
+            <NavButton type="button" aria-label="Розділи меню" onClick={() => setArranging(true)}>
+              <HiOutlineAdjustmentsHorizontal size={24} />
+            </NavButton>
+          )
+        }
+      />
       <div data-tour="space">
         <WorkspaceSwitch />
       </div>
-      {sections.map((section, index) => (
+      {pinned.length > 0 && <Group aria-label="Закріплені розділи" role="group">{pinned.map(row)}</Group>}
+      {groups.map((section, index) => section.items.length > 0 && (
         <div key={index} data-tour={`more-${index}`}>
         <Section caption={section.caption}>
           <Group>
-            {section.items.map((item) => (
-              <Row
-                key={item.to}
-                to={item.to}
-                leading={icon(item.icon)}
-                title={item.label}
-                trailing={item.detail && <Meta>{item.detail}</Meta>}
-                chevron
-              />
-            ))}
+            {section.items.map(row)}
           </Group>
         </Section>
         </div>
@@ -177,6 +195,7 @@ function MobileMore() {
           chevron
         />
       </Group>
+      {arranging && <MenuSectionsSheet onClose={() => setArranging(false)} />}
       <FeedbackSheet open={feedback} onOpenChange={setFeedback} />
     </Screen>
   );

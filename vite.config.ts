@@ -29,6 +29,8 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: true,
         importScripts: ["/push-sw.js"],
+        // Документ активу відкривається окремою сторінкою: без цього замість нього був би застосунок.
+        navigateFallbackDenylist: [/^\/wegasfinance\//, /^\/api\//],
         globPatterns: [
           "**/*.{js,css,html}",
           "assets/onest-*.woff2",

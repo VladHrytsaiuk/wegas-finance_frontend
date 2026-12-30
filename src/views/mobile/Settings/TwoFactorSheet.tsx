@@ -89,8 +89,8 @@ export default function TwoFactorSheet({ enabled, onClose }: Props) {
   const client = useQueryClient();
   const [code, setCode] = useState("");
   const [spare, setSpare] = useState<string[] | null>(null);
-  // Ключ щоразу новий, тож у кеші йому робити нічого.
-  const setup = useQuery({ queryKey: ["two-factor-setup"], queryFn: beginTwoFactorApi, enabled: !enabled, gcTime: 0, staleTime: Infinity, retry: false, refetchOnWindowFocus: false });
+  // Ключ щоразу новий: у кеші йому робити нічого, а оновлення даних не має підмінити його посеред налаштування.
+  const setup = useQuery({ queryKey: ["two-factor-setup"], queryFn: beginTwoFactorApi, enabled: !enabled, gcTime: 0, staleTime: "static", retry: false, refetchOnWindowFocus: false });
   const refresh = () => client.invalidateQueries({ queryKey: ["two-factor"] });
   const failed = (text: string) => (err: unknown) => {
     setCode("");

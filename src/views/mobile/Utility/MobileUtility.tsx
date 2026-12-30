@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { HiOutlineChartBar, HiPlus } from "react-icons/hi2";
+import { HiOutlineCalendarDays, HiOutlineChartBar, HiOutlinePencilSquare, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { useSettings } from "../../../context/SettingsContext";
@@ -20,11 +20,15 @@ import {
   groupMeters,
   meterDebt,
   METER_GROUPINGS,
+  monthName,
   SERVICE_TYPES,
   serviceType,
   type MeterGrouping,
   unitLabel,
 } from "./utility";
+import { useUtilityForecast } from "../../../hooks/Utility/useUtilityForecast";
+import { forecastTotals } from "./forecast";
+import { ReadingsSheet } from "./ReadingsSheet";
 import { useUrlState } from "../../../mobile/useUrlState";
 import { Page, Body, SortPick } from "../../../mobile/ui/Page";
 import { Empty, NothingFound } from "../../../mobile/ui/Empty";
@@ -48,6 +52,8 @@ export default function MobileUtility() {
   const [grouping, setGrouping] = useUrlState<MeterGrouping>("group", "asset", GROUPINGS);
   const [groupingOpen, setGroupingOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [entering, setEntering] = useState(false);
+  const { forecast } = useUtilityForecast();
 
   const groups = useMemo(
     () => groupMeters(filterMeters(meters, query, types), grouping),
@@ -115,6 +121,28 @@ export default function MobileUtility() {
         )}
 
         {isLoading && <ScreenState loading />}
+
+        {meters.length > 0 && (
+          <Group>
+            {meters.length > 1 && (
+              <Row
+                onClick={() => setEntering(true)}
+                leading={<Tile icon={<HiOutlinePencilSquare size={24} />} size={40} />}
+                title="Внести всі показники"
+                chevron
+              />
+            )}
+            {forecast && (
+              <Row
+                to="/utility/analytics"
+                leading={<Tile icon={<HiOutlineCalendarDays size={24} />} size={40} />}
+                title={`Прогноз на ${monthName(forecast.month)}`}
+                trailing={<Amount>≈ {forecastTotals(forecast.items, "month").map(([currency, sum]) => formatMoney(sum, currency, language)).join(" + ")}</Amount>}
+                chevron
+              />
+            )}
+          </Group>
+        )}
 
         {groups.map((group, index) => (
           <Section
@@ -195,6 +223,7 @@ export default function MobileUtility() {
           onSelect: () => setGrouping(g.value),
         }))}
       />
+      {entering && <ReadingsSheet open onOpenChange={setEntering} meters={meters} />}
       {creating && (
         <MeterFormSheet
           open={creating}

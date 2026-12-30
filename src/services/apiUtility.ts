@@ -28,10 +28,10 @@ export const deleteMeter = async (id: string) => {
 
 // === READINGS ===
 export const getReadings = async (
-  meterId: string,
+  meterId?: string,
 ): Promise<UtilityReading[]> => {
-  const { data } = await api.get(`/utility/readings?meter_id=${meterId}`);
-  return data;
+  const { data } = await api.get("/utility/readings", { params: { meter_id: meterId } });
+  return data ?? [];
 };
 
 export const createReading = async (reading: Partial<UtilityReading>) => {

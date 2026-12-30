@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { toast } from "react-hot-toast";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,14 @@ import {
   payReading,
 } from "../../services/apiUtility";
 import type { UtilityMeter } from "../../types";
+
+/** Показники змінились: борг, прогноз, аналітика й нагадування рахуються з них. */
+export const refreshUtility = (client: QueryClient) =>
+  Promise.all(
+    ["utilityReadings", "utilityMeters", "utilityMeter", "utilityStatsGlobal", "utilityStatsMeter", "reminders"].map((key) =>
+      client.invalidateQueries({ queryKey: [key] }),
+    ),
+  );
 
 // 1. Список лічильників
 export function useUtilityMeters() {
@@ -84,10 +92,7 @@ export function useUtilityReadings(meterId: string | null) {
   const { mutate: addReading } = useMutation({
     mutationFn: createReading,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["utilityReadings", meterId] });
-      queryClient.invalidateQueries({ queryKey: ["utilityMeters"] });
-      queryClient.invalidateQueries({ queryKey: ["utilityMeter"] });
-      queryClient.invalidateQueries({ queryKey: ["reminders"] });
+      void refreshUtility(queryClient);
       toast.success(t("stats_utility:utility.toast_reading_add_success"));
     },
     onError: (error: unknown) =>
@@ -100,10 +105,7 @@ export function useUtilityReadings(meterId: string | null) {
   const { mutate: removeReading } = useMutation({
     mutationFn: deleteReading,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["utilityReadings", meterId] });
-      queryClient.invalidateQueries({ queryKey: ["utilityMeters"] });
-      queryClient.invalidateQueries({ queryKey: ["utilityMeter"] });
-      queryClient.invalidateQueries({ queryKey: ["reminders"] });
+      void refreshUtility(queryClient);
       toast.success(t("stats_utility:utility.toast_reading_delete_success"));
     },
   });
