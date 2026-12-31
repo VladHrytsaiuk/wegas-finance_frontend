@@ -8,7 +8,8 @@ import { usePageTitle } from "../../../hooks/usePageTitle";
 import { StatusScreen } from "../../../mobile/StatusScreen";
 import { MobileTokens } from "../../../mobile/tokens";
 import { Hasyk } from "../../../mobile/ui/Hasyk";
-import { BASKET, claimGift, LETTER, tripName, WISHES } from "./claimGift";
+import { LETTER, LETTER_SEALED } from "../Reminders/letter";
+import { BASKET, claimGift, tripName, WISHES } from "./claimGift";
 import { openBox, readGift, toAnswers, writeGift, type GiftAnswers, type GiftBox, type GiftState } from "./giftState";
 
 // Подарунок за QR: спершу квест (своя сторінка у вікні; без sandbox: у ньому Chrome віддає кліки сторінці під вікном), далі Гасик
@@ -168,7 +169,7 @@ const things = (gift: GiftAnswers) =>
     gift.trip && { to: "/goals", title: tripName(gift.trip), text: gift.amount ? `Ціль на ${gift.amount.toLocaleString("uk-UA")} ₴` : "Ціль, суму вирішите разом" },
     gift.wishes.length > 0 && { to: "/wishlist", title: WISHES, text: gift.wishes.join(", ") },
     gift.basket.length > 0 && { to: "/shopping", title: BASKET, text: gift.basket.join(", ") },
-    gift.letter && { to: "/reminders", title: LETTER, text: "Нагадаємо 31 грудня 2027, бачиш лише ти" },
+    gift.letter && { to: "/reminders", title: LETTER, text: `${LETTER_SEALED}, бачиш лише ти` },
   ].filter((x) => !!x);
 
 /** Крок памʼятає застосунок, тож вписуємо його в сторінку. */
@@ -293,6 +294,7 @@ export default function MobileGift() {
   };
 
   const again = () => {
+    if (!state.claimed && !window.confirm("Відповіді зітруться. Почати квест спочатку?")) return;
     save(newGift(state.key));
     setRun((n) => n + 1);
   };
@@ -327,9 +329,7 @@ export default function MobileGift() {
             {taking ? "Розкладаємо…" : signedIn ? "Забрати все" : "Увійти й забрати"}
           </Button>
         )}
-        {state.claimed || !signedIn ? (
-          <Button onClick={again}>Пройти квест ще раз</Button>
-        ) : (
+        {signedIn && !state.claimed && (
           <Button
             disabled={taking}
             onClick={() => {
@@ -340,6 +340,7 @@ export default function MobileGift() {
             Пізніше
           </Button>
         )}
+        <Button disabled={taking} onClick={again}>Пройти квест ще раз</Button>
       </Buttons>
     </Page>
   );

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { HiCheck, HiOutlineCog6Tooth, HiPlus } from "react-icons/hi2";
+import { HiCheck, HiOutlineCog6Tooth, HiOutlineEnvelope, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { Block, Column, Columns } from "../../../desktop/Board";
@@ -19,6 +19,8 @@ import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import type { ReminderItem } from "../../../services/apiReminders";
 import { templateRepeatLabel } from "../Templates/templates";
+import { isLetter, LETTER_SEALED, letterCame } from "./letter";
+import { LetterSheet } from "./LetterSheet";
 import { REMINDER_ICONS } from "./reminders";
 import { ReminderSettings } from "./ReminderSettings";
 import { ReminderSheet } from "./ReminderSheet";
@@ -80,6 +82,22 @@ export default function MobileReminders() {
   const later = items.filter((i) => !i.active);
 
   const row = (item: ReminderItem) => {
+    // Без кола «Виконано»: випадковий дотик сховав би лист назавжди.
+    if (isLetter(item)) {
+      const came = letterCame(item);
+      return (
+        <RowLine key={item.key}>
+          <Row
+            onClick={() => setEditing(item)}
+            leading={<Tile icon={<HiOutlineEnvelope size={20} />} tint={came ? "yellow" : "gray"} />}
+            title={item.title}
+            subtitle={came ? "Твій лист повернувся, відкрий його" : LETTER_SEALED}
+            wrapSubtitle
+            chevron
+          />
+        </RowLine>
+      );
+    }
     // Число не відривається від свого слова: «6 січня», «12 днів».
     const text = item.text.replace(/(\d) (?=\p{L})/gu, "$1\u00a0");
     const details = [text, item.repeat && templateRepeatLabel(item.repeat).toLowerCase(), item.note].filter(Boolean).join(", ");
@@ -182,7 +200,12 @@ export default function MobileReminders() {
         </Columns>
       )}
 
-      {editing && <ReminderSheet item={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
+      {editing &&
+        (editing !== "new" && isLetter(editing) ? (
+          <LetterSheet item={editing} onClose={() => setEditing(null)} />
+        ) : (
+          <ReminderSheet item={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />
+        ))}
       {settings && isMobile && (
         <Sheet
           open={configuring}

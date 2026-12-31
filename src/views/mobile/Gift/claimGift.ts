@@ -10,6 +10,7 @@ import {
   getWishlistItemsApi,
 } from "../../../services/apiWishlist";
 import { DEFAULT_NOTE_COLOR, DEFAULT_WISHLIST_GROUP_COLOR } from "../../../utils/constants";
+import { isLetter, LETTER, LETTER_DAY } from "../Reminders/letter";
 import type { GiftAnswers } from "./giftState";
 
 // Кожна частина спершу дивиться, чи її вже немає: після обриву мережі, з іншого
@@ -17,8 +18,6 @@ import type { GiftAnswers } from "./giftState";
 
 export const WISHES = "Бажання 2027";
 export const BASKET = "Перший сніданок 2027";
-export const LETTER = "Лист собі на майбутнє";
-export const LETTER_DAY = "2027-12-31";
 /** Коли суми не назвали: ціль без суми застосунок не вміє, змінити її можна будь-коли. */
 const TRIP_DEFAULT = 10_000;
 
@@ -68,7 +67,8 @@ async function claimBasket({ basket }: GiftAnswers, me: string) {
 
 async function claimLetter({ letter }: GiftAnswers) {
   const { items } = await getRemindersApi();
-  if (items.some((r) => r.kind === "custom" && r.title === LETTER && r.date === LETTER_DAY)) return;
+  // Інший текст після повторного квесту — ще один лист: перший не затираємо.
+  if (items.some((r) => isLetter(r) && r.note === letter)) return;
   await createReminderApi({ title: LETTER, note: letter, date: LETTER_DAY, repeat: "", lead_days: 0, family: false });
 }
 
