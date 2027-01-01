@@ -6,6 +6,7 @@ import {
   HiOutlineBell,
   HiOutlineClock,
   HiOutlineCog6Tooth,
+  HiOutlineKey,
   HiOutlinePuzzlePiece,
   HiOutlineQuestionMarkCircle,
   HiOutlineRectangleGroup,
@@ -21,6 +22,7 @@ import styled from "styled-components";
 import { useWorkspace } from "../../../context/WorkspaceContext";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useOnboarding } from "../Onboarding/state";
+import { useTrusted } from "../../../hooks/useTrusted";
 import { useSettingsLayout } from "../../../hooks/Settings/useSettingsLayout";
 import { getMeApi, getUsersApi } from "../../../services/apiUsers";
 import { useOutbox } from "../../../offline/outbox";
@@ -69,6 +71,10 @@ function MobileSettings() {
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: getMeApi });
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   const members = Array.isArray(users) ? users.length : 0;
+  // Довірити можна лише іншому дорослому: без нього рядок зайвий.
+  const isAdult = (role?: string) => role !== "child";
+  const canTrust = !!me && isAdult(me.role_id) && Array.isArray(users) && users.some((u) => u.id !== me.id && isAdult(u.role_id));
+  const { data: trusted } = useTrusted(canTrust);
 
   return (
     <Page>
@@ -95,6 +101,15 @@ function MobileSettings() {
             trailing={members > 0 ? <Meta>{members}</Meta> : undefined}
             chevron
           />
+          {canTrust && trusted && (
+            <Row
+              to="/settings/trusted"
+              leading={icon(<HiOutlineKey size={18} />)}
+              title="Довірений доступ"
+              trailing={trusted.given.some((t) => t.state === "waiting") ? <Meta>Є запит</Meta> : undefined}
+              chevron
+            />
+          )}
           <Row
             to="/settings/notifications"
             leading={icon(<HiOutlineBell size={18} />)}

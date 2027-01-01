@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { uk } from "date-fns/locale";
 
 import { useMoneyRequests } from "../../../hooks/useChildMoney";
+import { useTrusted } from "../../../hooks/useTrusted";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { getUsersApi } from "../../../services/apiUsers";
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
@@ -18,7 +19,7 @@ import { receiptTitle } from "../Inbox/inboxLabels";
 
 export interface HasykTask {
   key: string;
-  icon: "receipt" | "phone" | "category" | "shopping" | "asset" | "money";
+  icon: "receipt" | "phone" | "category" | "shopping" | "asset" | "money" | "access";
   /** Магазин: за назвою шукаємо логотип. */
   shop?: string;
   amount?: string;
@@ -53,9 +54,22 @@ export function useHasykTasks(receipts: number, language: string) {
 
   const { isStartupper, isLoading: roleLoading } = useUserRole();
   const asked = useMoneyRequests(!roleLoading && !isStartupper);
+  const trusted = useTrusted(!roleLoading && !isStartupper);
   const family = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
 
   const tasks: HasykTask[] = [];
+
+  // Мовчання відкриє доступ, тож запит не можна проґавити.
+  for (const t of trusted.data?.given.filter((g) => g.state === "waiting") ?? []) {
+    tasks.push({
+      key: `trusted-${t.id}`,
+      icon: "access",
+      title: `${family.data?.find((u) => u.id === t.trusted_id)?.name ?? "Довірена людина"} просить доступ`,
+      text: `Відкриється ${when(t.opens_at)}`,
+      action: "Вирішити",
+      to: "/settings/trusted",
+    });
+  }
 
   // Дитина чекає на людину, а не на застосунок: її прохання першими.
   for (const request of isStartupper ? [] : (asked.data ?? [])) {
@@ -165,7 +179,7 @@ export function useHasykTasks(receipts: number, language: string) {
     });
   }
 
-  const ready = !inbox.isLoading && !found.isLoading && !phone.isLoading && !asked.isLoading;
+  const ready = !inbox.isLoading && !found.isLoading && !phone.isLoading && !asked.isLoading && !trusted.isLoading;
   return {
     tasks: ready ? tasks : [],
     /** Що вже показує слайдер: у «Потребує уваги» цього не повторюємо. */

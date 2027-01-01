@@ -97,6 +97,9 @@ const Security = lazyPage(() => import("./views/mobile/Settings/MobileSecurity")
 const Categories = lazyPage(() => import("./views/mobile/Settings/MobileCategories"));
 const Tags = lazyPage(() => import("./views/mobile/Settings/MobileTags"));
 const History = lazyPage(() => import("./views/mobile/Settings/MobileHistory"));
+const Trusted = lazyPage(() => import("./views/mobile/Trusted/MobileTrusted"));
+const TrustedOpen = lazyPage(() => import("./views/mobile/Trusted/TrustedView"));
+const TrustedAccount = lazyPage(() => import("./views/mobile/Trusted/TrustedAccount"));
 const Trash = lazyPage(() => import("./views/mobile/Settings/MobileTrash"));
 const Counterparties = lazyPage(() => import("./views/mobile/Settings/MobileCounterparties"));
 const FamilySettings = lazyPage(() => import("./views/mobile/Settings/MobileFamily"));
@@ -495,6 +498,18 @@ function AppRoutes() {
               <Route
                 path="history"
                 element={withRouteSuspense(<History />)}
+              />
+              <Route
+                path="trusted"
+                element={withRouteSuspense(<Trusted />)}
+              />
+              <Route
+                path="trusted/:accessId"
+                element={withRouteSuspense(<TrustedOpen />)}
+              />
+              <Route
+                path="trusted/:accessId/:accountId"
+                element={withRouteSuspense(<TrustedAccount />)}
               />
               <Route
                 path="trash"
