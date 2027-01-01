@@ -449,18 +449,22 @@ export default function MobileTransaction({ id }: { id?: string }) {
     ? "Прощення боргу"
     : (TYPE_LABEL[type] ?? "Операція");
 
-  if (tx.surprise) {
+  // Кишенькові й інші гроші від дорослих дитина лише бачить.
+  const byAdult = me?.role_id === "child" && !!tx.user_id && tx.user_id !== me.id;
+  if (tx.surprise || byAdult) {
     return (
       <Page>
         <NavBar backLabel="Операції" onBack={back} />
         <Body>
           <DetailHero
-            tile={<Tile iconName={view.iconName} color={view.color} size={48} />}
+            tile={isTransfer ? <Tile icon={<HiArrowsRightLeft size={24} />} tint="gray" size={48} /> : <Tile iconName={view.iconName} color={view.color} size={48} />}
             title={view.title}
             meta={`${typeLabel}, ${format(date, "d MMMM yyyy, HH:mm", { locale: uk })}`}
             amount={`${sign}${money(Math.abs(tx.amount))}`}
           />
           <Group>
+            {byAdult && !tx.surprise && tx.note && <Row title="Нотатка" trailing={<Meta>{tx.note}</Meta>} />}
+            {byAdult && <Row title="Від кого" trailing={<Meta>{family.find((u) => u.id === tx.user_id)?.name ?? "Дорослі"}</Meta>} />}
             {tx.surprise_until && <Row title="Відкриється" trailing={<Meta>{surpriseDay(tx.surprise_until)}</Meta>} />}
             <Row
               leading={account ? <AccountTile account={account} size={30} /> : undefined}

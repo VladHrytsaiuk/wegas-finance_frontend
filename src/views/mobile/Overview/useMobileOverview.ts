@@ -4,6 +4,7 @@ import { endOfDay, startOfDay, subDays } from "date-fns";
 
 import { useSettings } from "../../../context/SettingsContext";
 import { useBudgets } from "../../../hooks/Budgets/useBudgets";
+import { useUserRole } from "../../../hooks/useUserRole";
 import { useReminders } from "../../../hooks/Reminders/useReminders";
 import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { statsService } from "../../../services/apiStats";
@@ -92,6 +93,7 @@ export function useMobileOverview(recentLimit = 5) {
   const { data: meters = [] } = useQuery({ queryKey: ["utilityMeters"], queryFn: getMeters });
 
   const { items: reminders } = useReminders();
+  const { isStartupper } = useUserRole();
 
   const recent = useMemo(
     () =>
@@ -169,7 +171,8 @@ export function useMobileOverview(recentLimit = 5) {
         icon: "owed",
       });
     }
-    if (utilityDue > 0) {
+    // Комуналка — турбота дорослих.
+    if (utilityDue > 0 && !isStartupper) {
       items.push({
         key: "utility",
         title: "Комуналка до сплати",
@@ -192,7 +195,7 @@ export function useMobileOverview(recentLimit = 5) {
     return items;
     // money залежить лише від currency і language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inboxCount, reminders, counterparties, meters, currency, language]);
+  }, [inboxCount, reminders, counterparties, meters, currency, language, isStartupper]);
 
   const shopping = useMemo(() => {
     const withLeft = shoppingLists

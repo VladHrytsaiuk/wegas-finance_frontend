@@ -137,7 +137,7 @@ export default function MobilePayments() {
     setEditing({ initial: { ...emptyTemplate(), repeat: "month", next_date: selected > today ? selected : isNow ? today : `${month}-01`, lead_days: 1 } });
 
   // Умови кредиту змінюють у самому кредиті: звідти беруться і суми, і дати.
-  const edit = (t: OperationTemplate) => (t.loan_id ? navigate(`/loans/${t.loan_id}`) : setEditing({ template: t }));
+  const edit = (t: OperationTemplate) => (t.loan_id ? navigate(`/loans/${t.loan_id}`) : t.child_id ? navigate(`/settings/users?child=${t.child_id}`) : setEditing({ template: t }));
   const row = (p: Planned) => {
     const late = p.day < today;
     const when = late ? `мало бути ${nextDateText(p.day)}` : p.day === today ? "сьогодні" : dayText(p.day);
@@ -158,7 +158,7 @@ export default function MobilePayments() {
     const account = accounts.find((a) => a.id === t.account_id);
     const text = t.auto_error || [when, t.auto ? "запишеться сам" : account?.name].filter(Boolean).join(", ");
     // Записати можна лише близький, і лише там, де це не зробить банк чи сам застосунок.
-    const canPay = p.nearest && p.day <= payable && !t.auto && !account?.is_synced;
+    const canPay = p.nearest && p.day <= payable && !t.auto && !t.child_id && !account?.is_synced;
     const line = (
       <Row
         key={p.key}

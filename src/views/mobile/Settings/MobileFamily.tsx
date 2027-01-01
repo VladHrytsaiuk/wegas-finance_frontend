@@ -15,6 +15,7 @@ import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { ScreenState } from "../../../mobile/ui/Loader";
 import { NavButton } from "../../../mobile/ui/NavBar";
 import { Tile } from "../../../mobile/ui/Tile";
+import { PocketSection } from "../Child/PocketSection";
 import { InviteSheet } from "./InviteSheet";
 import { JoinSheet } from "./JoinSheet";
 import { MemberSheet } from "./MemberSheet";
@@ -114,6 +115,8 @@ export default function MobileFamily() {
           </Group>
         </Section>
       )}
+
+      {me && me.role_id !== "child" && <PocketSection members={members} />}
 
       <Group>
         <Row

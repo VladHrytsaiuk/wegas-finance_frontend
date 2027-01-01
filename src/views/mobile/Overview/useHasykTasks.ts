@@ -2,6 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { uk } from "date-fns/locale";
 
+import { useMoneyRequests } from "../../../hooks/useChildMoney";
+import { useUserRole } from "../../../hooks/useUserRole";
+import { getUsersApi } from "../../../services/apiUsers";
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
 import { plural } from "../../../mobile/plural";
 import { getAssetOffersApi } from "../../../services/apiAssets";
@@ -15,7 +18,7 @@ import { receiptTitle } from "../Inbox/inboxLabels";
 
 export interface HasykTask {
   key: string;
-  icon: "receipt" | "phone" | "category" | "shopping" | "asset";
+  icon: "receipt" | "phone" | "category" | "shopping" | "asset" | "money";
   /** Магазин: за назвою шукаємо логотип. */
   shop?: string;
   amount?: string;
@@ -48,7 +51,24 @@ export function useHasykTasks(receipts: number, language: string) {
   const shopping = useQuery({ queryKey: ["shopping-lists"], queryFn: getShoppingListsApi });
   const offers = useQuery({ queryKey: ["asset-offers"], queryFn: () => getAssetOffersApi(), retry: false, staleTime: 5 * 60_000 });
 
+  const { isStartupper, isLoading: roleLoading } = useUserRole();
+  const asked = useMoneyRequests(!roleLoading && !isStartupper);
+  const family = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
+
   const tasks: HasykTask[] = [];
+
+  // Дитина чекає на людину, а не на застосунок: її прохання першими.
+  for (const request of isStartupper ? [] : (asked.data ?? [])) {
+    tasks.push({
+      key: `ask-${request.id}`,
+      icon: "money",
+      title: `${family.data?.find((u) => u.id === request.user_id)?.name ?? "Дитина"} просить гроші`,
+      text: request.reason || undefined,
+      amount: short(request.amount, request.currency, language),
+      action: "Відповісти",
+      to: `/dashboard?ask=${request.id}`,
+    });
+  }
 
   const waiting = phone.data?.waiting ?? [];
   if (waiting.length === 1) {
@@ -145,7 +165,7 @@ export function useHasykTasks(receipts: number, language: string) {
     });
   }
 
-  const ready = !inbox.isLoading && !found.isLoading && !phone.isLoading;
+  const ready = !inbox.isLoading && !found.isLoading && !phone.isLoading && !asked.isLoading;
   return {
     tasks: ready ? tasks : [],
     /** Що вже показує слайдер: у «Потребує уваги» цього не повторюємо. */

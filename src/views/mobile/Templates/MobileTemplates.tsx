@@ -80,7 +80,7 @@ export default function MobileTemplates() {
   const using = templates.find((t) => t.id === use);
   const editing = templates.find((t) => t.id === edit);
 
-  const change = (t: OperationTemplate) => (t.loan_id ? navigate(`/loans/${t.loan_id}`) : setEdit(t.id));
+  const change = (t: OperationTemplate) => (t.loan_id ? navigate(`/loans/${t.loan_id}`) : t.child_id ? navigate(`/settings/users?child=${t.child_id}`) : setEdit(t.id));
   const row = (t: OperationTemplate) => {
     const account = accounts.find((a) => a.id === t.account_id);
     const where = [t.type === "transfer" ? accounts.find((a) => a.id === t.target_account_id)?.name : categoryLabel(categories as Category[], t.category_id), account?.name].filter(Boolean);
@@ -89,7 +89,7 @@ export default function MobileTemplates() {
       <RowLine key={t.id}>
         <Row
           // Операції такої картки завантажує банк: записувати нічого, можна лише змінити.
-          onClick={() => (account?.is_synced ? change(t) : setUse(t.id))}
+          onClick={() => (account?.is_synced || t.child_id ? change(t) : setUse(t.id))}
           leading={<TemplateTile template={t} />}
           title={t.title}
           subtitle={t.auto_error ? <Warn>{t.auto_error}</Warn> : when || where.join(", ")}

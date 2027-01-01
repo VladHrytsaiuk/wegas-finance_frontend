@@ -1,3 +1,4 @@
+import { ChildMoney } from "../views/mobile/Child/ChildMoney";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -185,6 +186,7 @@ function AccountsBlock({ data }: { data: Data }) {
 }
 
 interface DesktopOverviewProps {
+  isChild: boolean;
   data: Data;
   tip?: HasykTip;
   tasks: HasykTask[];
@@ -196,7 +198,7 @@ interface DesktopOverviewProps {
   steps?: FirstStepsState;
 }
 
-export function DesktopOverview({ data, tip, tasks, taken, onHideTip, today, onAddAccount, steps }: DesktopOverviewProps) {
+export function DesktopOverview({ isChild, data, tip, tasks, taken, onHideTip, today, onAddAccount, steps }: DesktopOverviewProps) {
   const [hidden, setHidden] = useState(readHidden);
   const [choosing, setChoosing] = useState(false);
   const shown = (key: BlockKey) => !hidden.includes(key);
@@ -237,6 +239,11 @@ export function DesktopOverview({ data, tip, tasks, taken, onHideTip, today, onA
               {!data.isNew && shown("month") && data.flowReady && <MonthCard data={data} compared={shownTip?.key.startsWith("compare-")} />}
             </Money>
           </Block>
+          {isChild && !data.isLoading && (
+            <Block>
+              <ChildMoney />
+            </Block>
+          )}
           {data.isLoading && (
             <Block>
               <Skeleton />

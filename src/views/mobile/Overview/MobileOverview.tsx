@@ -12,6 +12,10 @@ import { Logo } from "../../../mobile/ui/Logo";
 import { Screen } from "../../../mobile/ui/Screen";
 import { Section } from "../../../mobile/ui/Group";
 import { Empty } from "../../../mobile/ui/Empty";
+import { AnswerMoneySheet } from "../Child/AnswerMoneySheet";
+import { ChildMoney } from "../Child/ChildMoney";
+import { useMoneyRequests } from "../../../hooks/useChildMoney";
+import { useUrlState } from "../../../mobile/useUrlState";
 import { AccountSheet } from "../Accounts/AccountSheet";
 import { AttentionList, BudgetList, Card, MemberAvatars, MonthCard, PlansList, RecentList, StartSteps, TotalBalance } from "./blocks";
 import { Skeleton } from "../../../mobile/ui/Skeleton";
@@ -61,7 +65,12 @@ function MobileOverview() {
   const { tip: advice, hide: hideAdvice } = useHasykTip(data);
   const { tasks, taken, ready } = useHasykTasks(data.inboxCount, data.language);
   const steps = useFirstSteps(data);
-  const { isStartupper } = useUserRole();
+  const { isStartupper, isLoading: roleLoading } = useUserRole();
+  const isChild = isStartupper && !roleLoading;
+  // Прохання дитини, на яке відповідаємо: сюди ведуть сповіщення й картка Гасика.
+  const [askId, setAskId] = useUrlState<string>("ask", "");
+  const asked = useMoneyRequests(!roleLoading && !isStartupper);
+  const request = askId ? asked.data?.find((r) => r.id === askId) : undefined;
   // Гасик радить по одному: поки йдуть перші кроки, звичайна порада чекає.
   const done: HasykTip = {
     key: "first-steps-done",
@@ -92,6 +101,11 @@ function MobileOverview() {
             <TotalBalance data={data} />
             {data.flowReady && !data.isNew && <MonthCard data={data} compared={compared} />}
           </Card>
+          {isChild && !data.isLoading && (
+            <Card>
+              <ChildMoney />
+            </Card>
+          )}
           {data.isLoading ? (
             <Card><Skeleton /></Card>
           ) : (
@@ -124,9 +138,10 @@ function MobileOverview() {
           )}
         </>
       ) : (
-        <DesktopOverview data={data} tip={ready ? tip : undefined} tasks={tasks} taken={taken} onHideTip={hide} steps={firstSteps ? steps : undefined} today={today} onAddAccount={() => setAddingAccount(true)} />
+        <DesktopOverview isChild={isChild} data={data} tip={ready ? tip : undefined} tasks={tasks} taken={taken} onHideTip={hide} steps={firstSteps ? steps : undefined} today={today} onAddAccount={() => setAddingAccount(true)} />
       )}
 
+      {request && <AnswerMoneySheet key={request.id} request={request} onClose={() => setAskId("")} />}
       {addingAccount && (
         <AccountSheet
           open
