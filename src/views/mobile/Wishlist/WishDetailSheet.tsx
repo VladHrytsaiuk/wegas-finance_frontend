@@ -10,6 +10,8 @@ import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row } from "../../../mobile/ui/Group";
 import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
+import { BookSheet } from "../Books/BookSheet";
+import { looksLikeBook } from "../Books/books";
 import { GoalFormSheet } from "../Goals/GoalFormSheet";
 import { parseIds, priorityLabel } from "./wishlist";
 import { useWishlistActions } from "./useWishlistActions";
@@ -83,6 +85,8 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [viewer, setViewer] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [shelving, setShelving] = useState(false);
+  const [today] = useState(() => Date.now());
 
   const isMine = item.user_id === me;
   const bought = item.status === "bought";
@@ -91,6 +95,7 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
   const photo = getUploadedFileUrl(item.photo_url);
   const link = safeExternalUrl(item.url);
   const group = groups.find((g) => g.id === item.group_id);
+  const book = looksLikeBook(item.name, group?.name, item.url);
 
   return (
     <Sheet
@@ -109,7 +114,9 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
                 id: item.id,
                 status: bought ? "planning" : "bought",
               });
-              onOpenChange(false);
+              // Куплену чи подаровану книжку одразу можна поставити на полицю.
+              if (!bought && book) setShelving(true);
+              else onOpenChange(false);
             }}
           >
             {bought ? "Повернути в плани" : "Позначити купленим"}
@@ -161,6 +168,11 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
       )}
       {isMine && (
         <>
+          {bought && book && (
+            <Secondary type="button" onClick={() => setShelving(true)}>
+              Додати в бібліотеку
+            </Secondary>
+          )}
           {!bought && !item.goal && (
             <Secondary type="button" onClick={() => setSaving(true)}>
               Збирати на це
@@ -181,6 +193,15 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
           onOpenChange={(next) => !next && setEditing(false)}
           groups={groups}
           item={item}
+        />
+      )}
+      {shelving && (
+        <BookSheet
+          draft={{ title: item.name, price: item.price ?? 0, currency: item.currency || "UAH", purchase_date: today, owner_id: me }}
+          onClose={() => {
+            setShelving(false);
+            onOpenChange(false);
+          }}
         />
       )}
       {saving && (

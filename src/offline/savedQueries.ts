@@ -10,7 +10,7 @@ import { withPendingShopping } from "./shopping";
 
 /** Лише те, що людина переглядає щодня. Адмінки, інвестицій і ключів тут немає. */
 const KEPT = new Set([
-  "accounts", "account", "assets", "asset", "banks", "categories", "counterparties", "counterparty",
+  "accounts", "account", "assets", "asset", "banks", "books", "categories", "counterparties", "counterparty",
   "counterparty-categories", "exchangeRates", "goals", "goal", "inbox", "reminders", "shopping-lists", "stats",
   "tags", "templates", "transaction", "transactions", "transactions-infinite", "users", "utilityMeters",
   "wishlist-groups", "wishlist-items",

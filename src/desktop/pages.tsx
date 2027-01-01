@@ -35,6 +35,8 @@ const Budgets = lazyPage(() => import("../views/mobile/Budgets/MobileBudgets"));
 const Budget = lazyPage(() => import("../views/mobile/Budgets/MobileBudget"));
 const Assets = lazyPage(() => import("../views/mobile/Assets/MobileAssets"));
 const Asset = lazyPage(() => import("../views/mobile/Assets/MobileAsset"));
+const Books = lazyPage(() => import("../views/mobile/Books/MobileBooks"));
+const Book = lazyPage(() => import("../views/mobile/Books/MobileBook"));
 const Templates = lazyPage(() => import("../views/mobile/Templates/MobileTemplates"));
 const Payments = lazyPage(() => import("../views/mobile/Payments/MobilePayments"));
 const Week = lazyPage(() => import("../views/mobile/Week/MobileWeek"));
@@ -89,6 +91,7 @@ const SCREENS: Record<string, (isMobile: boolean) => Preloadable[]> = {
 export async function preloadScreen(pathname: string, isMobile: boolean) {
   const [name = "", id] = pathname.split("/").filter(Boolean);
   if (name === "investments") return preloadInvest(id);
+  if (name === "assets" && id === "books") return void (await Promise.allSettled([Books.preload(), Book.preload()]));
   const screens = SCREENS[name || "dashboard"]?.(isMobile) ?? [];
   await Promise.allSettled((id ? screens : screens.slice(0, 1)).map((screen) => screen.preload()));
 }
@@ -116,6 +119,7 @@ export const LoansPage = section("/loans", Loans, Loan);
 export const GoalsPage = section("/goals", Goals, Goal);
 export const BudgetsPage = section("/budgets", Budgets, Budget);
 export const AssetsPage = section("/assets", Assets, Asset);
+export const BooksPage = section("/assets/books", Books, Book);
 export const ShoppingPage = section("/shopping", Shopping, ShoppingList);
 export const WishlistPage = section("/wishlist", Wishlist, WishlistItems);
 

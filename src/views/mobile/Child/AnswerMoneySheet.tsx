@@ -31,7 +31,8 @@ export function AnswerMoneySheet({ request, onClose }: { request: MoneyRequest; 
   const account = accounts.find((a) => a.id === picked) ?? accounts[0];
   const give = useChildMoneyAction("Гроші передано", onClose);
   const decline = useChildMoneyAction("Відповідь надіслано", onClose);
-  const chore = !!request.chore_id;
+  const goal = !!request.reading_goal_id;
+  const chore = goal || !!request.chore_id;
   const busy = give.isPending || decline.isPending;
   const minor = parseMinor(amount);
   const name = users.find((u) => u.id === request.user_id)?.name ?? "Дитина";
@@ -41,7 +42,7 @@ export function AnswerMoneySheet({ request, onClose }: { request: MoneyRequest; 
     <Sheet
       open
       onOpenChange={(open) => !open && onClose()}
-      title={chore ? `${name}: справу зроблено` : `${name} просить ${money(request.amount)}`}
+      title={chore ? `${name}: ${goal ? "ціль досягнуто" : "справу зроблено"}` : `${name} просить ${money(request.amount)}`}
       footer={
         <PrimaryButton
           type="button"
@@ -54,7 +55,7 @@ export function AnswerMoneySheet({ request, onClose }: { request: MoneyRequest; 
     >
       <div>
         <Group>
-          {request.reason && <Row title={chore ? "Справа" : "На що"} trailing={<span>{request.reason}</span>} />}
+          {request.reason && <Row title={goal ? "За що" : chore ? "Справа" : "На що"} trailing={<span>{request.reason}</span>} />}
           <Row
             title={`Дати, ${request.currency}`}
             trailing={<RowInput type="text" name="give-amount" autoComplete="off" inputMode="decimal" aria-label="Скільки дати" {...numberField(amount, setAmount)} />}

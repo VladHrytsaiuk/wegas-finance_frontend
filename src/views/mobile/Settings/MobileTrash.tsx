@@ -30,6 +30,7 @@ const KIND: Record<TrashKind, string> = {
   reminder: "Нагадування",
   receipt: "Чек",
   loan: "Кредит",
+  book: "Книжка",
 };
 
 const nameOf = (item: TrashItem) => item.title || KIND[item.kind] || "Запис";

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { HiOutlinePaperClip, HiPlus } from "react-icons/hi2";
+import { HiOutlineBookOpen, HiOutlinePaperClip, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { getAssets } from "../../../services/apiAssets";
+import { useBooks } from "../../../hooks/useBooks";
 import { useExchangeRates } from "../../../hooks/useExchangeRates";
 import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import type { Asset } from "../../../types";
@@ -19,6 +20,7 @@ import { LargeTitle } from "../../../mobile/ui/Screen";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { Tile } from "../../../mobile/ui/Tile";
+import { booksCount } from "../Books/books";
 import { AssetFormSheet } from "./AssetFormSheet";
 import {
   FOR_SALE,
@@ -108,6 +110,7 @@ export default function MobileAssets() {
     queryKey: ["assets"],
     queryFn: getAssets,
   });
+  const { data: books } = useBooks();
   const mine = useMemo(() => (owner ? assets.filter((a) => a.user_id === owner) : assets), [assets, owner]);
   const filters = assetFilters(mine, now);
   // Активів цього виду могло вже не лишитись.
@@ -222,6 +225,18 @@ export default function MobileAssets() {
         )}
 
         {isLoading && <ScreenState loading />}
+
+        {!isLoading && books && !query && !filter && (
+          <Group>
+            <Row
+              to="/assets/books"
+              leading={<Tile icon={<HiOutlineBookOpen size={22} />} tint="gray" size={40} />}
+              title="Книги"
+              subtitle={books.length > 0 ? booksCount(books.length) : "Домашня бібліотека"}
+              chevron
+            />
+          </Group>
+        )}
 
         {groups.map((group, index) => (
           <Section

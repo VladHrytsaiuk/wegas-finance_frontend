@@ -76,10 +76,10 @@ export function useHasykTasks(receipts: number, language: string) {
     tasks.push({
       key: `ask-${request.id}`,
       icon: "money",
-      title: `${family.data?.find((u) => u.id === request.user_id)?.name ?? "Дитина"}${request.chore_id ? ": справу зроблено" : " просить гроші"}`,
+      title: `${family.data?.find((u) => u.id === request.user_id)?.name ?? "Дитина"}${request.reading_goal_id ? ": читацьку ціль досягнуто" : request.chore_id ? ": справу зроблено" : " просить гроші"}`,
       text: request.reason || undefined,
       amount: short(request.amount, request.currency, language),
-      action: request.chore_id ? "Підтвердити" : "Відповісти",
+      action: request.chore_id || request.reading_goal_id ? "Підтвердити" : "Відповісти",
       to: `/dashboard?ask=${request.id}`,
     });
   }

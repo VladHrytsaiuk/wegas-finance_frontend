@@ -2,7 +2,7 @@ import { isAxiosError } from "axios";
 
 import api from "./Axios";
 
-export type ReminderKind = "custom" | "payment" | "credit" | "warranty" | "insurance" | "service" | "utility";
+export type ReminderKind = "custom" | "payment" | "credit" | "warranty" | "insurance" | "service" | "utility" | "book";
 export type ReminderRepeat = "" | "month" | "quarter" | "year";
 
 export interface ReminderItem {

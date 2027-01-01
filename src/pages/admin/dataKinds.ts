@@ -7,6 +7,7 @@ export const DATA_KINDS: Record<string, { title: string; note?: string }> = {
   },
   receipts: { title: "Чеки", note: "Операції лишаться." },
   goals: { title: "Цілі", note: "Рахунки цілей лишаться." },
+  books: { title: "Книги", note: "Разом із тим, хто читав і кому давали, і читацькими цілями." },
   assets: { title: "Активи", note: "Разом із фото й документами. Операції лишаться." },
   utilities: { title: "Лічильники", note: "Разом з показниками, нарахуваннями й оплатами." },
   budgets: { title: "Бюджети" },

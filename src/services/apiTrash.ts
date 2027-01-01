@@ -2,7 +2,7 @@ import { isAxiosError } from "axios";
 
 import api from "./Axios";
 
-export type TrashKind = "transaction" | "account" | "goal" | "asset" | "wish" | "list" | "template" | "reminder" | "receipt" | "loan";
+export type TrashKind = "transaction" | "account" | "goal" | "asset" | "wish" | "list" | "template" | "reminder" | "receipt" | "loan" | "book";
 
 export interface TrashItem {
   id: string;

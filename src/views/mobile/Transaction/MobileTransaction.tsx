@@ -77,6 +77,7 @@ import { AddSheet } from "../AddSheet/AddSheet";
 import { CategoryPicker } from "../AddSheet/Pickers";
 import { useAsked } from "../../../hooks/useAsked";
 import { AssetOffers } from "../Assets/AssetOffers";
+import { BookOffers } from "../Books/BookOffers";
 import { afterReceipt } from "../Inbox/afterReceipt";
 import { ingestReceiptFileApi, linkInboxTransactionApi } from "../../../services/apiInbox";
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
@@ -869,6 +870,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
         />
 
         {receiptSources.length > 0 && type === "expense" && <AssetOffers transactionId={transactionId} />}
+        {receiptSources.length > 0 && type === "expense" && <BookOffers transactionId={transactionId} />}
 
         {items.length > 0 && (
           <Section caption={`Товари · ${items.length}`}>

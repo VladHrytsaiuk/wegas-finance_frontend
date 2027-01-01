@@ -329,6 +329,12 @@ export function AssetFormSheet({ open, onOpenChange, asset, offer }: Props) {
               {label}
             </Chip>
           ))}
+          {/* У книжок свій розділ: читачі, полиці, кому дали. */}
+          {!asset && !offer && (
+            <Chip type="button" $active={false} onClick={() => navigate("/assets/books?new=1")}>
+              Книга
+            </Chip>
+          )}
         </WrapRow>
       </Section>
 

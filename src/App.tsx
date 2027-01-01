@@ -46,6 +46,7 @@ import {
   YearPage,
   ForecastPage,
   PricesPage,
+  BooksPage,
   MorePage,
   OperationsPage,
   OverviewPage,
@@ -374,6 +375,14 @@ function AppRoutes() {
             <Route
               path="assets"
               element={withRouteSuspense(<AssetsPage />)}
+            />
+            <Route
+              path="assets/books"
+              element={withRouteSuspense(<BooksPage />)}
+            />
+            <Route
+              path="assets/books/:bookId"
+              element={withRouteSuspense(<BooksPage />)}
             />
             <Route
               path="assets/:id"

@@ -44,6 +44,8 @@ export interface MoneyRequest {
   created_at: number;
   /** Не порожньо — це винагорода за справу. */
   chore_id?: string;
+  /** Не порожньо — винагорода за прочитані книжки. */
+  reading_goal_id?: string;
 }
 
 /** null — сервер ще старий і про гроші дитини не знає. */

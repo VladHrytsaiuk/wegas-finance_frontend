@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { HiOutlineArrowPath, HiOutlineBell, HiOutlineBolt, HiOutlineCheckBadge, HiOutlineCreditCard, HiOutlineShieldCheck, HiOutlineWrenchScrewdriver } from "react-icons/hi2";
+import { HiOutlineArrowPath, HiOutlineBell, HiOutlineBolt, HiOutlineBookOpen, HiOutlineCheckBadge, HiOutlineCreditCard, HiOutlineShieldCheck, HiOutlineWrenchScrewdriver } from "react-icons/hi2";
 
 import type { ReminderKind, ReminderRepeat } from "../../../services/apiReminders";
 
@@ -13,6 +13,7 @@ export const REMINDER_ICONS: Record<ReminderKind, ReactNode> = {
   insurance: <HiOutlineShieldCheck size={20} />,
   service: <HiOutlineWrenchScrewdriver size={20} />,
   utility: <HiOutlineBolt size={20} />,
+  book: <HiOutlineBookOpen size={20} />,
 };
 
 export const REPEATS: { value: ReminderRepeat; label: string }[] = [
