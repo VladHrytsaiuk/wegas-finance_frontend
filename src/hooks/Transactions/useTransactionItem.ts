@@ -140,7 +140,11 @@ export const useTransactionItem = ({
     let logoUrl: string | null = null;
 
     // --- 4. Визначення заголовків та іконок ---
-    if (isForgiveness) {
+    if (tx.surprise) {
+      title = "Сюрприз";
+      iconName = "HiGift";
+      iconColor = "#ec4899";
+    } else if (isForgiveness) {
       title = t("transactions:transactions.forgiven");
       iconName = "Handshake";
       iconColor = "#9ca3af";

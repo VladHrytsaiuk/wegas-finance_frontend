@@ -157,6 +157,12 @@ export interface Transaction extends BaseEntity {
   liters?: number | null;
   full_tank?: boolean;
 
+  /** Від мене вміст поки сховано: видно лише суму. */
+  surprise?: boolean;
+  /** Для кого сюрприз (id через кому) і день, коли він відкриється. */
+  surprise_for?: string;
+  surprise_until?: string;
+
   asset?: Asset;
 
   account?: Account;

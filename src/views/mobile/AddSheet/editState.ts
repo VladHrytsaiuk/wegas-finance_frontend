@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 
 import { isDiscountItem } from "../../../components/transactions/form/itemUtils";
+import type { Surprise } from "../Transaction/surprise";
 import type { TransactionFull } from "../Transaction/transactionFull";
 import { decimalInput } from "../../../mobile/decimal";
 import { minorToInput, type DraftItem } from "./items";
@@ -45,6 +46,8 @@ export interface SheetInitial {
   fullTank: boolean;
   /** Шаблон, з якого заповнено форму. */
   templateId?: string;
+  /** Подарунок: від кого й до якого дня сховати. Лише в новій операції. */
+  surprise?: Surprise | null;
 }
 
 export function emptyInitial(): SheetInitial {

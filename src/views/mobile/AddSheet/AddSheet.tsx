@@ -64,6 +64,8 @@ import {
   type Kind,
   type SheetInitial,
 } from "./editState";
+import { SurpriseSheet } from "../Transaction/SurpriseSheet";
+import { firstDay, surpriseDay, surprisePeople, type Surprise } from "../Transaction/surprise";
 import { fingerprint, isWorthKeeping, readDraft, readEdit, writeDraft, writeEdit, type OperationDraft } from "./draft";
 import type { TransactionFull } from "../Transaction/transactionFull";
 import {
@@ -90,7 +92,8 @@ type Picker =
   | "tags"
   | "asset"
   | "template"
-  | "photos";
+  | "photos"
+  | "surprise";
 
 const LAST_ACCOUNT_KEY = "m-last-account";
 
@@ -415,6 +418,7 @@ export function AddSheet({
   const photoInput = useRef<HTMLInputElement>(null);
   const morePhotosInput = useRef<HTMLInputElement>(null);
   const { user: me } = useUserRole();
+  const { data: family = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi, enabled: !isEdit });
 
   const [kind, setKind] = useState<Kind>(init.kind);
   const [debtType, setDebtType] = useState<DebtType>(init.debtType);
@@ -439,6 +443,7 @@ export function AddSheet({
   const [photos, setPhotos] = useState<File[]>(resume?.draft.photos ?? []);
   const [note, setNote] = useState(init.note);
   const [templateId, setTemplateId] = useState(init.templateId);
+  const [surprise, setSurprise] = useState<Surprise | null>(init.surprise ?? null);
   const [picker, setPicker] = useState<Picker>(null);
   // Кадром пізніше за саму форму: відкриті разом, вони ховають одна одну від VoiceOver.
   const itemsFirst = startWithItems || startItem !== undefined;
@@ -462,11 +467,11 @@ export function AddSheet({
     () => ({
       kind, debtType, amount, targetAmount, categoryId: pickedCategoryId, accountId: pickedAccountId,
       targetAccountId, counterpartyId, merchantId, date, time, note, items, discount, tagIds, assetId,
-      newAsset, mileage, isService, liters, fullTank, templateId, photos,
+      newAsset, mileage, isService, liters, fullTank, templateId, photos, surprise,
       photoCount: photos.length + (newAsset?.files.length ?? 0),
     }),
     [kind, debtType, amount, targetAmount, pickedCategoryId, pickedAccountId, targetAccountId, counterpartyId,
-      merchantId, date, time, note, items, discount, tagIds, assetId, newAsset, mileage, isService, liters, fullTank, templateId, photos],
+      merchantId, date, time, note, items, discount, tagIds, assetId, newAsset, mileage, isService, liters, fullTank, templateId, photos, surprise],
   );
   const unfinished = isWorthKeeping(draft) ? draft : undefined;
   const latest = unfinished ?? offer;
@@ -783,6 +788,7 @@ export function AddSheet({
     setFullTank(!!d.fullTank);
     setTemplateId(d.templateId);
     setPhotos(d.photos);
+    setSurprise(d.surprise ?? null);
     setItems(d.items);
     setDiscount(d.discount);
     setFormKey((k) => k + 1);
@@ -996,6 +1002,11 @@ export function AddSheet({
   const fuel = litersNumber > 0 ? { liters: litersNumber, full_tank: fullTank } : {};
   const sendNewAsset = kind === "expense" && newAsset ? newAsset : null;
   // Як у старій формі: витрата з фото на синхронізованому рахунку — у «Чеки».
+  // Від кого можна сховати подарунок, залежить від рахунку: його власник усе бачить у банку.
+  const toSurprise = !isEdit && kind === "expense" ? surprisePeople(family, me?.id, account) : [];
+  const hiddenFrom = surprise?.people.filter((id) => toSurprise.some((u) => u.id === id)) ?? [];
+  const hidden = surprise && hiddenFrom.length > 0 && surprise.until >= firstDay() ? { ...surprise, people: hiddenFrom } : null;
+
   const toInbox =
     !isEdit && kind === "expense" && !!account?.is_synced && photos.length > 0;
 
@@ -1044,6 +1055,10 @@ export function AddSheet({
       });
       return;
     }
+    if (toInbox && hidden) {
+      toast.error("Чек із фото чекав би в «Чеках», і його побачили б усі. Приберіть фото або сюрприз.");
+      return;
+    }
     if (toInbox && photos.length > 1) {
       toast.error("Для «Чеків» поки можна додати лише одне фото чека.");
       return;
@@ -1071,6 +1086,8 @@ export function AddSheet({
       mileage: isCar && mileage ? Number(mileage) : undefined,
       is_service: asService || undefined,
       ...fuel,
+      surprise_for: hidden?.people,
+      surprise_until: hidden?.until,
     };
 
     const id = recordId();
@@ -1234,6 +1251,7 @@ export function AddSheet({
     if (sendNewAsset) parts.push(sendNewAsset.name);
     else if (selectedAsset) parts.push(selectedAsset.name);
     if (photos.length) parts.push(`фото: ${photos.length}`);
+    if (hidden) parts.push("сюрприз");
     return parts.join(" · ");
   })();
 
@@ -1678,6 +1696,14 @@ export function AddSheet({
               chevron
             />
           )}
+          {toSurprise.length > 0 && (
+            <Row
+              onClick={() => setPicker("surprise")}
+              title="Сюрприз"
+              trailing={<Meta>{hidden ? `до ${surpriseDay(hidden.until)}` : "Ні"}</Meta>}
+              chevron
+            />
+          )}
         </Group>
         {isCar && (mileage || asService) && (
           <Hint>
@@ -1726,6 +1752,18 @@ export function AddSheet({
           }}
           onAdd={() => morePhotosInput.current?.click()}
         />
+        {picker === "surprise" && (
+          <SurpriseSheet
+            nested
+            people={toSurprise}
+            value={hidden}
+            onClose={() => setPicker(null)}
+            onSave={(value) => {
+              setSurprise(value);
+              setPicker(null);
+            }}
+          />
+        )}
       </Sheet>
 
       {addingAccount && (

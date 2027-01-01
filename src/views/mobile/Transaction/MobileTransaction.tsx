@@ -16,15 +16,19 @@ import {
   HiExclamationTriangle,
   HiOutlineArrowTopRightOnSquare,
   HiOutlineCamera,
+  HiOutlineGift,
   HiOutlineListBullet,
   HiOutlineUser,
   HiPlus,
 } from "react-icons/hi2";
 
 import type { TransactionFull } from "./transactionFull";
+import { SurpriseSheet } from "./SurpriseSheet";
+import { surpriseDay, surpriseOf, surprisePeople, type Surprise } from "./surprise";
 import { useSettings } from "../../../context/SettingsContext";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { getAccountsApi } from "../../../services/apiAccounts";
+import { getUsersApi } from "../../../services/apiUsers";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { getCounterpartiesApi } from "../../../services/apiCounterparties";
 import { guessCounterpartyApi } from "../../../services/apiCounterpartyNames";
@@ -37,6 +41,7 @@ import {
   deleteTransactionPhotoApi,
   getLinkedReceiptSourcesApi,
   getTransactionApi,
+  setSurpriseApi,
   unlinkReceiptSourceApi,
   uploadReceiptApi,
 } from "../../../services/apiTransactions";
@@ -228,6 +233,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
   const [pickingCategory, setPickingCategory] = useAsked("category");
   const [repeating, setRepeating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [hiding, setHiding] = useState(false);
 
   const {
     data: tx,
@@ -249,8 +255,9 @@ export default function MobileTransaction({ id }: { id?: string }) {
   const { data: receiptSources = [] } = useQuery({
     queryKey: ["transaction", transactionId, "receipt-sources"],
     queryFn: () => getLinkedReceiptSourcesApi(transactionId),
-    enabled: !!tx,
+    enabled: !!tx && !tx.surprise,
   });
+  const { data: family = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
 
   // Банк написав імʼя, схоже на когось із довідника: питаємо, а не ставимо самі.
   const { data: guessId } = useQuery({
@@ -267,7 +274,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
   const agree = useMutation({ mutationFn: (cp: Counterparty) => confirmGuess(queryClient, tx!, cp) });
 
   // Переказ в інвестиції (замість рахунку-партнера) чи виплата з них: яка це операція там.
-  const { isStartupper } = useUserRole();
+  const { isStartupper, user: me } = useUserRole();
   const { data: invested } = useQuery({
     queryKey: ["invest", "transaction", transactionId],
     queryFn: () => getTransactionLinkApi(transactionId),
@@ -385,6 +392,16 @@ export default function MobileTransaction({ id }: { id?: string }) {
     onError: (error) => toast.error(errorMessage(error)),
   });
 
+  const hide = useMutation({
+    mutationFn: (value: Surprise | null) => setSurpriseApi(transactionId, value?.people ?? [], value?.until ?? ""),
+    onSuccess: (_, value) => {
+      toast.success(value ? `Сюрприз до ${surpriseDay(value.until)}` : "Операцію видно всім");
+      setHiding(false);
+      refresh();
+    },
+    onError: (error) => toast.error(errorMessage(error)),
+  });
+
   const unlinkReceipt = useMutation({
     mutationFn: (sourceId: string) =>
       unlinkReceiptSourceApi(transactionId, sourceId),
@@ -431,6 +448,35 @@ export default function MobileTransaction({ id }: { id?: string }) {
   const typeLabel = tx.is_forgiveness
     ? "Прощення боргу"
     : (TYPE_LABEL[type] ?? "Операція");
+
+  if (tx.surprise) {
+    return (
+      <Page>
+        <NavBar backLabel="Операції" onBack={back} />
+        <Body>
+          <DetailHero
+            tile={<Tile iconName={view.iconName} color={view.color} size={48} />}
+            title={view.title}
+            meta={`${typeLabel}, ${format(date, "d MMMM yyyy, HH:mm", { locale: uk })}`}
+            amount={`${sign}${money(Math.abs(tx.amount))}`}
+          />
+          <Group>
+            {tx.surprise_until && <Row title="Відкриється" trailing={<Meta>{surpriseDay(tx.surprise_until)}</Meta>} />}
+            <Row
+              leading={account ? <AccountTile account={account} size={30} /> : undefined}
+              title="Рахунок"
+              trailing={<Meta>{account?.name ?? "Видалений рахунок"}</Meta>}
+            />
+          </Group>
+        </Body>
+      </Page>
+    );
+  }
+
+  const surprise = surpriseOf(tx);
+  const canHide = type === "expense" && !!me && (tx.user_id === me.id || account?.user_id === me.id);
+  const toSurprise = canHide ? surprisePeople(family, me.id, account) : [];
+  const surpriseFor = surprise?.people.map((who) => family.find((u) => u.id === who)?.name).filter(Boolean).join(", ");
 
   // Переказ: рахунок-партнер і сума на його боці
   const partner = isTransfer
@@ -527,6 +573,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
               // Прощений борг повторно не «прощають».
               ...(tx.is_forgiveness ? [] : [{ label: "Повторити", icon: <HiOutlineArrowPath size={20} aria-hidden="true" />, onSelect: () => setRepeating(true) }]),
               ...(isDebt ? [] : [{ label: "Зберегти як шаблон", icon: <HiOutlineBookmark size={20} aria-hidden="true" />, onSelect: () => setSaving(true) }]),
+              ...(toSurprise.length && !surprise ? [{ label: "Зробити сюрпризом", icon: <HiOutlineGift size={20} aria-hidden="true" />, onSelect: () => setHiding(true) }] : []),
               {
                 label: "Видалити операцію",
                 icon: deleteIcon,
@@ -564,6 +611,18 @@ export default function MobileTransaction({ id }: { id?: string }) {
               leading={<HiExclamationTriangle size={22} color="var(--m-accent)" />}
               title="Незбережені зміни"
               trailing={<span style={{ color: "var(--m-accent)", fontWeight: 600 }}>Продовжити</span>}
+            />
+          </Group>
+        )}
+
+        {surprise && (
+          <Group>
+            <Row
+              onClick={toSurprise.length ? () => setHiding(true) : undefined}
+              leading={<Tile iconName="HiGift" color="#ec4899" size={30} />}
+              title={`Сюрприз до ${surpriseDay(surprise.until)}`}
+              subtitle={surpriseFor ? `Лише суму бачить: ${surpriseFor}` : undefined}
+              chevron={toSurprise.length > 0}
             />
           </Group>
         )}
@@ -949,6 +1008,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
           title="Повторити"
         />
       )}
+      {hiding && <SurpriseSheet people={toSurprise} value={surprise} busy={hide.isPending} onClose={() => setHiding(false)} onSave={(value) => hide.mutate(value)} />}
       {saving && <TemplateSheet initial={templateFromTransaction(tx, view.title)} onClose={() => setSaving(false)} />}
     </Page>
   );

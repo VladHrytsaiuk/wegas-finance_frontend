@@ -77,6 +77,10 @@ export interface CreateTxData {
   liters?: number;
   full_tank?: boolean;
   new_asset?: CreateAssetOnFlyInput | null; // Якщо створюємо новий
+
+  /** Подарунок: від кого сховати вміст і до якого дня. */
+  surprise_for?: string[];
+  surprise_until?: string;
 }
 
 export type UpdateTxData = CreateTxData & { id: string };
@@ -115,6 +119,10 @@ export const updateTransactionApi = async (data: UpdateTxData) => {
   const response = await api.put<{ names?: NamesAnswer }>(`/transactions/${id}`, rest);
   return response.data;
 };
+
+/** Порожній список людей відкриває операцію всім. */
+export const setSurpriseApi = async (id: string, people: string[], until: string) =>
+  (await api.put(`/transactions/${id}/surprise`, { for: people, until })).data;
 
 // ... (решта функцій deleteTransactionApi, uploadReceiptApi тощо без змін)
 export const deleteTransactionApi = async (id: string) => {
