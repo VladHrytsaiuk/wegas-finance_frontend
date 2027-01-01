@@ -10,8 +10,10 @@ import { decimalInput, parseDecimal } from "../../../mobile/decimal";
 import { RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
-import { fmtNumber, isFlatFee, unitLabel } from "./utility";
+import { chargeOf, unusualUse, valueText, type Previous } from "./usage";
+import { dateLabel, fmtNumber, isFlatFee, unitLabel } from "./utility";
 import { numberField } from "../../../mobile/numberField";
+import { plural } from "../../../mobile/plural";
 
 // Внесення показника: дата, цифри (не менші за попередні) і тариф на цей
 // момент — новий тариф запам'ятовується в лічильнику.
@@ -22,6 +24,16 @@ const ErrorText = styled.p`
   color: var(--m-danger);
 `;
 
+const Notice = styled.p`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--m-warn);
+`;
+
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -30,40 +42,52 @@ interface Props {
 
 export function ReadingSheet({ open, onOpenChange, meter }: Props) {
   const { language } = useSettings();
-  const { addReading } = useUtilityReadings(meter.id);
+  const { readings, addReading } = useUtilityReadings(meter.id);
   const [date, setDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
   const [value, setValue] = useState("");
   const [tariff, setTariff] = useState(decimalInput(meter.tariff));
+  const [night, setNight] = useState("");
+  const [tariffNight, setTariffNight] = useState(decimalInput(meter.tariff_night ?? 0));
+  const [fee, setFee] = useState<string | null>(null);
+  const [subsidy, setSubsidy] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const zones = !!meter.two_zone;
+  const flat = isFlatFee(meter.type);
+  const unit = unitLabel(meter.unit);
+  const at = date ? new Date(`${date}T12:00:00`).getTime() : 0;
 
-  const previous = meter.last_reading_value ?? 0;
-  const hasPrevious = !!meter.last_reading_date;
+  // Дату можна вказати й заднім числом: рівняємось на показник перед нею.
+  const earlier = readings.filter((r) => r.date <= at).sort((a, b) => b.date - a.date)[0];
+  const previous: Previous | undefined = earlier && { date: earlier.date, value: earlier.value, night: earlier.value_night ?? null };
+  const backdated = readings.some((r) => r.date > at);
   const valueNumber = parseDecimal(value);
+  const nightNumber = zones ? parseDecimal(night) : 0;
   const tariffNumber = parseDecimal(tariff);
+  const tariffNightNumber = zones ? parseDecimal(tariffNight) : 0;
+  const minor = (text: string | null) => (text === null ? undefined : text.trim() === "" ? 0 : Math.round(parseDecimal(text) * 100));
 
-  const lower =
-    value.trim() !== "" &&
-    hasPrevious &&
-    new Date(`${date}T12:00:00`).getTime() >= (meter.last_reading_date ?? 0) &&
-    valueNumber < previous;
+  const comparable = !!previous && (previous.night != null) === zones;
+  const lowerDay = value.trim() !== "" && comparable && valueNumber < previous.value;
+  const lowerNight = zones && night.trim() !== "" && comparable && nightNumber < (previous.night ?? 0);
+  const positive = (n: number) => Number.isFinite(n) && n >= 0;
   const valid =
     value.trim() !== "" &&
-    Number.isFinite(valueNumber) &&
-    valueNumber >= 0 &&
+    positive(valueNumber) &&
+    (!zones || (night.trim() !== "" && positive(nightNumber) && tariffNightNumber > 0)) &&
     Number.isFinite(tariffNumber) &&
     tariffNumber > 0 &&
-    !!date &&
-    !lower;
+    positive(minor(fee) ?? 0) &&
+    positive(minor(subsidy) ?? 0) &&
+    !!at &&
+    !lowerDay &&
+    !lowerNight;
 
-  // Як рахує бекенд: різниця з попереднім. Перший показник лічильника — точка
-  // відліку (без нарахування); інтернет і квартплата платяться з першого запису.
-  const baseline = !hasPrevious && !isFlatFee(meter.type);
-  const consumed = valid
-    ? baseline
-      ? 0
-      : valueNumber - (hasPrevious ? previous : 0)
-    : 0;
-  const estimate = Math.round(consumed * tariffNumber * 100);
+  const charge = valid
+    ? chargeOf(meter, previous, { date: at, value: valueNumber, night: zones ? nightNumber : null, tariff: tariffNumber, tariffNight: tariffNightNumber, backdated, fee: minor(fee), subsidy: minor(subsidy) })
+    : null;
+  const odd = charge && !charge.baseline && previous ? unusualUse(meter, readings, previous.date, at, charge.used) : null;
+  const money = (sum: number) => formatMoney(sum, meter.currency, language);
+  const sumOf = (text: string | null, usual: number) => text ?? (usual ? decimalInput(usual / 100) : "");
 
   const save = () => {
     if (!valid || saving) return;
@@ -71,9 +95,12 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
     addReading(
       {
         meter_id: meter.id,
-        date: new Date(`${date}T12:00:00`).getTime(),
+        date: at,
         value: valueNumber,
         tariff_at_date: tariffNumber,
+        ...(zones && { value_night: nightNumber, tariff_night: tariffNightNumber }),
+        ...(charge && !charge.baseline && fee !== null && { fixed_fee_now: minor(fee) }),
+        ...(charge && !charge.baseline && subsidy !== null && { subsidy_now: minor(subsidy) }),
       },
       {
         onSuccess: () => {
@@ -99,9 +126,10 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
       <Group>
         <Row
           title="Попередній показник"
+          subtitle={previous ? dateLabel(previous.date) : undefined}
           trailing={
             <Meta>
-              {hasPrevious ? `${fmtNumber(previous)} ${unitLabel(meter.unit)}` : "немає"}
+              {previous ? `${valueText(previous.value, previous.night)} ${unit}` : "немає"}
             </Meta>
           }
         />
@@ -117,7 +145,7 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
           }
         />
         <Row
-          title={`Показник, ${unitLabel(meter.unit)}`}
+          title={zones ? "Показник вдень" : `Показник, ${unit}`}
           trailing={
             <RowInput
               type="text"
@@ -129,15 +157,27 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
             />
           }
         />
+        {zones && (
+          <Row
+            title="Показник уночі"
+            trailing={<RowInput type="text" inputMode="decimal" aria-label="Показник уночі" placeholder="0" {...numberField(night, setNight)} />}
+          />
+        )}
       </Group>
-      {lower && (
-        <ErrorText role="alert">Показник не може бути меншим за попередній ({fmtNumber(previous)}).</ErrorText>
+      {(lowerDay || lowerNight) && previous && (
+        <ErrorText role="alert">Показник не може бути меншим за попередній ({fmtNumber(lowerDay ? previous.value : previous.night)}).</ErrorText>
+      )}
+      {odd && (
+        <Notice role="status">
+          <strong>{odd.more ? "Більше, ніж звично" : "Менше, ніж звично"}</strong>
+          {odd.text}. Перевірте цифри.
+        </Notice>
       )}
 
       <Section caption="Тариф">
         <Group>
           <Row
-            title={`Ціна за 1 ${unitLabel(meter.unit)}`}
+            title={zones ? `Вдень за 1 ${unit}` : `Ціна за 1 ${unit}`}
             trailing={
               <RowInput
                 type="text"
@@ -147,6 +187,12 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
               />
             }
           />
+          {zones && (
+            <Row
+              title={`Уночі за 1 ${unit}`}
+              trailing={<RowInput type="text" inputMode="decimal" aria-label="Тариф уночі" {...numberField(tariffNight, setTariffNight)} />}
+            />
+          )}
         </Group>
         <Meta as="p" style={{ margin: "4px 0 0" }}>
           Якщо тариф змінився, введіть нову ціну: вона збережеться для цього
@@ -154,17 +200,39 @@ export function ReadingSheet({ open, onOpenChange, meter }: Props) {
         </Meta>
       </Section>
 
-      {valid && baseline && (
+      {charge && !charge.baseline && (!!meter.fixed_fee || !!meter.subsidy) && (
+        <Section caption={charge.months > 1 ? `За ${charge.months} ${plural(charge.months, "місяць", "місяці", "місяців")}` : "За місяць"}>
+          <Group>
+            {!!meter.fixed_fee && !flat && (
+              <Row title="Доставка, ₴" trailing={<RowInput type="text" inputMode="decimal" aria-label="Доставка" placeholder="0" {...numberField(sumOf(fee, charge.usualFee), setFee)} />} />
+            )}
+            {!!meter.subsidy && (
+              <Row title="Субсидія, ₴" trailing={<RowInput type="text" inputMode="decimal" aria-label="Субсидія" placeholder="0" {...numberField(sumOf(subsidy, charge.usualSubsidy), setSubsidy)} />} />
+            )}
+          </Group>
+        </Section>
+      )}
+
+      {charge?.baseline && (
         <Meta as="p" style={{ margin: "4px 0 0" }}>
-          Це перший показник: він стане точкою відліку, нарахування не буде.
+          {previous ? "Лічильник рахує зони по-новому: цей показник стане новою точкою відліку, нарахування не буде." : "Це перший показник: він стане точкою відліку, нарахування не буде."}
         </Meta>
       )}
-      {valid && !baseline && (
+      {charge && !charge.baseline && (
         <Group>
           <Row
             title="До сплати орієнтовно"
-            subtitle={`${fmtNumber(consumed, 3)} ${unitLabel(meter.unit)} × ${fmtNumber(tariffNumber, 4)}`}
-            trailing={<strong>{formatMoney(estimate, meter.currency, language)}</strong>}
+            wrapSubtitle
+            subtitle={[
+              zones
+                ? `день ${fmtNumber(charge.day, 3)} × ${fmtNumber(tariffNumber, 4)}, ніч ${fmtNumber(charge.night, 3)} × ${fmtNumber(tariffNightNumber, 4)}`
+                : `${fmtNumber(charge.used, 3)} ${unit} × ${fmtNumber(tariffNumber, 4)}`,
+              charge.fee > 0 && `доставка ${money(charge.fee)}`,
+              charge.subsidy > 0 && `субсидія −${money(charge.subsidy)}`,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+            trailing={<strong>{money(charge.cost)}</strong>}
           />
         </Group>
       )}

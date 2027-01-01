@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
+import { format } from "date-fns";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
@@ -11,7 +12,7 @@ import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useSettings } from "../../../context/SettingsContext";
 import { useSync } from "../../../context/SyncContext";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
-import { archiveAccountApi, getAccountsApi } from "../../../services/apiAccounts";
+import { archiveAccountApi, getAccountCreditApi, getAccountsApi } from "../../../services/apiAccounts";
 import { monobankApi } from "../../../services/apiMonobank";
 import { formatMoney } from "../../../utils/helpers";
 import { balanceText, useAmountsHidden } from "../../../utils/privacy";
@@ -28,6 +29,7 @@ import { TxRow } from "../../../mobile/ui/TxRow";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { emptyInitial, type Kind } from "../AddSheet/editState";
 import { ImportSheet } from "../Import/ImportSheet";
+import { dayText } from "../Loans/loans";
 import { AccountSheet } from "./AccountSheet";
 import { ActionButton, Actions, Body, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
 import { Empty } from "../../../mobile/ui/Empty";
@@ -40,6 +42,10 @@ const GoalLine = styled.span`
   flex-direction: column;
   gap: 6px;
   padding-top: 4px;
+`;
+
+const Due = styled.span<{ $late: boolean }>`
+  color: ${(p) => (p.$late ? "var(--m-danger)" : "inherit")};
 `;
 
 const TYPE_LABEL: Record<string, string> = {
@@ -75,6 +81,9 @@ export default function MobileAccount() {
     onError: () => toast.error("Не вдалося змінити рахунок. Спробуйте ще раз"),
   });
 
+  const isCredit = account?.type === "card" && !!(account as { credit_limit?: number }).credit_limit;
+  const { data: credit } = useQuery({ queryKey: ["account", accountId, "credit"], queryFn: () => getAccountCreditApi(accountId!), enabled: isCredit });
+
   if (isLoading || !account) {
     return (
       <Page>
@@ -85,6 +94,7 @@ export default function MobileAccount() {
   }
 
   const money = (minor: number) => formatMoney(minor, account.currency, language, false);
+  const cents = (minor: number) => formatMoney(minor, account.currency, language);
   const locked = !!account.is_synced;
   const owner = users.find((u) => u.id === account.user_id)?.name;
   const base = account.currency !== currency ? convert(account.balance, account.currency, currency) : undefined;
@@ -96,10 +106,8 @@ export default function MobileAccount() {
   const meta = [TYPE_LABEL[account.type] ?? "Рахунок", bankLabel, lastDigits, owner, account.is_archived && "в архіві"].filter(Boolean).join(" · ");
   const pct = linkedGoal && linkedGoal.target_amount > 0 ? Math.min(100, (linkedGoal.current_amount / linkedGoal.target_amount) * 100) : 0;
   const isSyncingNow = syncing || statusData.is_running;
-  const isImportable =
-    account.type === "card" &&
-    !locked &&
-    ["privat", "приват", "monobank", "oschad", "ощад"].some((bank) => [account.name, account.bank_name, account.icon].some((v) => v?.toLowerCase().includes(bank)));
+  // Виписку читаємо від будь-якого банку: колонки незнайомої покаже сама людина.
+  const isImportable = account.type === "card" && !locked;
 
   const sync = async () => {
     if (isSyncingNow) return;
@@ -187,6 +195,18 @@ export default function MobileAccount() {
             <ActionButton onClick={() => setOperation("income")}>Дохід</ActionButton>
             <ActionButton onClick={() => setOperation("transfer")}>Переказ</ActionButton>
           </Actions>
+        )}
+
+        {isCredit && credit && (
+          <Section caption="Кредитна картка">
+            <Group>
+              {credit.to_pay > 0 && (
+                <Row title="Внести без відсотків" subtitle={<Due $late={credit.due < format(new Date(), "yyyy-MM-dd")}>{`до ${dayText(credit.due)} включно`}</Due>} trailing={<Amount>{cents(credit.to_pay)}</Amount>} />
+              )}
+              <Row title="Борг" trailing={<Amount>{cents(credit.debt)}</Amount>} />
+              <Row title="Доступно" subtitle={`Ліміт ${money(credit.limit)}`} trailing={<Amount>{cents(credit.available)}</Amount>} />
+            </Group>
+          </Section>
         )}
 
         <Section caption="Цей місяць">

@@ -43,6 +43,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Сторінки для людини без сеансу: 401 тут звичайна річ, на вхід звідси не ведемо.
+const AUTH_PAGES = ["/login", "/register", "/pin-login", "/forgot-password", "/reset-password"];
+
 // 2. JWT Rotation logic
 let isRefreshing = false;
 interface FailedRequest {
@@ -79,12 +82,7 @@ api.interceptors.response.use(
 
     // Якщо помилка 401 і ми ще не пробували повторити цей запит
     if (error.response?.status === 401 && !originalRequest._retry) {
-      const isAuthPage =
-        window.location.pathname === "/login" ||
-        window.location.pathname === "/register" ||
-        window.location.pathname === "/pin-login";
-
-      if (isAuthPage) {
+      if (AUTH_PAGES.includes(window.location.pathname)) {
         return Promise.reject(error);
       }
 

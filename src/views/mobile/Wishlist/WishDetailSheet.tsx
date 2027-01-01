@@ -10,7 +10,8 @@ import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row } from "../../../mobile/ui/Group";
 import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
-import { priorityLabel } from "./wishlist";
+import { GoalFormSheet } from "../Goals/GoalFormSheet";
+import { parseIds, priorityLabel } from "./wishlist";
 import { useWishlistActions } from "./useWishlistActions";
 import { WishFormSheet } from "./WishFormSheet";
 
@@ -81,6 +82,7 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [viewer, setViewer] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const isMine = item.user_id === me;
   const bought = item.status === "bought";
@@ -144,6 +146,7 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
         <Row title="Пріоритет" trailing={priorityLabel(item.priority)} />
         <Row title="Статус" trailing={bought ? "Придбано" : "В планах"} />
         <Row title="Автор" trailing={isMine ? "Моє" : authorName} />
+        {item.goal && <Row to={`/goals/${item.goal.id}`} title="Ціль" trailing={<Meta>{item.goal.name}</Meta>} chevron />}
         {group && <Row title="Група" trailing={group.name} />}
         {!isMine && item.reserved_by && (
           <Row title="Резерв" trailing={<Meta>{byMe ? "Ви купуєте" : "Хтось із сім'ї"}</Meta>} />
@@ -158,6 +161,11 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
       )}
       {isMine && (
         <>
+          {!bought && !item.goal && (
+            <Secondary type="button" onClick={() => setSaving(true)}>
+              Збирати на це
+            </Secondary>
+          )}
           <Secondary type="button" onClick={() => setEditing(true)}>
             Змінити
           </Secondary>
@@ -173,6 +181,22 @@ export function WishDetailSheet({ open, onOpenChange, item, groups, me, authorNa
           onOpenChange={(next) => !next && setEditing(false)}
           groups={groups}
           item={item}
+        />
+      )}
+      {saving && (
+        <GoalFormSheet
+          open={saving}
+          onOpenChange={(next) => !next && setSaving(false)}
+          // Кого не пускали до бажання чи його групи, той не побачить і цілі.
+          draft={{
+            name: item.name,
+            target_amount: item.price ?? 0,
+            currency: item.currency || "UAH",
+            external_link: item.url ?? "",
+            visibility: item.visibility === "private" || group?.visibility === "private" ? "private" : "public",
+            hidden_from: [...new Set([...parseIds(item.hidden_from), ...parseIds(group?.hidden_from)])].join(","),
+          }}
+          onCreated={(goalId) => updateItem.mutate({ id: item.id, goal_id: goalId })}
         />
       )}
       <ConfirmSheet

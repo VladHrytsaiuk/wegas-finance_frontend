@@ -54,6 +54,10 @@ export interface Account {
   /** Не входить у «Усього на рахунках». Поля немає — сервер ще не вміє. */
   out_of_total?: boolean;
   is_group?: boolean;
+  /** Кредитний ліміт; поля немає — сервер ще не вміє. */
+  credit_limit?: number;
+  /** До якого числа наступного місяця діє пільговий період; 31 — останній день, 0 — періоду немає. */
+  grace_day?: number;
 
   calculated_balance?: number; // Може бути undefined
   card_design?: string;
@@ -116,6 +120,21 @@ export const updateMobileAccountsOrderApi = async (accountIds: string[]) => {
 /** Рахувати гроші рахунку в загальній сумі чи ні. */
 export const setOutOfTotalApi = async (id: string, out: boolean) =>
   (await api.patch<Account>(`/accounts/${id}/total`, { out_of_total: out })).data;
+
+export interface AccountCredit {
+  limit: number;
+  grace_day: number;
+  debt: number;
+  available: number;
+  /** Внести до due включно, щоб не платити відсотків. */
+  to_pay: number;
+  due: string;
+}
+
+export const getAccountCreditApi = async (id: string) => (await api.get<AccountCredit>(`/accounts/${id}/credit`)).data;
+
+export const setAccountCreditApi = async (id: string, limit: number, graceDay: number) =>
+  (await api.put<Account>(`/accounts/${id}/credit`, { limit, grace_day: graceDay })).data;
 
 /** В архів і назад: рахунок зникає зі списків і загальної суми, операції лишаються. */
 export const archiveAccountApi = async (id: string, archived: boolean) =>

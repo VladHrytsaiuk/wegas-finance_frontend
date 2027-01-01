@@ -11,7 +11,7 @@ import {
 } from "../../../services/apiCounterparties";
 import { useUtilityMeters } from "../../../hooks/Utility/useUtility";
 import { decimalInput, parseDecimal } from "../../../mobile/decimal";
-import { Footnote, RowInput } from "../../../mobile/ui/Field";
+import { Footnote, RowInput, Switch } from "../../../mobile/ui/Field";
 import { Group, Row, Section } from "../../../mobile/ui/Group";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
@@ -20,7 +20,7 @@ import {
   CounterpartyPicker,
   type NewCounterparty,
 } from "../AddSheet/CounterpartyPicker";
-import { SERVICE_TYPES, serviceType, unitLabel } from "./utility";
+import { isFlatFee, SERVICE_TYPES, serviceType, unitLabel } from "./utility";
 import { Chip, WrapRow } from "../../../mobile/ui/Chips";
 import { numberField } from "../../../mobile/numberField";
 
@@ -59,6 +59,10 @@ export function MeterFormSheet({
   const [type, setType] = useState(meter?.type ?? "electricity");
   const [unit, setUnit] = useState(meter ? unitLabel(meter.unit) : "кВт·год");
   const [tariff, setTariff] = useState(meter ? decimalInput(meter.tariff) : "");
+  const [twoZone, setTwoZone] = useState(!!meter?.two_zone);
+  const [night, setNight] = useState(meter?.two_zone ? decimalInput(meter.tariff_night ?? 0) : "");
+  const [fee, setFee] = useState(meter?.fixed_fee ? decimalInput(meter.fixed_fee / 100) : "");
+  const [subsidy, setSubsidy] = useState(meter?.subsidy ? decimalInput(meter.subsidy / 100) : "");
   const [account, setAccount] = useState(meter?.personal_account ?? "");
   const [assetId, setAssetId] = useState(meter?.asset_id ?? "");
   const [newAsset, setNewAsset] = useState<NewAssetDraft | null>(null);
@@ -78,11 +82,19 @@ export function MeterFormSheet({
   });
 
   const tariffNumber = parseDecimal(tariff);
+  const zones = twoZone && type === "electricity";
+  const flat = isFlatFee(type);
+  const nightNumber = zones ? parseDecimal(night) : 0;
+  const minor = (text: string) => (text.trim() === "" ? 0 : Math.round(parseDecimal(text) * 100));
+  const feeMinor = flat ? 0 : minor(fee);
+  const subsidyMinor = minor(subsidy);
   // Кнопка каже, чого бракує, а не просто сіріє.
   const saveLabel = !name.trim()
     ? "Введіть назву"
     : tariff.trim() === ""
       ? "Введіть тариф"
+      : zones && !(nightNumber > 0)
+        ? "Введіть нічний тариф"
       : !providerId
         ? "Оберіть постачальника"
         : meter
@@ -94,7 +106,10 @@ export function MeterFormSheet({
     providerId &&
     tariff.trim() !== "" &&
     Number.isFinite(tariffNumber) &&
-    tariffNumber >= 0;
+    tariffNumber >= 0 &&
+    (!zones || nightNumber > 0) &&
+    feeMinor >= 0 &&
+    subsidyMinor >= 0;
 
   const assetName = newAsset
     ? `Новий: ${newAsset.name}`
@@ -115,6 +130,10 @@ export function MeterFormSheet({
       type,
       unit: unit.trim(),
       tariff: tariffNumber,
+      two_zone: zones,
+      tariff_night: nightNumber,
+      fixed_fee: feeMinor,
+      subsidy: subsidyMinor,
       personal_account: account.trim(),
       currency: "UAH",
       asset_id: newAsset ? null : assetId || null,
@@ -212,8 +231,24 @@ export function MeterFormSheet({
             />
           }
         />
+        {type === "electricity" && (
+          <Row
+            title="День і ніч окремо"
+            trailing={
+              <Switch
+                label="День і ніч окремо"
+                checked={twoZone}
+                onChange={(on) => {
+                  setTwoZone(on);
+                  // Нічний тариф для населення — половина денного; його можна змінити.
+                  if (on && !night && tariffNumber > 0) setNight(decimalInput(Math.round(tariffNumber * 5000) / 10000));
+                }}
+              />
+            }
+          />
+        )}
         <Row
-          title="Тариф, ₴ за од."
+          title={zones ? "Тариф вдень, ₴" : "Тариф, ₴ за од."}
           trailing={
             <RowInput
               type="text"
@@ -224,6 +259,12 @@ export function MeterFormSheet({
             />
           }
         />
+        {zones && (
+          <Row
+            title="Тариф уночі, ₴"
+            trailing={<RowInput type="text" inputMode="decimal" aria-label="Тариф уночі" placeholder="0,00" {...numberField(night, setNight)} />}
+          />
+        )}
         <Row
           title="Номер рахунку"
           trailing={
@@ -237,6 +278,22 @@ export function MeterFormSheet({
           }
         />
       </Group>
+
+      <Section caption="Щомісяця">
+        <Group>
+          {!flat && (
+            <Row
+              title="Доставка, ₴"
+              trailing={<RowInput type="text" inputMode="decimal" aria-label="Доставка за місяць" placeholder="немає" {...numberField(fee, setFee)} />}
+            />
+          )}
+          <Row
+            title="Субсидія, ₴"
+            trailing={<RowInput type="text" inputMode="decimal" aria-label="Субсидія за місяць" placeholder="немає" {...numberField(subsidy, setSubsidy)} />}
+          />
+        </Group>
+        <Footnote>{flat ? "Субсидію віднімемо від суми місяця." : "Доставку чи абонплату додамо до нарахування, субсидію віднімемо."}</Footnote>
+      </Section>
 
       <Group>
         <Row

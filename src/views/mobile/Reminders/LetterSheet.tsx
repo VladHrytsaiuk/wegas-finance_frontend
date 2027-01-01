@@ -87,7 +87,7 @@ export function LetterSheet({ item, onClose }: { item: ReminderItem; onClose: ()
       <ConfirmSheet
         open={asking}
         onOpenChange={(open) => !open && setAsking(false)}
-        message={came ? "Видалити лист назавжди?" : "Видалити лист назавжди? Прочитати його вже не вийде."}
+        message="Видалити лист? 30 днів його можна буде повернути з кошика в налаштуваннях."
         actions={[{ label: "Видалити лист", destructive: true, onSelect: () => remove.mutate() }]}
       />
     </Sheet>

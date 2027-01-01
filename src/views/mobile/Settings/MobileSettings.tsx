@@ -10,6 +10,7 @@ import {
   HiOutlineRectangleGroup,
   HiOutlineShieldCheck,
   HiOutlineTag,
+  HiOutlineTrash,
   HiOutlineUserGroup,
   HiOutlineUsers,
 } from "react-icons/hi2";
@@ -29,6 +30,7 @@ import { NavBar } from "../../../mobile/ui/NavBar";
 import { LargeTitle } from "../../../mobile/ui/Screen";
 import { AvatarFace } from "../../../mobile/ui/Avatar";
 import { Tile } from "../../../mobile/ui/Tile";
+import { DeletionNotice } from "./DeleteAccount";
 import { Page, Body } from "../../../mobile/ui/Page";
 
 // Налаштування: профіль зверху, далі розділи. Кожен розділ — окремий екран.
@@ -72,6 +74,7 @@ function MobileSettings() {
       <NavBar backLabel="Ще" onBack={() => navigate(mode === "investments" ? "/investments/more" : "/more")} />
       <Body>
         <LargeTitle title="Налаштування" />
+        <DeletionNotice me={me} />
 
         <Group>
           <Row
@@ -134,6 +137,12 @@ function MobileSettings() {
             to="/settings/export"
             leading={icon(<HiOutlineArrowDownTray size={18} />)}
             title="Експорт і резервна копія"
+            chevron
+          />
+          <Row
+            to="/settings/trash"
+            leading={icon(<HiOutlineTrash size={18} />)}
+            title="Кошик"
             chevron
           />
           <Row

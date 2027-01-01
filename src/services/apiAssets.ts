@@ -95,3 +95,41 @@ export const sellAsset = async (id: string, sale: AssetSale) => {
 export const cancelAssetSale = async (id: string) => {
   await api.delete(`/assets/${id}/sell`);
 };
+
+/** Річ із чека, яку варто додати в активи. */
+export interface AssetOffer {
+  transaction_id: string;
+  name: string;
+  type: string;
+  price: number;
+  currency: string;
+  date: number;
+  store: string;
+}
+
+/** Витрата пального між повними баками; нулі — рахувати ще нема з чого. */
+export interface FuelStats {
+  fills: number;
+  km: number;
+  per_100: number;
+  last_km: number;
+  last_100: number;
+  /** Копійок за кілометр. */
+  per_km: number;
+  currency: string;
+}
+
+export const getFuelStatsApi = async (id: string): Promise<FuelStats> => {
+  const { data } = await api.get(`/assets/${id}/fuel`);
+  return data;
+};
+
+/** Без операції — свої покупки за останні 30 днів. */
+export const getAssetOffersApi = async (transactionId?: string): Promise<AssetOffer[]> => {
+  const { data } = await api.get("/asset-offers", { params: transactionId ? { transaction_id: transactionId } : undefined });
+  return Array.isArray(data) ? data : [];
+};
+
+export const skipAssetOfferApi = async (offer: AssetOffer) => {
+  await api.post("/asset-offers/skip", { transaction_id: offer.transaction_id, name: offer.name });
+};

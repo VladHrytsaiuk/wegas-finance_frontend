@@ -34,11 +34,33 @@ export interface ImportPreviewTransaction {
 export interface ImportPreviewResponse {
   transactions: ImportPreviewTransaction[];
   /** Банк, за яким файл розібрано (визначений бекендом за вмістом). */
-  bank_type?: "monobank" | "privatbank" | "oschadbank";
+  bank_type?: "monobank" | "privatbank" | "oschadbank" | "table";
+  /** Формат незнайомий: операцій ще немає, спершу треба вказати колонки. */
+  table?: StatementTable;
+  /** Рядки, у яких не прочитали суму, і рядки в іншій валюті. */
+  unread?: number;
+  other_currency?: number;
   /** Обраний банк не збігся з файлом — використано визначений. */
   bank_corrected?: boolean;
   /** Загальна категорія («Інше») для кожного типу операцій. */
   general_categories?: Record<string, string>;
+}
+
+/** Що в якій колонці. Без columns сервер здогадається сам за рядком назв header. */
+export interface StatementMapping {
+  header: number;
+  columns?: Record<string, number>;
+  /** Слова з колонки напрямку. */
+  types?: Record<string, string>;
+  /** Що означає сума без мінуса. */
+  positive?: string;
+}
+
+export interface StatementTable extends StatementMapping {
+  columns: Record<string, number>;
+  rows: string[][];
+  words: Record<string, string[]>;
+  signed: number[];
 }
 
 export interface ExistingTransactionDB {
@@ -55,13 +77,13 @@ export const uploadBankStatementApi = async (
   accountId: string,
   bankType: string,
   file: File,
+  mapping?: StatementMapping,
 ) => {
-  // ДЕБАГ: Перевір у консолі браузера, що це саме File і він має розмір
-
   const formData = new FormData();
   formData.append("file", file);
   formData.append("account_id", accountId);
   formData.append("bank_type", bankType);
+  if (mapping) formData.append("mapping", JSON.stringify(mapping));
 
   const response = await api.post<ImportPreviewResponse>(
     "/import/upload",

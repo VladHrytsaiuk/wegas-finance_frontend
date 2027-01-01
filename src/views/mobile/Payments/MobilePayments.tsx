@@ -90,7 +90,7 @@ const SOON = 5;
 /** За скільки днів до строку платіж уже записують; той самий запас має сервер. */
 const PAY_EARLY = 10;
 
-const DATE_NAME: Partial<Record<ReminderKind, string>> = { insurance: "страховка", service: "ТО", custom: "нагадування" };
+const DATE_NAME: Partial<Record<ReminderKind, string>> = { insurance: "страховка", service: "ТО", credit: "кінець пільгового періоду", custom: "нагадування" };
 
 export default function MobilePayments() {
   usePageTitle("Платежі");
@@ -136,6 +136,8 @@ export default function MobilePayments() {
   const add = () =>
     setEditing({ initial: { ...emptyTemplate(), repeat: "month", next_date: selected > today ? selected : isNow ? today : `${month}-01`, lead_days: 1 } });
 
+  // Умови кредиту змінюють у самому кредиті: звідти беруться і суми, і дати.
+  const edit = (t: OperationTemplate) => (t.loan_id ? navigate(`/loans/${t.loan_id}`) : setEditing({ template: t }));
   const row = (p: Planned) => {
     const late = p.day < today;
     const when = late ? `мало бути ${nextDateText(p.day)}` : p.day === today ? "сьогодні" : dayText(p.day);
@@ -160,7 +162,7 @@ export default function MobilePayments() {
     const line = (
       <Row
         key={p.key}
-        onClick={() => (canPay ? setPaying(t) : setEditing({ template: t }))}
+        onClick={() => (canPay ? setPaying(t) : edit(t))}
         leading={<TemplateTile template={t} />}
         title={p.title}
         subtitle={late || t.auto_error ? <Warn>{text}</Warn> : text}
@@ -172,7 +174,7 @@ export default function MobilePayments() {
     return (
       <RowLine key={p.key}>
         {line}
-        <TemplateMenu template={t} onEdit={() => setEditing({ template: t })} asPayment />
+        <TemplateMenu template={t} onEdit={() => edit(t)} asPayment />
       </RowLine>
     );
   };
@@ -198,6 +200,9 @@ export default function MobilePayments() {
         <MonthHead title={monthTitle} onPrev={month > now ? () => go(-1) : undefined} onNext={month < last ? () => go(1) : undefined} />
         <MonthGrid month={month} title={monthTitle} today={today} list={list} selected={selected} onSelect={setSelected} sumOf={sumOf} />
       </Calendar>
+      <Group>
+        <Row to="/forecast" title="Прогноз залишку" subtitle="Скільки лишиться на рахунках" chevron />
+      </Group>
       {!selected && overdue.length > 0 && (
         <Section title="Потребує уваги">
           <Group>{overdue.map(row)}</Group>

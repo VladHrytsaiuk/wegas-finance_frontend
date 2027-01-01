@@ -68,6 +68,7 @@ import { fingerprint, isWorthKeeping, readDraft, readEdit, writeDraft, writeEdit
 import type { TransactionFull } from "../Transaction/transactionFull";
 import {
   dominantCategory,
+  fuelLiters,
   itemsTotal,
   knownItemsFrom,
   minorToInput,
@@ -75,6 +76,7 @@ import {
   type DraftItem,
 } from "./items";
 import { Chip, ChipRow } from "../../../mobile/ui/Chips";
+import { parseDecimal } from "../../../mobile/decimal";
 import { groupDigits, numberField } from "../../../mobile/numberField";
 
 type Picker =
@@ -431,6 +433,8 @@ export function AddSheet({
   const [newAsset, setNewAsset] = useState<NewAssetDraft | null>((resume?.draft ?? kept)?.newAsset ?? null);
   const [mileage, setMileage] = useState(init.mileage);
   const [isService, setIsService] = useState(init.isService);
+  const [liters, setLiters] = useState(init.liters);
+  const [fullTank, setFullTank] = useState(init.fullTank);
   // Фото, прикріплені до операції (вже стиснені).
   const [photos, setPhotos] = useState<File[]>(resume?.draft.photos ?? []);
   const [note, setNote] = useState(init.note);
@@ -458,11 +462,11 @@ export function AddSheet({
     () => ({
       kind, debtType, amount, targetAmount, categoryId: pickedCategoryId, accountId: pickedAccountId,
       targetAccountId, counterpartyId, merchantId, date, time, note, items, discount, tagIds, assetId,
-      newAsset, mileage, isService, templateId, photos,
+      newAsset, mileage, isService, liters, fullTank, templateId, photos,
       photoCount: photos.length + (newAsset?.files.length ?? 0),
     }),
     [kind, debtType, amount, targetAmount, pickedCategoryId, pickedAccountId, targetAccountId, counterpartyId,
-      merchantId, date, time, note, items, discount, tagIds, assetId, newAsset, mileage, isService, templateId, photos],
+      merchantId, date, time, note, items, discount, tagIds, assetId, newAsset, mileage, isService, liters, fullTank, templateId, photos],
   );
   const unfinished = isWorthKeeping(draft) ? draft : undefined;
   const latest = unfinished ?? offer;
@@ -724,6 +728,8 @@ export function AddSheet({
     setNewAsset(null);
     setMileage("");
     setIsService(false);
+    setLiters("");
+    setFullTank(false);
     setTemplateId(undefined);
     setPhotos([]);
     setItems([]);
@@ -771,6 +777,8 @@ export function AddSheet({
     setNewAsset(d.newAsset);
     setMileage(d.mileage);
     setIsService(d.isService);
+    setLiters(d.liters ?? "");
+    setFullTank(!!d.fullTank);
     setTemplateId(d.templateId);
     setPhotos(d.photos);
     setItems(d.items);
@@ -979,6 +987,11 @@ export function AddSheet({
     : undefined;
   const isCar = selectedAsset?.type === "car";
   const asService = isCar && kind === "expense" && isService;
+  // Літри могли вже бути в чеку із заправки.
+  const canRefuel = isCar && kind === "expense" && !isService;
+  const shownLiters = liters || (canRefuel ? fuelLiters(items) : "");
+  const litersNumber = canRefuel && shownLiters ? parseDecimal(shownLiters) : 0;
+  const fuel = litersNumber > 0 ? { liters: litersNumber, full_tank: fullTank } : {};
   const sendNewAsset = kind === "expense" && newAsset ? newAsset : null;
   // Як у старій формі: витрата з фото на синхронізованому рахунку — у «Чеки».
   const toInbox =
@@ -1022,6 +1035,7 @@ export function AddSheet({
           asset_id: withAsset && assetId ? assetId : null,
           mileage: isCar && mileage ? Number(mileage) : undefined,
           is_service: asService,
+          ...fuel,
           // Стара форма тут скидала прапорець, і прощений борг знову рухав баланс.
           is_forgiveness: transaction.is_forgiveness,
         },
@@ -1054,6 +1068,7 @@ export function AddSheet({
       asset_id: withAsset && assetId ? assetId : undefined,
       mileage: isCar && mileage ? Number(mileage) : undefined,
       is_service: asService || undefined,
+      ...fuel,
     };
 
     const id = recordId();
@@ -1638,7 +1653,16 @@ export function AddSheet({
               }
             />
           )}
-          {isCar && kind === "expense" && (
+          {canRefuel && (
+            <Row
+              title="Пальне, л"
+              trailing={<FieldInput type="text" inputMode="decimal" aria-label="Пальне, літри" placeholder="Якщо заправка" {...numberField(shownLiters, setLiters)} />}
+            />
+          )}
+          {canRefuel && litersNumber > 0 && (
+            <Row title="Повний бак" trailing={<Switch label="Повний бак" checked={fullTank} onChange={setFullTank} />} />
+          )}
+          {isCar && kind === "expense" && !(litersNumber > 0) && (
             <Row
               title="Це планове ТО"
               trailing={<Switch label="Це планове ТО" checked={isService} onChange={setIsService} />}
@@ -1662,6 +1686,11 @@ export function AddSheet({
                 : `Старий запис: менше поточного пробігу (${(selectedAsset?.mileage ?? 0).toLocaleString("uk-UA")}\u00a0км).`}
           </Hint>
         )}
+        {litersNumber > 0 && (
+          <Hint>
+            {!mileage ? "Вкажіть пробіг: витрату на 100 км рахуємо між двома повними баками." : fullTank ? "Витрата на 100 км буде в картці авто." : "Ці літри врахуємо до наступного повного бака."}
+          </Hint>
+        )}
         <TagPicker
           open={picker === "tags"}
           onOpenChange={(next) => !next && setPicker(null)}
@@ -1680,6 +1709,8 @@ export function AddSheet({
             setNewAsset(created);
             setMileage("");
             setIsService(false);
+            setLiters("");
+            setFullTank(false);
           }}
         />
         <PhotosSheet

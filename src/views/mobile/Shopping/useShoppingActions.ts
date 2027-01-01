@@ -8,6 +8,7 @@ import {
   createShoppingListApi,
   deleteShoppingListApi,
   updateShoppingListApi,
+  type ShoppingItem,
   type ShoppingList,
 } from "../../../services/apiShopping";
 
@@ -94,6 +95,15 @@ export function useShoppingActions() {
     onSettled: settle,
   });
 
+  /** «Це воно?» про товар із чека: відповідь сервер памʼятає й наступного разу не питає. */
+  const answerItem = useMutation({
+    mutationFn: ({ item, same }: { item: ShoppingItem; same: boolean }) =>
+      send({ op: "patch", id: item.id, patch: { is_bought: same, maybe_name: "" } }, { method: "put", url: `/shopping-items/${item.id}`, json: { same } }),
+    onMutate: ({ item, same }) => show({ op: "patch", id: item.id, patch: { is_bought: same, maybe_name: "" } }),
+    onError: undo("Не вдалося зберегти відповідь"),
+    onSettled: settle,
+  });
+
   const renameItem = useMutation({
     mutationFn: ({ id, name }: { id: string; name: string }) =>
       send({ op: "patch", id, patch: { name } }, { method: "put", url: `/shopping-items/${id}`, json: { name } }),
@@ -116,6 +126,7 @@ export function useShoppingActions() {
     clearBought,
     addItem,
     toggleItem,
+    answerItem,
     renameItem,
     deleteItem,
   };

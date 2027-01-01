@@ -24,8 +24,8 @@ export const Bubble = styled.div`
   }
 `;
 
-/** Місце під шкалу: на телефоні ощадніше, щоб стовпчики були ширші. */
-export const axisWidth = (isMobile: boolean) => (isMobile ? 54 : 58);
+/** Місце під шкалу: на телефоні ощадніше, але «600 тис.» має влізти. */
+export const axisWidth = (isMobile: boolean) => (isMobile ? 60 : 62);
 export const AXIS = { fontSize: 12, fill: "var(--m-label-2)" };
 
 /** «12 500» → «12,5 тис.»: шкала має читатися одним поглядом. */

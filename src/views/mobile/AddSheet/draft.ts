@@ -56,7 +56,7 @@ interface SavedEdit {
 export const fingerprint = (d: SheetInitial) =>
   JSON.stringify([
     d.kind, d.debtType, d.amount, d.categoryId, d.accountId, d.targetAccountId, d.counterpartyId, d.merchantId, d.date,
-    d.time, d.note, d.items, d.discount, d.tagIds, d.assetId, d.mileage, d.isService,
+    d.time, d.note, d.items, d.discount, d.tagIds, d.assetId, d.mileage, d.isService, d.liters, d.fullTank,
   ]);
 
 const edits = () => readSnapshot<SavedEdit[]>(EDITS) ?? [];

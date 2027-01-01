@@ -45,7 +45,7 @@ export interface GoalFormData {
 }
 
 export const useCreateGoal = (
-  onClose: () => void,
+  onClose: (goalId: string) => void,
   editingGoal?: Goal | null,
 ) => {
   const { t } = useTranslation();
@@ -136,13 +136,13 @@ export const useCreateGoal = (
         setIsLoading(false);
       }
     },
-    onSuccess: () => {
+    onSuccess: (goalId) => {
       queryClient.invalidateQueries({ queryKey: ["goals"] });
       queryClient.invalidateQueries({ queryKey: ["accounts"] });
       toast.success(
         editingGoal ? t("goals_debts:goals.update_success") : t("goals_debts:goals.create_success"),
       );
-      onClose();
+      onClose(goalId);
     },
     onError: (err: AxiosError<ErrorResponse>) => {
       console.error(err);

@@ -4,8 +4,10 @@ import { uk } from "date-fns/locale";
 
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
 import { plural } from "../../../mobile/plural";
+import { getAssetOffersApi } from "../../../services/apiAssets";
 import { getPhoneApi } from "../../../services/apiPhone";
 import { getInboxApi, getInboxMatchesApi, PENDING_INBOX_STATUSES } from "../../../services/apiInbox";
+import { getShoppingListsApi } from "../../../services/apiShopping";
 import { formatMoney } from "../../../utils/helpers";
 import { receiptTitle } from "../Inbox/inboxLabels";
 
@@ -13,7 +15,7 @@ import { receiptTitle } from "../Inbox/inboxLabels";
 
 export interface HasykTask {
   key: string;
-  icon: "receipt" | "phone" | "category";
+  icon: "receipt" | "phone" | "category" | "shopping" | "asset";
   /** Магазин: за назвою шукаємо логотип. */
   shop?: string;
   amount?: string;
@@ -43,6 +45,8 @@ export function useHasykTasks(receipts: number, language: string) {
   const found = useQuery({ queryKey: ["inbox", "matches"], queryFn: getInboxMatchesApi, enabled: receipts > 0 });
   const phone = useQuery({ queryKey: ["phone"], queryFn: getPhoneApi, retry: false, staleTime: 60_000 });
   const review = useCategoryReview();
+  const shopping = useQuery({ queryKey: ["shopping-lists"], queryFn: getShoppingListsApi });
+  const offers = useQuery({ queryKey: ["asset-offers"], queryFn: () => getAssetOffersApi(), retry: false, staleTime: 5 * 60_000 });
 
   const tasks: HasykTask[] = [];
 
@@ -112,6 +116,32 @@ export function useHasykTasks(receipts: number, language: string) {
       title: "Уточніть категорії",
       text: `${count} ${plural(count, "операція", "операції", "операцій")}`,
       action: "Уточнити",
+    });
+  }
+
+  for (const list of shopping.data ?? []) {
+    const asked = list.items.filter((i) => !i.is_bought && i.maybe_name);
+    if (asked.length === 0) continue;
+    tasks.push({
+      key: `shopping-${list.id}`,
+      icon: "shopping",
+      title: "Це вже куплено?",
+      text: asked.map((i) => i.name).join(", "),
+      action: "Відповісти",
+      to: `/shopping/${list.id}`,
+    });
+  }
+
+  const [offer] = offers.data ?? [];
+  if (offer) {
+    tasks.push({
+      key: `asset-${offer.transaction_id}-${offer.name}`,
+      icon: "asset",
+      title: "Додати в активи?",
+      text: offer.name,
+      amount: short(offer.price, offer.currency, language),
+      action: "Переглянути",
+      to: `/transactions/${offer.transaction_id}`,
     });
   }
 

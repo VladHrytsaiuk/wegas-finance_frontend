@@ -198,8 +198,8 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange} title="Чия це виписка?">
         <Footnote style={{ margin: 0 }}>
-          {BANK_LABEL[bank_type] ?? "Банк"}
-          {cards.length > 0
+          {bank_type !== "table" && (BANK_LABEL[bank_type] ?? "Банк")}
+          {bank_type === "table" ? "Виберіть рахунок, до якого вона належить." : cards.length > 0
             ? `, картка ${cards.map((c) => `•${c}`).join(", ")}. Впишіть ці цифри в рахунку, і наступного разу ми не питатимемо.`
             : card_ends.length > 0
               ? `, номер картки закінчується на ${card_ends.join(", ")}. Впишіть останні 4 цифри картки в рахунку, і наступного разу ми не питатимемо.`
@@ -287,7 +287,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
               Обрати файли
             </PrimaryButton>
             <Footnote>
-              Чеки (XML, PDF з АТБ чи каси A-Check або фото), можна багато одразу, чи одна виписка monobank, ПриватБанку або Ощадбанку (PDF, Excel, CSV). Що це за файл і якого рахунку, визначимо самі.
+              Чеки (XML, PDF з АТБ чи каси A-Check або фото), можна багато одразу, чи одна виписка будь-якого банку в Excel або CSV (monobank, ПриватБанку й Ощадбанку також у PDF). Що це за файл, визначимо самі.
               {!isMobile && " Файли можна й просто перетягнути у вікно."}
             </Footnote>
           </div>

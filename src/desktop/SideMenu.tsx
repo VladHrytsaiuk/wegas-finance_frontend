@@ -26,6 +26,7 @@ import {
   HiOutlineQueueList,
   HiOutlineReceiptPercent,
   HiOutlineShieldCheck,
+  HiOutlineBanknotes,
   HiOutlineUsers,
   HiPlus,
 } from "react-icons/hi2";
@@ -228,6 +229,7 @@ const FINANCE: { title?: string; items: Entry[] }[] = [
     title: "Сімʼя",
     items: [
       { to: "/debts", label: "Борги", icon: <HiOutlineUsers /> },
+      { to: "/loans", label: "Кредити", icon: <HiOutlineBanknotes /> },
       { to: "/goals", label: "Цілі", icon: <HiOutlineFlag /> },
       { to: "/shopping", label: "Покупки", icon: <HiOutlineCheckCircle /> },
       { to: "/wishlist", label: "Вішліст", icon: <HiOutlineGift /> },

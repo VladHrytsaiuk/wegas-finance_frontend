@@ -13,13 +13,18 @@ import styled from "styled-components";
 
 import {
   getShoppingListsApi,
+  getShoppingPricesApi,
   type ShoppingItem,
 } from "../../../services/apiShopping";
+import { useSettings } from "../../../context/SettingsContext";
 import { useUsers } from "../../../hooks/Settings/useUsers";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { desk } from "../../../desktop/pane";
-import { Group, Row, Section } from "../../../mobile/ui/Group";
+import { plural } from "../../../mobile/plural";
+import { formatMoney } from "../../../utils/helpers";
+import { AskRow } from "../../../mobile/ui/AskRow";
+import { Amount, Group, Row, Section } from "../../../mobile/ui/Group";
 import { Hasyk } from "../../../mobile/ui/Hasyk";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { ScreenState } from "../../../mobile/ui/Loader";
@@ -27,6 +32,7 @@ import { MoreMenu, type MenuAction } from "../../../mobile/ui/MoreMenu";
 import { deleteIcon, editIcon } from "../../../mobile/ui/menuIcons";
 import { NavBar, NavButton } from "../../../mobile/ui/NavBar";
 import { recordId } from "../../../offline/recordId";
+import { PricesSheet } from "./PricesSheet";
 import { ListTile } from "./ListTile";
 import { ShoppingListSheet } from "./ShoppingListSheet";
 import { parseHiddenFrom } from "./shopping";
@@ -327,6 +333,17 @@ export default function MobileShoppingList() {
   });
   const list = lists.find((l) => l.id === id);
   usePageTitle(list?.title ?? "Покупки");
+  const { language } = useSettings();
+  const [pricesOpen, setPricesOpen] = useState(false);
+  const wanted = list?.items.filter((i) => !i.is_bought) ?? [];
+  const { data: prices = [] } = useQuery({
+    queryKey: ["shopping-prices", id, wanted.map((i) => i.id + i.name).join()],
+    queryFn: () => getShoppingPricesApi(id),
+    enabled: wanted.length > 0,
+    placeholderData: (previous) => previous,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
 
   const back = (
     <NavBar backLabel="Покупки" onBack={() => navigate("/shopping")} />
@@ -341,7 +358,9 @@ export default function MobileShoppingList() {
     );
   }
 
-  const active = list.items.filter((i) => !i.is_bought);
+  const asked = wanted.filter((i) => i.maybe_name);
+  const active = wanted.filter((i) => !i.maybe_name);
+  const priced = prices.filter((p) => wanted.some((i) => i.id === p.item_id));
   const bought = list.items.filter((i) => i.is_bought);
   const isMine = String(list.user_id) === String(user?.id);
   const author = isMine
@@ -468,6 +487,22 @@ export default function MobileShoppingList() {
             </AddField>
           </AddForm>
 
+          {asked.length > 0 && (
+            <Section title="Це вже куплено?">
+              <Group>
+                {asked.map((item) => (
+                  <AskRow
+                    key={item.id}
+                    title={item.name}
+                    subtitle={`У чеку: ${item.maybe_name}`}
+                    onYes={() => actions.answerItem.mutate({ item, same: true })}
+                    onNo={() => actions.answerItem.mutate({ item, same: false })}
+                  />
+                ))}
+              </Group>
+            </Section>
+          )}
+
           {active.length > 0 && (
             <Section
               title={`Купити · ${active.length}`}
@@ -497,10 +532,22 @@ export default function MobileShoppingList() {
             </Section>
           )}
 
+          {priced.length > 0 && !editing && (
+            <Group>
+              <Row
+                onClick={() => setPricesOpen(true)}
+                title="Орієнтовно"
+                subtitle={`За вашими чеками, ${priced.length} з ${wanted.length} ${plural(wanted.length, "товару", "товарів", "товарів")}`}
+                trailing={<Amount>{formatMoney(priced.reduce((sum, p) => sum + p.total, 0), priced[0].currency, language, false)}</Amount>}
+                chevron
+              />
+            </Group>
+          )}
+
           {list.items.length === 0 && (
             <Empty pose="pokupky" title="Що купуємо?">Впишіть товар у поле вгорі й натисніть «Додати».</Empty>
           )}
-          {list.items.length > 0 && active.length === 0 && (
+          {list.items.length > 0 && wanted.length === 0 && (
             <Done>
               <Hasyk pose="uspikh" width={84} />
               <div>
@@ -532,7 +579,7 @@ export default function MobileShoppingList() {
                       role="checkbox"
                       aria-checked
                       aria-label={`Повернути в список: ${item.name}`}
-                      title="Повернути в список"
+                      title={item.bought_name ? `За чеком: ${item.bought_name}. Повернути в список` : "Повернути в список"}
                       onClick={() => toggle(item)}
                     >
                       <HiCheck size={16} aria-hidden="true" />
@@ -546,6 +593,7 @@ export default function MobileShoppingList() {
         </Content>
       </Body>
 
+      <PricesSheet open={pricesOpen} onOpenChange={setPricesOpen} items={wanted} prices={priced} language={language} />
       <ConfirmSheet
         open={clearOpen}
         onOpenChange={setClearOpen}

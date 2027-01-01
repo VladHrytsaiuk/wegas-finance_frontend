@@ -64,6 +64,15 @@ export const disableTwoFactorApi = async (code: string) => {
   await api.post("/users/two-factor/disable", { code });
 };
 
+// Новий пароль без старого: посилання в Telegram або від адміністратора.
+
+export const forgotPasswordApi = async (email: string) => {
+  await api.post("/password/forgot", { email });
+};
+export const resetPasswordApi = async (data: { token: string; password: string }) => {
+  await api.post("/password/reset", data);
+};
+
 // Вихід: сервер забирає cookie, яка інакше тримала б вхід ще місяць.
 export const logoutApi = async () => {
   await api.post("/logout");

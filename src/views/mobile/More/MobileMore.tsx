@@ -7,6 +7,7 @@ import {
   HiOutlineCalendarDays,
   HiOutlineChartPie,
   HiOutlineFlag,
+  HiOutlineBanknotes,
   HiOutlineUsers,
   HiOutlineCheckCircle,
   HiOutlineGift,
@@ -66,7 +67,7 @@ function MobileMore() {
   const leftToPay = useLeftToPay();
   const { budgets } = useBudgets();
   const totals = budgetTotals(budgets, useCategories());
-  const budgetLeft = totals ? totals.amount - totals.spent : 0;
+  const budgetLeft = totals ? totals.limit - totals.spent : 0;
 
   const activeGoals = goals.filter((g) => g.status === "active").length;
   const itemsLeft = lists.reduce(
@@ -118,6 +119,7 @@ function MobileMore() {
           icon: <HiOutlineUsers size={18} />,
           detail: owedToUs > 0 ? `вам винні ${formatMoney(owedToUs, currency, language, false)}` : undefined,
         },
+        { to: "/loans", label: "Кредити", icon: <HiOutlineBanknotes size={18} /> },
         {
           to: "/shopping",
           label: "Покупки",

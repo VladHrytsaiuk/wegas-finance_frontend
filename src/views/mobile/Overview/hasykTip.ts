@@ -7,14 +7,15 @@ import type { HasykPose } from "../../../mobile/ui/Hasyk";
 import { inMonthName } from "../../../mobile/months";
 import { plural } from "../../../mobile/plural";
 import type { TransactionListItem } from "../../../hooks/Transactions/useTransactionItem";
-import { getHasykTipsApi } from "../../../services/apiHasyk";
+import { getHasykMonthApi, getHasykTipsApi, getHasykYearApi } from "../../../services/apiHasyk";
 import { statsService, type TopStat } from "../../../services/apiStats";
 import { formatMoney } from "../../../utils/helpers";
 import { balanceText, useAmountsHidden } from "../../../utils/privacy";
-import { budgetLevel, byFullness } from "../Budgets/budgets";
+import { budgetLevel, budgetName, byFullness } from "../Budgets/budgets";
 import { wasCelebrated } from "../Goals/celebrated";
 import { goalStats } from "../Goals/goals";
 import { buildRows } from "../Statistics/statistics";
+import { dueMonth, dueYear, monthName } from "../Recap/recap";
 import { weekKey } from "../Week/week";
 import { hideTip, useHiddenTips } from "./hiddenTips";
 import { serverTip } from "./serverTips";
@@ -88,9 +89,25 @@ export function useHasykTip(data: Data) {
     staleTime: 0,
   });
 
+  // Місяць і рік питаємо лише тоді, коли їм час, і поки картку не подивились. Запити
+  // ті самі, що на їхніх екранах, тож відкриваються вони одразу.
+  const calendar = new Date();
+  const dueM = dueMonth(calendar);
+  const dueY = dueYear(calendar);
+  const { data: month } = useQuery({
+    queryKey: ["stats", "hasyk", "month", owner ?? "", currency, ""],
+    queryFn: () => getHasykMonthApi(owner),
+    enabled: data.flowReady && !!dueM && !hidden.includes(`month-${dueM}`),
+  });
+  const { data: year } = useQuery({
+    queryKey: ["stats", "hasyk", "year", owner ?? "", currency, ""],
+    queryFn: () => getHasykYearApi(owner),
+    enabled: data.flowReady && !!dueY && !hidden.includes(`year-${dueY}`),
+  });
+
   const { urgent, rest } = useMemo(() => {
     const today = new Date();
-    const month = format(today, "yyyy-MM");
+    const thisMonth = format(today, "yyyy-MM");
     const tips: HasykTip[] = [];
     const urgent: HasykTip[] = [];
     const fromServer = (kind: string) =>
@@ -104,6 +121,12 @@ export function useHasykTip(data: Data) {
       urgent.push({ key: `goal-${reached.id}`, pose: "tsil", title: `«${reached.name}»: зібрали!`, text: `${balanceText(money(reached.target_amount, reached.currency))} уже на місці.`, action: "Подивитись", to: `/goals/${reached.id}`, state: { party: true } });
     }
 
+    if (dueY && year?.expense && year.from.startsWith(dueY)) {
+      urgent.push({ key: `year-${dueY}`, pose: "sviata", title: `Ваш ${dueY} рік готовий`, text: "Гасик порахував його від першої до останньої операції.", action: "Подивитись", to: "/year" });
+    }
+    if (dueM && month?.expense && month.from.startsWith(dueM)) {
+      urgent.push({ key: `month-${dueM}`, pose: "statystyka", title: `Підсумок за ${monthName(dueM)} готовий`, text: `Витратили ${money(month.expense, month.currency)}. Подивімось, що змінилося.`, action: "Подивитись", to: "/month" });
+    }
     const week = weekKey(today);
     if (week && counted && !data.isNew && !data.noOperations) {
       urgent.push({ key: week, pose: "tyzhden", title: "Підсумок тижня готовий", text: "Куди пішло найбільше, що вийшло краще й що попереду.", action: "Подивитись", to: "/week" });
@@ -111,18 +134,20 @@ export function useHasykTip(data: Data) {
 
     const [tight] = byFullness(data.budgets).filter((b) => budgetLevel(b) > 0);
     if (tight) {
-      const name = data.categories.find((c) => c.id === tight.category_id)?.name ?? "Ліміт";
-      const left = tight.amount - tight.spent;
+      const name = budgetName(data.categories, tight);
+      const yearly = tight.period === "year";
+      const limitLabel = yearly ? "Ліміт на рік" : "Ліміт на місяць";
+      const left = tight.limit - tight.spent;
       urgent.push({
-        key: `budget-${month}-${tight.id}-${budgetLevel(tight)}`,
+        key: `budget-${thisMonth}-${tight.id}-${budgetLevel(tight)}`,
         pose: "biudzhet",
         title: left >= 0 ? `«${name}»: лишилось ${money(left, tight.currency)}` : `«${name}»: на ${money(-left, tight.currency)} більше ліміту`,
-        text: `Ліміт на місяць ${money(tight.amount, tight.currency)}.`,
+        text: `${limitLabel} ${money(tight.limit, tight.currency)}.`,
         action: "До бюджетів",
         to: "/budgets",
         why: {
-          text: "Порівняв витрати цього місяця в категорії з її лімітом.",
-          facts: [["Ліміт на місяць", money(tight.amount, tight.currency)], ["Витрачено", money(tight.spent, tight.currency)]],
+          text: `Порівняв витрати ${yearly ? "цього року" : "цього місяця"} з лімітом.`,
+          facts: [[limitLabel, money(tight.limit, tight.currency)], ["Витрачено", money(tight.spent, tight.currency)]],
         },
       });
     }
@@ -143,7 +168,7 @@ export function useHasykTip(data: Data) {
       const late = stats.forecastStatus === "behind" && !stats.isOverdue;
       const left = balanceText(money(stats.remaining, goal.currency));
       tips.push({
-        key: `goalpace-${month}-${goal.id}`,
+        key: `goalpace-${thisMonth}-${goal.id}`,
         pose: "doroha-do-tsili",
         title: `«${goal.name}»: із таким темпом буде ${when}`,
         text: late
@@ -160,14 +185,14 @@ export function useHasykTip(data: Data) {
 
     const ratio = expense > 0 ? income / expense : 0;
     if (!person && data.goal && ratio >= SAVE_RATIO) {
-      tips.push({ key: `save-${month}`, pose: "moneta", title: `Доходи обігнали витрати ${timesText(ratio)}`, text: `Відкладемо на «${data.goal.name}»?`, action: "Відкласти", to: `/goals/${data.goal.id}`, state: { topUp: true },
+      tips.push({ key: `save-${thisMonth}`, pose: "moneta", title: `Доходи обігнали витрати ${timesText(ratio)}`, text: `Відкладемо на «${data.goal.name}»?`, action: "Відкласти", to: `/goals/${data.goal.id}`, state: { topUp: true },
         why: { text: "Порівняв доходи й витрати за останні 30 днів.", facts: [["Доходи", money(income)], ["Витрати", money(expense)]] } });
     }
 
     const diff = expense - prevExpense;
     if (prevExpense > 0 && Math.abs(diff) >= 100) {
       tips.push({
-        key: `compare-${month}`,
+        key: `compare-${thisMonth}`,
         pose: diff > 0 ? "statystyka" : "rekord",
         title: `Витратили на ${money(Math.abs(diff))} ${diff > 0 ? "більше" : "менше"}, ніж за попередні 30 днів`,
         action: "Показати",
@@ -181,7 +206,7 @@ export function useHasykTip(data: Data) {
     return { urgent, rest: tips };
     // money залежить лише від currency і language
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [counted, data.isNew, data.noOperations, data.goals, data.budgets, data.categories, data.goal, person, expense, income, prevExpense, currency, language, amountsHidden]);
+  }, [counted, month, year, dueM, dueY, data.isNew, data.noOperations, data.goals, data.budgets, data.categories, data.goal, person, expense, income, prevExpense, currency, language, amountsHidden]);
 
   // Нагальне завжди перше, решта чергується щодня: одна й та сама порада набридає.
   const open = (list: HasykTip[]) => list.filter((t) => !hidden.includes(t.key));

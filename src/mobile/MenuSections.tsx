@@ -12,6 +12,7 @@ import {
   HiOutlineCube,
   HiOutlineFlag,
   HiOutlineGift,
+  HiOutlineBanknotes,
   HiOutlineUsers,
 } from "react-icons/hi2";
 import styled from "styled-components";
@@ -40,6 +41,7 @@ const SECTIONS: { caption?: string; items: { to: string; label: string; icon: Re
     items: [
       { to: "/goals", label: "Цілі", icon: <HiOutlineFlag size={18} /> },
       { to: "/debts", label: "Борги", icon: <HiOutlineUsers size={18} /> },
+      { to: "/loans", label: "Кредити", icon: <HiOutlineBanknotes size={18} /> },
       { to: "/shopping", label: "Покупки", icon: <HiOutlineCheckCircle size={18} /> },
       { to: "/wishlist", label: "Вішліст", icon: <HiOutlineGift size={18} /> },
     ],

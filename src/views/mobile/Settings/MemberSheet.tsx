@@ -140,7 +140,7 @@ export function MemberSheet({ open, onOpenChange, member, isSelf }: MemberSheetP
             />
           </Group>
           <Footnote>
-            Акаунт лишається, але переходить в окрему особисту родину й більше не бачить спільних даних.
+            Акаунт перейде в окрему родину разом зі своїми рахунками й операціями на них. Спільних даних більше не бачитиме.
           </Footnote>
         </Section>
       )}

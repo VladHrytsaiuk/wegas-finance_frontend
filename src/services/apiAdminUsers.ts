@@ -50,6 +50,12 @@ export const setUserAccessApi = async (id: string, is_platform_admin: boolean) =
   await api.post(`/admin/users/${id}/role`, { is_platform_admin });
 };
 
+/** Одноразове посилання на новий пароль: діє добу. */
+export const getPasswordLinkApi = async (id: string) => {
+  const { data } = await api.post<{ token: string }>(`/admin/users/${id}/password-link`);
+  return `${window.location.origin}/reset-password#${data.token}`;
+};
+
 export interface AdminDataAccount {
   id: string;
   name: string;

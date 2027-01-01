@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode, type TouchEvent } from "react";
-import { HiChevronLeft, HiChevronRight, HiOutlineDevicePhoneMobile, HiOutlineReceiptPercent, HiOutlineTag, HiXMark } from "react-icons/hi2";
+import { HiChevronLeft, HiChevronRight, HiOutlineCube, HiOutlineDevicePhoneMobile, HiOutlineReceiptPercent, HiOutlineShoppingCart, HiOutlineTag, HiXMark } from "react-icons/hi2";
 import { useNavigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
 
@@ -237,6 +237,8 @@ const ICONS: Record<HasykTask["icon"], ReactNode> = {
   receipt: <HiOutlineReceiptPercent size={24} />,
   phone: <HiOutlineDevicePhoneMobile size={24} />,
   category: <HiOutlineTag size={24} />,
+  shopping: <HiOutlineShoppingCart size={24} />,
+  asset: <HiOutlineCube size={24} />,
 };
 
 const SWIPE = 40;

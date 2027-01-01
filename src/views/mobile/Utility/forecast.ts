@@ -1,6 +1,7 @@
-import { addMonths, differenceInCalendarDays, getDaysInMonth, startOfMonth, subYears } from "date-fns";
+import { addMonths, getDaysInMonth, startOfMonth, subYears } from "date-fns";
 
 import type { UtilityMeter, UtilityReading } from "../../../types";
+import { dayOf, spansOf, usedBetween } from "./usage";
 import { isFlatFee } from "./utility";
 
 // Прогноз комуналки: скільки спожито за день між показниками, помножене на нинішній
@@ -11,12 +12,6 @@ import { isFlatFee } from "./utility";
 const STALE_DAYS = 180;
 /** Стільки місяця мають покривати торішні показники, щоб йому вірити. */
 const ENOUGH = 0.8;
-
-interface Span {
-  from: number;
-  to: number;
-  perDay: number;
-}
 
 export interface MeterForecast {
   meter: UtilityMeter;
@@ -37,31 +32,13 @@ export interface UtilityForecast {
   averaged: boolean;
 }
 
-/** Дні без годин: перехід на літній час не зсуває межі. */
-const dayOf = (date: Date | number) => differenceInCalendarDays(date, new Date(2000, 0, 1));
-
-function spansOf(readings: UtilityReading[]): Span[] {
-  const sorted = [...readings].sort((a, b) => a.date - b.date || a.value - b.value);
-  const spans: Span[] = [];
-  for (let i = 1; i < sorted.length; i++) {
-    const from = dayOf(sorted[i - 1].date);
-    const to = dayOf(sorted[i].date);
-    const used = sorted[i].value - sorted[i - 1].value;
-    if (to > from && used >= 0) spans.push({ from, to, perDay: used / (to - from) });
-  }
-  return spans;
-}
-
-function usedBetween(spans: Span[], from: number, to: number) {
-  let used = 0;
-  let days = 0;
-  for (const span of spans) {
-    const overlap = Math.min(span.to, to) - Math.max(span.from, from);
-    if (overlap <= 0) continue;
-    days += overlap;
-    used += overlap * span.perDay;
-  }
-  return { used, days };
+/** Ціна одиниці в копійках; у двозонного — середня за часткою ночі в останніх показниках. */
+function averagePrice(meter: UtilityMeter, readings: UtilityReading[]): number {
+  if (!meter.two_zone) return meter.tariff * 100;
+  const recent = readings.filter((r) => r.value_night != null).sort((a, b) => b.date - a.date).slice(0, 12);
+  const used = recent.reduce((sum, r) => sum + r.diff, 0);
+  const night = used > 0 ? recent.reduce((sum, r) => sum + (r.diff_night ?? 0), 0) / used : 0;
+  return (meter.tariff * (1 - night) + (meter.tariff_night ?? 0) * night) * 100;
 }
 
 export function forecastUtility(meters: UtilityMeter[], readings: UtilityReading[], now = new Date()): UtilityForecast {
@@ -70,12 +47,14 @@ export function forecastUtility(meters: UtilityMeter[], readings: UtilityReading
   const result: UtilityForecast = { month: next, items: [], skipped: [], averaged: false };
 
   for (const meter of meters) {
-    const price = meter.tariff * 100;
+    const own = readings.filter((r) => r.meter_id === meter.id);
+    const price = averagePrice(meter, own);
+    const extra = (meter.fixed_fee ?? 0) - (meter.subsidy ?? 0);
     if (isFlatFee(meter.type)) {
-      result.items.push({ meter, month: Math.round(price), year: Math.round(price * 12), basis: "flat" });
+      result.items.push({ meter, month: Math.max(0, Math.round(price + extra)), year: Math.max(0, Math.round((price + extra) * 12)), basis: "flat" });
       continue;
     }
-    const spans = spansOf(readings.filter((r) => r.meter_id === meter.id));
+    const spans = spansOf(own);
     const last = spans.at(-1);
     const recent = last && usedBetween(spans, last.to - 365, last.to);
     if (!last || !recent?.days || today - last.to > STALE_DAYS) {
@@ -90,7 +69,7 @@ export function forecastUtility(meters: UtilityMeter[], readings: UtilityReading
       const length = getDaysInMonth(before);
       const past = usedBetween(spans, dayOf(before), dayOf(before) + length);
       const known = past.days >= length * ENOUGH;
-      return { known, cost: (known ? past.used / past.days : recent.used / recent.days) * days * price };
+      return { known, cost: Math.max(0, (known ? past.used / past.days : recent.used / recent.days) * days * price + extra) };
     });
     if (costs.some((c) => !c.known)) result.averaged = true;
     result.items.push({

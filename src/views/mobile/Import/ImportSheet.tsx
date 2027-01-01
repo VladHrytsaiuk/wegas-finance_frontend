@@ -23,6 +23,7 @@ import { AccountValue } from "../../../mobile/ui/PickedValue";
 import { Tile } from "../../../mobile/ui/Tile";
 import type { NewCounterparty } from "../AddSheet/CounterpartyPicker";
 import { BANK_LABEL } from "./banks";
+import { ColumnsForm } from "./ColumnsForm";
 import { ImportEditSheet } from "./ImportEditSheet";
 
 // Імпорт виписки: файл → банк визначається за вмістом → перевірка рядків (дублікати,
@@ -230,6 +231,11 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
     if (file) void actions.processFile(file);
   };
 
+  const skipped = [
+    state.left.otherCurrency > 0 ? `У іншій валюті, не взято: ${state.left.otherCurrency}.` : "",
+    state.left.unread > 0 ? `Не прочитали суму в рядках: ${state.left.unread}.` : "",
+  ].filter(Boolean).join(" ");
+
   const selectable = transactions.filter((t) => !t.is_duplicate).length;
   const allSelected = selectable > 0 && selectedIndices.size === selectable;
   const target = savingsAccounts.find((a) => a.id === roundUpTargetId);
@@ -253,9 +259,9 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={step === "upload" ? "Імпорт виписки" : "Перевірка"}
+      title={step === "upload" ? "Імпорт виписки" : step === "columns" ? "Колонки файлу" : "Перевірка"}
       trailing={
-        step === "preview" ? (
+        step !== "upload" ? (
           <SheetTextButton type="button" onClick={() => (onAnotherFile ? onAnotherFile() : actions.setStep("upload"))}>
             Інший файл
           </SheetTextButton>
@@ -283,7 +289,7 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
           </PrimaryButton>
           <Hidden ref={fileInput} type="file" accept=".pdf,.csv,.xls,.xlsx" onChange={onFile} aria-label="Файл виписки" />
           <Footnote style={{ margin: 0 }}>
-            Monobank (CSV, PDF, Excel), ПриватБанк (Excel, PDF) і Ощадбанк (PDF). Банк визначається автоматично за вмістом файлу.
+            Виписка будь-якого банку в Excel чи CSV, а monobank, ПриватБанку й Ощадбанку також у PDF.
           </Footnote>
           <Section caption="Як отримати виписку">
             <Group>
@@ -295,18 +301,35 @@ export function ImportSheet({ open, onOpenChange, account, file, onChangeAccount
         </>
       )}
 
+      {!waiting && step === "columns" && state.table && (
+        <ColumnsForm
+          key={state.table.header}
+          table={state.table}
+          account={<Row title="Рахунок" trailing={<AccountValue account={account} />} onClick={onChangeAccount} chevron={!!onChangeAccount} />}
+          onSubmit={actions.readColumns}
+        />
+      )}
+
       {!waiting && step === "preview" && (
         <>
           <Section>
             <Group>
               <Row title="Рахунок" trailing={<AccountValue account={account} />} onClick={onChangeAccount} chevron={!!onChangeAccount} />
-              <Row title="Банк" trailing={<Meta>{detectedBank ? BANK_LABEL[detectedBank.bank] ?? detectedBank.bank : "—"}</Meta>} />
+              {detectedBank?.bank === "table" ? (
+                <Row title="Колонки файлу" trailing={<Meta>Змінити</Meta>} onClick={() => actions.readColumns("ask")} chevron />
+              ) : (
+                <Row title="Банк" trailing={<Meta>{detectedBank ? BANK_LABEL[detectedBank.bank] ?? detectedBank.bank : "—"}</Meta>} />
+              )}
               <Row
                 title="У файлі"
                 subtitle={`${counts.total} · нових ${counts.fresh} · вже в базі ${counts.exact} · схожих ${counts.similar}`}
                 wrapSubtitle
               />
             </Group>
+            {skipped && <Footnote>{skipped}</Footnote>}
+            {state.isSpreadsheet && detectedBank && detectedBank.bank !== "table" && (
+              <TextAction onClick={() => actions.readColumns("ask")}>Це інший банк? Вказати колонки</TextAction>
+            )}
             {detectedBank?.corrected && (
               <Footnote>Файл виявився випискою {BANK_LABEL[detectedBank.bank]}, тож розібрано саме так (обрано було інший банк).</Footnote>
             )}

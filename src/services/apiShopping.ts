@@ -7,6 +7,30 @@ export interface ShoppingItem {
   list_id: string;
   name: string;
   is_bought: boolean;
+  /** Куплено за чеком: операція й назва товару в ній. */
+  bought_tx_id?: string;
+  bought_name?: string;
+  /** Схожий товар із чека, про який людина ще не відповіла. */
+  maybe_tx_id?: string;
+  maybe_name?: string;
+}
+
+export interface ShoppingOffer {
+  product: string;
+  store: string;
+  date: number;
+  price: number;
+  /** Ціна за 1 кг чи 1 л, коли розмір відомий. */
+  per?: number;
+  unit?: string;
+}
+
+export interface ShoppingPrice {
+  item_id: string;
+  total: number;
+  currency: string;
+  last: ShoppingOffer;
+  cheaper?: ShoppingOffer;
 }
 
 export interface ShoppingList {
@@ -51,6 +75,11 @@ export const updateShoppingListApi = async (data: Partial<ShoppingList>) => {
 export const deleteShoppingListApi = async (id: string) => {
   const response = await api.delete(`/shopping-lists/${id}`);
   return response.data;
+};
+
+export const getShoppingPricesApi = async (listId: string): Promise<ShoppingPrice[]> => {
+  const { data } = await api.get(`/shopping-lists/${listId}/prices`);
+  return Array.isArray(data) ? data : [];
 };
 
 // Пункти (додати, відмітити, прибрати) ідуть через чергу: useShoppingActions.

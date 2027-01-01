@@ -213,6 +213,8 @@ const Footer = styled.footer`
   gap: 10px;
   padding: 8px 16px calc(env(safe-area-inset-bottom) + 20px);
   font-size: 15px;
+  text-align: center;
+  text-wrap: pretty;
   color: var(--m-label-2);
 `;
 
@@ -231,6 +233,7 @@ export const AuthLink = styled(Link)`
   padding: 6px 4px;
   font-size: 15px;
   font-weight: 600;
+  text-align: center;
   color: var(--m-accent);
   text-decoration: none;
 `;

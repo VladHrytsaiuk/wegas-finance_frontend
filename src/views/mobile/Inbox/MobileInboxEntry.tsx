@@ -48,6 +48,7 @@ import { PhotoViewer } from "../../../mobile/ui/PhotoViewer";
 import { SearchField } from "../../../mobile/ui/SearchField";
 import { PrimaryButton } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
+import { afterReceipt } from "./afterReceipt";
 import { AccountPeek } from "./AccountPeek";
 import { ReceiptCompare } from "./ReceiptCompare";
 import { apart, maskDigits } from "./receiptMatch";
@@ -237,6 +238,7 @@ function Entry({ inboxId }: { inboxId: string }) {
       setChosen(null);
       refreshInbox();
       toast.success(updated.status === "linked" ? "Знайшли операцію й звʼязали" : "Рахунок запамʼятали");
+      if (updated.matched_transaction_id) void afterReceipt(queryClient, [updated.matched_transaction_id]);
     },
     onError: (error) =>
       toast.error(errorMessage(error, "Не вдалося зберегти рахунок")),
@@ -252,6 +254,7 @@ function Entry({ inboxId }: { inboxId: string }) {
       });
       refreshInbox();
       toast.success("Чек зв'язано з операцією");
+      void afterReceipt(queryClient, [transactionId]);
     },
     onError: (error) =>
       toast.error(errorMessage(error, "Не вдалося зв'язати чек з операцією")),
@@ -372,7 +375,7 @@ function Entry({ inboxId }: { inboxId: string }) {
                 {
                   label: "Видалити чек",
                   destructive: true,
-                  confirm: "Чек буде видалено з «Чеків». Цю дію не можна скасувати.",
+                  confirm: "Видалити чек? 30 днів його можна буде повернути з кошика в налаштуваннях.",
                   onSelect: () => remove.mutate(),
                 },
               ]}
@@ -741,6 +744,7 @@ function Entry({ inboxId }: { inboxId: string }) {
               });
               refreshInbox();
               toast.success("Операцію створено, чек прив'язано");
+              void afterReceipt(queryClient, [transactionId]);
             } catch {
               toast.error(
                 "Операцію створено, але чек не вдалося прив'язати — він лишився в «Чеках».",

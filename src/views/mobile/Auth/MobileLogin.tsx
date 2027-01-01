@@ -163,6 +163,14 @@ export default function MobileLogin({ setToken }: MobileLoginProps) {
           {t("auth:auth.login_button")}
         </SubmitButton>
 
+        <AuthLinkButton
+          type="button"
+          onClick={() => navigate("/forgot-password", { state: { email: email.trim() } })}
+          disabled={isPending}
+        >
+          {t("auth:auth.forgot_password", "Забули пароль?")}
+        </AuthLinkButton>
+
         {canUsePasskey && (
           <>
             <AuthLinkButton

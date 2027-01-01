@@ -2,7 +2,7 @@ import {
   DISCOUNT_ITEM_NAME,
   isDiscountItem,
 } from "../../../components/transactions/form/itemUtils";
-import { moneyInput } from "../../../mobile/decimal";
+import { decimalInput, moneyInput } from "../../../mobile/decimal";
 
 // Товари ручного чека: чернетка в панелі «+» і перетворення для API.
 
@@ -25,6 +25,14 @@ export interface DraftItem {
 /** Сума позиції: збережена з чека або кількість × ціна. */
 export const itemTotal = (item: DraftItem) =>
   item.total ?? item.quantity * item.price;
+
+const FUEL = /бензин|дизел|диз\.|пальне|паливо|автогаз|пропан|(^|[^а-яіїєa-z])([аa]-?9[258]|дп|lpg)(?![а-яіїєa-z0-9])/i;
+
+/** Скільки літрів пального в товарах чека; порожньо — немає або в штуках. */
+export function fuelLiters(items: DraftItem[]): string {
+  const thousandths = items.filter((i) => i.weight && FUEL.test(i.name) && /^л/i.test(i.unit || "л")).reduce((sum, i) => sum + i.weight!, 0);
+  return thousandths ? decimalInput(thousandths / 1000) : "";
+}
 
 export interface KnownItem {
   name: string;

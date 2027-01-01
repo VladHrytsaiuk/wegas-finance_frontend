@@ -4,12 +4,13 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { HiOutlineDocumentText, HiOutlinePhoto, HiXMark } from "react-icons/hi2";
-import { addYears, format } from "date-fns";
+import { addMonths, addYears, format } from "date-fns";
 import styled from "styled-components";
 
 import type { Asset } from "../../../types";
 import {
   createAsset,
+  type AssetOffer,
   deleteAssetDocument,
   deleteAssetPhoto,
   updateAsset,
@@ -152,22 +153,34 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   asset?: Asset;
+  /** Новий актив із чека: назва, ціна й дата вже відомі. */
+  offer?: AssetOffer;
 }
 
-export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
+/** Гарантія рахується від дня покупки; у чеку її строку немає. */
+const WARRANTY = [
+  [6, "6 місяців"],
+  [12, "1 рік"],
+  [24, "2 роки"],
+  [36, "3 роки"],
+  [60, "5 років"],
+] as const;
+
+export function AssetFormSheet({ open, onOpenChange, asset, offer }: Props) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const photoInput = useRef<HTMLInputElement>(null);
   const docInput = useRef<HTMLInputElement>(null);
 
-  const [type, setType] = useState(asset?.type || "electronics");
-  const [name, setName] = useState(asset?.name ?? "");
+  const [type, setType] = useState(asset?.type || offer?.type || "electronics");
+  const [name, setName] = useState(asset?.name ?? offer?.name ?? "");
   const [serial, setSerial] = useState(asset?.serial_number ?? "");
-  const [price, setPrice] = useState(asset ? moneyInput(asset.price) : "");
-  const [currency, setCurrency] = useState(asset?.currency || "UAH");
+  const [price, setPrice] = useState(asset || offer ? moneyInput((asset ?? offer)!.price) : "");
+  const [currency, setCurrency] = useState(asset?.currency || offer?.currency || "UAH");
   const [purchaseDate, setPurchaseDate] = useState(
-    asset ? toDateInput(asset.purchase_date) : format(new Date(), "yyyy-MM-dd"),
+    asset ? toDateInput(asset.purchase_date) : format(offer?.date ?? new Date(), "yyyy-MM-dd"),
   );
+  const [pickingWarranty, setPickingWarranty] = useState(false);
   const [warrantyEnd, setWarrantyEnd] = useState(toDateInput(asset?.warranty_end));
   const [note, setNote] = useState(asset?.note ?? "");
   const [vin, setVin] = useState(asset?.vin_code ?? "");
@@ -246,6 +259,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         // Строк зберігається в місяцях: 1,5 року — це 18.
         estimated_life: wears && life ? Math.round((parseDecimal(life) || 0) * 12) : 0,
         for_sale: forSale,
+        ...(offer ? { purchase_transaction_id: offer.transaction_id } : {}),
         ...(ownerId ? { user_id: ownerId } : {}),
         serial_number: isThing(type) ? serial.trim() : "",
         warranty_end: isThing(type) ? fromDateInput(warrantyEnd) : 0,
@@ -278,8 +292,12 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         await Promise.all(docs.map((file) => uploadAssetDocument({ id: id!, file })));
       }
       await Promise.all(ASSET_KEYS.map((key) => queryClient.invalidateQueries({ queryKey: [key] })));
+      if (offer) {
+        await queryClient.invalidateQueries({ queryKey: ["asset-offers"] });
+        toast.success("Додано в активи");
+      }
       onOpenChange(false);
-      if (!asset && id) navigate(`/assets/${id}`);
+      if (!asset && !offer && id) navigate(`/assets/${id}`);
     } catch {
       toast.error("Не вдалося зберегти актив");
     } finally {
@@ -324,7 +342,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
               placeholder="Назва"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              autoFocus={!asset}
+              autoFocus={!asset && !offer}
             />
           }
         />
@@ -384,7 +402,7 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
                 <SheetTextButton
                   type="button"
                   aria-label="Додати гарантію"
-                  onClick={() => setWarrantyEnd(format(addYears(new Date(), 1), "yyyy-MM-dd"))}
+                  onClick={() => setPickingWarranty(true)}
                 >
                   Додати
                 </SheetTextButton>
@@ -606,6 +624,15 @@ export function AssetFormSheet({ open, onOpenChange, asset }: Props) {
         }}
       />
 
+      <ConfirmSheet
+        open={pickingWarranty}
+        onOpenChange={setPickingWarranty}
+        message="Скільки діє гарантія від дня покупки"
+        actions={WARRANTY.map(([months, label]) => ({
+          label,
+          onSelect: () => setWarrantyEnd(format(addMonths(purchaseDate ? fromDateInput(purchaseDate) : new Date(), months), "yyyy-MM-dd")),
+        }))}
+      />
       <ConfirmSheet
         open={pickingOwner}
         onOpenChange={setPickingOwner}

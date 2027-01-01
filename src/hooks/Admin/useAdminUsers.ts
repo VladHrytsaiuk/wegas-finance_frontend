@@ -4,6 +4,7 @@ import {
   endUserSessionsApi,
   getAdminUsersApi,
   getAuditApi,
+  getPasswordLinkApi,
   getUserDataApi,
   purgeUserDataApi,
   setUserAccessApi,
@@ -34,6 +35,8 @@ export const useSetAccess = () =>
   useAdminAction(({ id, on }: Target) => setUserAccessApi(id, on), ({ on }) => (on ? "Доступ надано" : "Доступ забрано"));
 
 export const useEndSessions = () => useAdminAction((id: string) => endUserSessionsApi(id), () => "Сеанси завершено");
+
+export const usePasswordLink = () => useAdminAction((id: string) => getPasswordLinkApi(id), () => "Посилання готове");
 
 export const useUserData = (id: string) =>
   useQuery({ queryKey: ["admin", "user-data", id], queryFn: () => getUserDataApi(id) });

@@ -3,13 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { format, isSameMonth } from "date-fns";
 import { uk } from "date-fns/locale";
-import { HiOutlineArrowTrendingDown, HiOutlineCalendarDays, HiOutlineChartPie, HiOutlineFlag } from "react-icons/hi2";
-import styled from "styled-components";
+import { HiOutlineArrowTrendingDown, HiOutlineChartPie } from "react-icons/hi2";
 
 import { useSettings } from "../../../context/SettingsContext";
 import { Block, Column, Columns } from "../../../desktop/Board";
-import { desk } from "../../../desktop/pane";
-import { useCategories } from "../../../hooks/Budgets/useBudgets";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { useMoneyScope } from "../../../hooks/useMoneyScope";
 import { usePageTitle } from "../../../hooks/usePageTitle";
@@ -24,73 +21,14 @@ import { LargeTitle } from "../../../mobile/ui/Screen";
 import { ScopeSwitch } from "../../../mobile/ui/ScopeSwitch";
 import { Tile } from "../../../mobile/ui/Tile";
 import { getHasykWeekApi, type HasykWeek } from "../../../services/apiHasyk";
-import { formatMoney } from "../../../utils/helpers";
 import { hideTip } from "../Overview/hiddenTips";
 import { dayName, toDate } from "../Overview/serverTips";
+import { Hero, HeroWords, Share } from "../Recap/parts";
+import { AheadGroup, CategoryTile, SavedRow } from "../Recap/sections";
+import { useRecapMoney } from "../Recap/useRecapMoney";
 
 // Підсумок тижня: куди пішло, що вийшло краще й що попереду. Хвалимо лише за те,
 // що видно з цифр, а за витрати не дорікаємо.
-
-const Hero = styled.div`
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  padding: 0 12px 0 20px;
-  border-radius: var(--m-radius-card);
-  background: var(--m-brand);
-  color: var(--m-on-brand);
-  overflow: hidden;
-
-  [data-hasyk] {
-    margin: 12px 0 -2px;
-    translate: none !important;
-  }
-
-  ${desk} {
-    padding: 0 32px 0 24px;
-    border-radius: 16px;
-  }
-`;
-
-const HeroWords = styled.div`
-  flex: 1;
-  align-self: center;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 0;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--m-on-brand-2);
-
-  strong {
-    font-size: clamp(30px, 9.6vw, 40px);
-    line-height: 1.1;
-    font-weight: 650;
-    letter-spacing: -0.03em;
-    font-variant-numeric: normal;
-    color: var(--m-on-brand);
-    overflow-wrap: anywhere;
-  }
-
-  small {
-    font-size: 0.6em;
-  }
-
-  ${desk} {
-    strong {
-      font-size: 38px;
-    }
-  }
-`;
-
-const Share = styled.span`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-top: 4px;
-`;
 
 /** «22–28 грудня» або «29 грудня – 4 січня». */
 function spanText(from: string, to: string) {
@@ -169,13 +107,8 @@ export default function MobileWeek() {
   );
 }
 
-function useMoney() {
-  const { language } = useSettings();
-  return (minor: number, currency: string) => formatMoney(minor, currency, language, false);
-}
-
 function WeekHero({ week }: { week: HasykWeek }) {
-  const money = useMoney();
+  const money = useRecapMoney();
   const diff = week.total - week.previous;
   // Різниця в кілька гривень нічого не каже.
   const same = Math.abs(diff) * 20 < week.previous;
@@ -195,17 +128,8 @@ function WeekHero({ week }: { week: HasykWeek }) {
   );
 }
 
-function useCategoryTile() {
-  const categories = useCategories();
-  return (id: string) => {
-    const c = categories.find((x) => x.id === id);
-    return <Tile iconName={c?.icon} color={c?.color} />;
-  };
-}
-
 function Spent({ week }: { week: HasykWeek }) {
-  const money = useMoney();
-  const tile = useCategoryTile();
+  const money = useRecapMoney();
   const period = `period=custom&from=${week.from}&to=${week.to}`;
   if (week.top.length === 0) return null;
   return (
@@ -215,7 +139,7 @@ function Spent({ week }: { week: HasykWeek }) {
           <Row
             key={c.id || c.name}
             to={c.id ? `/statistics/category/${c.id}?${period}` : undefined}
-            leading={tile(c.id)}
+            leading={<CategoryTile id={c.id} />}
             title={c.name}
             subtitle={
               <Share>
@@ -233,18 +157,10 @@ function Spent({ week }: { week: HasykWeek }) {
 }
 
 function Better({ week, family }: { week: HasykWeek; family: boolean }) {
-  const money = useMoney();
+  const money = useRecapMoney();
   const { better, saved, budgets_ok: ok, budgets_total: total } = week;
   const rows = [
-    ...saved.map((s, i) => (
-      <Row
-        key={`${s.goal_id}-${i}`}
-        to={`/goals/${s.goal_id}`}
-        leading={<Tile icon={<HiOutlineFlag size={20} />} tint="green" />}
-        title={`Відклали на «${s.name}»`}
-        trailing={<Amount $tone="income">+{money(s.amount, s.currency)}</Amount>}
-      />
-    )),
+    ...saved.map((s, i) => <SavedRow key={`${s.goal_id}-${i}`} saved={s} />),
     better && (
       <Row
         key="better"
@@ -273,23 +189,11 @@ function Better({ week, family }: { week: HasykWeek; family: boolean }) {
 }
 
 function Ahead({ week }: { week: HasykWeek }) {
-  const money = useMoney();
-  const { lines, total, from, to } = week.ahead;
+  const { lines, from, to } = week.ahead;
   return (
     <Section title={`Попереду, ${spanText(from, to)}`} action={<SectionAction to="/payments">Платежі</SectionAction>}>
       {lines.length > 0 ? (
-        <Group>
-          {lines.map((l, i) => (
-            <Row
-              key={i}
-              leading={<Tile icon={<HiOutlineCalendarDays size={20} />} tint="gray" />}
-              title={l.title}
-              subtitle={format(toDate(l.date), "EEEE, d MMMM", { locale: uk })}
-              trailing={l.amount > 0 && <Amount>{money(l.amount, week.currency)}</Amount>}
-            />
-          ))}
-          {lines.length > 1 && total > 0 && <Row title="Разом" trailing={<Amount>{money(total, week.currency)}</Amount>} />}
-        </Group>
+        <AheadGroup ahead={week.ahead} currency={week.currency} day={(date) => format(toDate(date), "EEEE, d MMMM", { locale: uk })} />
       ) : (
         <Footnote>Регулярних платежів на ці дні немає.</Footnote>
       )}

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import { useAdminUsers, useEndSessions, useSetAccess, useSetBlocked } from "../../hooks/Admin/useAdminUsers";
+import { useAdminUsers, useEndSessions, usePasswordLink, useSetAccess, useSetBlocked } from "../../hooks/Admin/useAdminUsers";
 import { useDebounce } from "../../hooks/useDebounce";
 import { useIsMobile } from "../../hooks/useIsMobile";
 import { usePageTitle } from "../../hooks/usePageTitle";
@@ -18,6 +18,7 @@ import { Sheet, SheetTextButton } from "../../mobile/ui/Sheet";
 import type { AdminUser } from "../../services/apiAdminUsers";
 import { AdminScreen, ListAndDetail, Loading, LoadProblem, Pager, Panel } from "./AdminScreen";
 import { UserData } from "./UserData";
+import { KeyBox } from "../../views/mobile/Settings/KeyBox";
 
 // Користувачі: список із пошуком, поруч (на телефоні — у панелі) сам акаунт і
 // все, що з ним можна зробити.
@@ -123,17 +124,18 @@ export default function AdminUsers() {
   );
 }
 
-type Ask = "block" | "sessions" | "access" | null;
+type Ask = "password" | "block" | "sessions" | "access" | null;
 
 function Account({ user }: { user: AdminUser }) {
   const { user: me } = useUserRole();
   const block = useSetBlocked();
   const access = useSetAccess();
   const sessions = useEndSessions();
+  const password = usePasswordLink();
   const [ask, setAsk] = useState<Ask>(null);
   const [showData, setShowData] = useState(false);
   const isMe = me?.id === user.id;
-  const busy = block.isPending || access.isPending || sessions.isPending;
+  const busy = block.isPending || access.isPending || sessions.isPending || password.isPending;
   const name = user.name || user.email;
 
   const danger = (text: string) => <span style={{ color: "var(--m-danger)" }}>{text}</span>;
@@ -151,6 +153,12 @@ function Account({ user }: { user: AdminUser }) {
           destructive: false,
           run: () => block.mutate({ id: user.id, on: false }),
         },
+    password: {
+      message: `Створити для «${name}» посилання на новий пароль? Хто його відкриє, зможе змінити пароль, тож передайте лише цій людині. Діє добу й один раз.`,
+      label: "Створити посилання",
+      destructive: false,
+      run: () => password.mutate(user.id),
+    },
     sessions: {
       message: isMe
         ? "Завершити всі ваші сеанси? Доведеться увійти знову і на цьому пристрої."
@@ -193,6 +201,7 @@ function Account({ user }: { user: AdminUser }) {
       </Group>
       <Section title="Дії">
         <Group>
+          {!isMe && user.is_active && <Row onClick={() => setAsk("password")} disabled={busy} title="Посилання на новий пароль" />}
           <Row onClick={() => setAsk("sessions")} disabled={busy} title="Завершити сеанси" />
           {!isMe && (
             <Row
@@ -209,6 +218,7 @@ function Account({ user }: { user: AdminUser }) {
             />
           )}
         </Group>
+        {typeof password.data === "string" && <KeyBox label="Посилання на новий пароль" value={password.data} copied="Посилання скопійовано" />}
         {isMe && <Footnote>Це ваш акаунт: заблокувати себе чи забрати власний доступ не можна.</Footnote>}
       </Section>
       <Group>

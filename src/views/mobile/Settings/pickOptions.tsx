@@ -4,14 +4,14 @@ import type { Category, Counterparty } from "../../../types";
 import type { PickOption } from "./MultiPickSheet";
 
 /** Дерево категорій для вибору кількох: вибір групи вибирає й підкатегорії. */
-export function categoryPickOptions(categories: Category[]): PickOption[] {
+export function categoryPickOptions(categories: Category[], withType = true): PickOption[] {
   const roots = categories.filter((c) => !c.parent_id);
   return roots.flatMap((root) => {
     const kids = categories.filter((c) => c.parent_id === root.id);
     return [
       {
         id: root.id,
-        label: `${root.name} · ${root.type === "income" ? "дохід" : "витрата"}`,
+        label: withType ? `${root.name} · ${root.type === "income" ? "дохід" : "витрата"}` : root.name,
         leading: <Tile iconName={root.icon} color={root.color} size={30} />,
         children: kids.map((k) => k.id),
       },

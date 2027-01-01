@@ -12,15 +12,16 @@ export function TemplateMenu({ template: t, onEdit, asPayment }: { template: Ope
     <MoreMenu
       label={`Дії: ${t.title}`}
       actions={[
-        { label: "Змінити", icon: editIcon, onSelect: onEdit },
+        { label: t.loan_id ? "Відкрити кредит" : "Змінити", icon: editIcon, onSelect: onEdit },
         ...(t.repeat ? [{ label: "Пропустити цей раз", icon: <HiOutlineForward size={20} aria-hidden="true" />, onSelect: () => skip.mutate(t) }] : []),
-        {
+        // Платіж кредиту видаляють разом із кредитом.
+        ...(t.loan_id ? [] : [{
           label: asPayment ? "Видалити платіж" : "Видалити шаблон",
           icon: deleteIcon,
           destructive: true,
           confirm: `Видалити «${t.title}»? Уже записані операції залишаться.`,
           onSelect: () => remove.mutate(t),
-        },
+        }]),
       ]}
     />
   );

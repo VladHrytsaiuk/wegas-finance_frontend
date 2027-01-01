@@ -21,6 +21,7 @@ import { emptyInitial } from "../AddSheet/editState";
 import { minorToInput } from "../AddSheet/items";
 import { MeterFormSheet } from "./MeterFormSheet";
 import { ReadingSheet } from "./ReadingSheet";
+import { unusualUse, valueText } from "./usage";
 import {
   dateLabel,
   fmtNumber,
@@ -77,6 +78,9 @@ export default function MobileMeter() {
   const totalDebt = unpaidTotal(readings);
   const money = (minor: number) => formatMoney(minor, meter.currency, language);
   const lastReading = readings[0];
+  // Чи звичне споживання за останній проміжок між показниками.
+  const beforeLast = lastReading && readings.find((r) => r.date < lastReading.date);
+  const odd = beforeLast && lastReading.diff > 0 ? unusualUse(meter, readings, beforeLast.date, lastReading.date, lastReading.diff) : null;
   const canPayAll = totalDebt > 0 && !!meter.counterparty_id;
   const unit = unitLabel(meter.unit);
   // Перший показник лише задає початок відліку: за нього нічого не нараховано.
@@ -210,15 +214,25 @@ export default function MobileMeter() {
             subtitle={lastReading ? dateLabel(lastReading.date) : "Даних ще немає"}
             trailing={
               lastReading
-                ? `${fmtNumber(lastReading.value)} ${unit}`
+                ? `${valueText(lastReading.value, lastReading.value_night)} ${unit}`
                 : "—"
             }
           />
+          {odd && (
+            <Row
+              title={<span style={{ color: "var(--m-warn)" }}>{odd.more ? "Більше, ніж звично" : "Менше, ніж звично"}</span>}
+              subtitle={odd.text}
+              wrapSubtitle
+            />
+          )}
           <Row
-            title="Тариф"
+            title={meter.two_zone ? "Тариф вдень" : "Тариф"}
             subtitle={`за 1 ${unit}`}
             trailing={money(meter.tariff * 100)}
           />
+          {meter.two_zone && <Row title="Тариф уночі" subtitle={`за 1 ${unit}`} trailing={money((meter.tariff_night ?? 0) * 100)} />}
+          {!!meter.fixed_fee && <Row title="Доставка" subtitle="щомісяця" trailing={money(meter.fixed_fee)} />}
+          {!!meter.subsidy && <Row title="Субсидія" subtitle="щомісяця" trailing={`−${money(meter.subsidy)}`} />}
         </Group>
 
         <Section caption={`Історія · ${readings.length}`}>
@@ -230,11 +244,19 @@ export default function MobileMeter() {
                 <Row
                   key={r.id}
                   onClick={() => setActive(r)}
-                  title={`${fmtNumber(r.value)} ${unit}`}
+                  title={`${valueText(r.value, r.value_night)} ${unit}`}
+                  wrapSubtitle
                   subtitle={
                     isBaseline(r)
                       ? dateLabel(r.date)
-                      : `${dateLabel(r.date)} · ${fmtNumber(r.diff, 3)} × ${fmtNumber(r.tariff_at_date || meter.tariff, 4)}`
+                      : [
+                          `${dateLabel(r.date)} · ${fmtNumber(r.diff - (r.diff_night ?? 0), 3)} × ${fmtNumber(r.tariff_at_date || meter.tariff, 4)}`,
+                          r.value_night != null && `ніч ${fmtNumber(r.diff_night, 3)} × ${fmtNumber(r.tariff_night, 4)}`,
+                          !!r.fixed_fee && `доставка ${money(r.fixed_fee)}`,
+                          !!r.subsidy && `субсидія −${money(r.subsidy)}`,
+                        ]
+                          .filter(Boolean)
+                          .join(", ")
                   }
                   trailing={
                     isBaseline(r) ? (
@@ -259,7 +281,7 @@ export default function MobileMeter() {
       <ConfirmSheet
         open={!!active}
         onOpenChange={(open) => !open && setActive(null)}
-        message={active ? `${fmtNumber(active.value)} ${unit} · ${dateLabel(active.date)}` : ""}
+        message={active ? `${valueText(active.value, active.value_night)} ${unit} · ${dateLabel(active.date)}` : ""}
         actions={active ? readingActions(active) : []}
       />
       <ConfirmSheet

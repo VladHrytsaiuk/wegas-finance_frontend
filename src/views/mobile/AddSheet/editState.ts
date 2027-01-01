@@ -2,6 +2,7 @@ import { format } from "date-fns";
 
 import { isDiscountItem } from "../../../components/transactions/form/itemUtils";
 import type { TransactionFull } from "../Transaction/transactionFull";
+import { decimalInput } from "../../../mobile/decimal";
 import { minorToInput, type DraftItem } from "./items";
 
 // Початковий стан панелі: порожній для нової операції або з наявної — для
@@ -39,6 +40,9 @@ export interface SheetInitial {
   assetId: string;
   mileage: string;
   isService: boolean;
+  /** Заправка: літри й чи повний бак. */
+  liters: string;
+  fullTank: boolean;
   /** Шаблон, з якого заповнено форму. */
   templateId?: string;
 }
@@ -63,6 +67,8 @@ export function emptyInitial(): SheetInitial {
     assetId: "",
     mileage: "",
     isService: false,
+    liters: "",
+    fullTank: false,
   };
 }
 
@@ -85,6 +91,8 @@ export function initialForRepeat(tx: TransactionFull, isSynced: (accountId: stri
     discountSourceId: undefined,
     mileage: "",
     isService: false,
+    liters: "",
+    fullTank: false,
   };
 }
 
@@ -146,5 +154,7 @@ export function initialFromTransaction(tx: TransactionFull): SheetInitial {
     assetId: tx.asset_id || "",
     mileage: tx.mileage ? String(tx.mileage) : "",
     isService: !!tx.is_service,
+    liters: tx.liters ? decimalInput(tx.liters) : "",
+    fullTank: !!tx.full_tank,
   };
 }

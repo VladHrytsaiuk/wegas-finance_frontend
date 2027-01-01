@@ -40,7 +40,7 @@ function AppLayout() {
 
   // 1. WebSocket logic for global events (like being removed from family)
   const onWebSocketMessage = useCallback(
-    (data: { type: string; user_id?: unknown }) => {
+    (data: { type: string; user_id?: unknown; left?: unknown }) => {
       // Сервер сам забрав нові операції з банку: оновлюємо все, де видно гроші.
       if (data.type === "transactions_imported") {
         for (const key of ["transactions", "transactions-infinite", "accounts", "account", "stats", "inbox", "counterparties", "templates", "reminders", "phone"]) {
@@ -51,7 +51,7 @@ function AppLayout() {
       if (data.type === "member_removed") {
         if (data.user_id === user?.id) {
           // This user was removed/kicked
-          toast.error(
+          if (!data.left) toast.error(
             t("settings:usersPage.alert_kicked", "Вас було видалено з сім'ї"),
             {
               duration: 6000,

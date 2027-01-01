@@ -1,17 +1,18 @@
 import { Suspense, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { HiOutlineDevicePhoneMobile, HiOutlineKey } from "react-icons/hi2";
+import { HiOutlineDevicePhoneMobile, HiOutlineKey, HiOutlineTrash } from "react-icons/hi2";
 
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { getTwoFactorApi } from "../../../services/apiAuth";
-import { changePasswordApi } from "../../../services/apiUsers";
+import { changePasswordApi, getMeApi, getUsersApi } from "../../../services/apiUsers";
 import { lazyPage } from "../../../utils/lazyPage";
 import { Footnote, RowInput } from "../../../mobile/ui/Field";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
 import { MIN_PASSWORD, errorText } from "./family";
+import { DeleteAccountSheet, DeletionNotice } from "./DeleteAccount";
 import { PasskeySection } from "./PasskeySection";
 import { SettingsScreen } from "./SettingsScreen";
 
@@ -103,6 +104,10 @@ export default function MobileSecurity() {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState(false);
   const { data: twoFactor } = useQuery({ queryKey: ["two-factor"], queryFn: getTwoFactorApi });
+  const [deleting, setDeleting] = useState(false);
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: getMeApi });
+  const { data: users } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
+  const inFamily = Array.isArray(users) && users.length > 1;
 
   return (
     <SettingsScreen title="Безпека">
@@ -129,6 +134,18 @@ export default function MobileSecurity() {
         />
       </Group>
       <PasskeySection />
+      <DeletionNotice me={me} />
+      {/* Дитину з родини вилучає дорослий; старий сервер поля delete_at не має. */}
+      {me?.delete_at === 0 && !(inFamily && me.role_id === "child") && (
+        <Group>
+          <Row
+            onClick={() => setDeleting(true)}
+            leading={<Tile icon={<HiOutlineTrash size={18} />} tint="gray" size={30} />}
+            title={<span style={{ color: "var(--m-danger)" }}>Видалити акаунт</span>}
+          />
+        </Group>
+      )}
+      {deleting && <DeleteAccountSheet inFamily={inFamily} onClose={() => setDeleting(false)} />}
       <PasswordSheet open={open} onOpenChange={setOpen} />
       <Suspense fallback={null}>{code && twoFactor && <TwoFactorSheet enabled={twoFactor.enabled} onClose={() => setCode(false)} />}</Suspense>
     </SettingsScreen>

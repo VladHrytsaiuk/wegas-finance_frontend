@@ -74,6 +74,8 @@ export interface CreateTxData {
   asset_id?: string | null; // Якщо вибрали існуючий
   mileage?: number;
   is_service?: boolean;
+  liters?: number;
+  full_tank?: boolean;
   new_asset?: CreateAssetOnFlyInput | null; // Якщо створюємо новий
 }
 

@@ -35,12 +35,16 @@ import {
   AccountsPage,
   AssetsPage,
   DebtsPage,
+  LoansPage,
   GoalsPage,
   BudgetsPage,
   RemindersPage,
   TemplatesPage,
   PaymentsPage,
   WeekPage,
+  MonthPage,
+  YearPage,
+  ForecastPage,
   MorePage,
   OperationsPage,
   OverviewPage,
@@ -82,6 +86,8 @@ import api from "./services/Axios";
 const Login = lazyPage(() => import("./views/mobile/Auth/MobileLogin"));
 const PinLogin = lazyPage(() => import("./views/mobile/Auth/MobilePinLogin"));
 const Register = lazyPage(() => import("./views/mobile/Auth/MobileRegister"));
+const ForgotPassword = lazyPage(() => import("./views/mobile/Auth/ForgotPassword"));
+const ResetPassword = lazyPage(() => import("./views/mobile/Auth/ResetPassword"));
 const General = lazyPage(() => import("./views/mobile/Settings/MobileGeneralSettings"));
 const Profile = lazyPage(() => import("./views/mobile/Settings/MobileProfile"));
 const Integrations = lazyPage(() => import("./views/mobile/Settings/MobileIntegrations"));
@@ -90,6 +96,7 @@ const Phone = lazyPage(() => import("./views/mobile/Settings/MobilePhone"));
 const Security = lazyPage(() => import("./views/mobile/Settings/MobileSecurity"));
 const Categories = lazyPage(() => import("./views/mobile/Settings/MobileCategories"));
 const Tags = lazyPage(() => import("./views/mobile/Settings/MobileTags"));
+const Trash = lazyPage(() => import("./views/mobile/Settings/MobileTrash"));
 const Counterparties = lazyPage(() => import("./views/mobile/Settings/MobileCounterparties"));
 const FamilySettings = lazyPage(() => import("./views/mobile/Settings/MobileFamily"));
 const Export = lazyPage(() => import("./views/mobile/Settings/MobileExport"));
@@ -336,6 +343,14 @@ function AppRoutes() {
               element={withRouteSuspense(<DebtsPage />)}
             />
             <Route
+              path="loans"
+              element={withRouteSuspense(<LoansPage />)}
+            />
+            <Route
+              path="loans/:id"
+              element={withRouteSuspense(<LoansPage />)}
+            />
+            <Route
               path="budgets"
               element={withRouteSuspense(<BudgetsPage />)}
             />
@@ -370,6 +385,18 @@ function AppRoutes() {
             <Route
               path="week"
               element={withRouteSuspense(<WeekPage />)}
+            />
+            <Route
+              path="month"
+              element={withRouteSuspense(<MonthPage />)}
+            />
+            <Route
+              path="year"
+              element={withRouteSuspense(<YearPage />)}
+            />
+            <Route
+              path="forecast"
+              element={withRouteSuspense(<ForecastPage />)}
             />
             <Route
               path="reminders"
@@ -465,6 +492,10 @@ function AppRoutes() {
                 element={withRouteSuspense(<Categories />)}
               />
               <Route
+                path="trash"
+                element={withRouteSuspense(<Trash />)}
+              />
+              <Route
                 path="tags"
                 element={withRouteSuspense(<Tags />)}
               />
@@ -491,6 +522,14 @@ function AppRoutes() {
           <Route
             path="register"
             element={withRouteSuspense(<Register />, <LaunchFallback />)}
+          />
+          <Route
+            path="forgot-password"
+            element={withRouteSuspense(<ForgotPassword />, <LaunchFallback />)}
+          />
+          <Route
+            path="reset-password"
+            element={withRouteSuspense(<ResetPassword />, <LaunchFallback />)}
           />
           <Route
             path="gift"

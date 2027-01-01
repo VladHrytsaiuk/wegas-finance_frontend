@@ -177,6 +177,13 @@ export default function InvestSettings() {
             wrapSubtitle
             trailing={backup?.count ? <Meta>{backup.count}</Meta> : undefined}
           />
+          {(backup?.outside || backup?.outside_failed) && (
+            <Row
+              title="Копія поза сервером"
+              subtitle={`${backup.outside_failed ? "Останню записати не вдалося. " : ""}${backup.outside?.outside_at ? `Разом із фото, ${timeText(backup.outside.outside_at)}` : ""}`}
+              wrapSubtitle
+            />
+          )}
         </Group>
         <Footnote>Копії лежать на сервері поруч із базою. Ключі бірж і брокера в базі зашифровані.</Footnote>
       </Section>

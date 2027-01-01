@@ -27,6 +27,8 @@ const Accounts = lazyPage(() => import("../views/mobile/AccountsList/MobileAccou
 const Account = lazyPage(() => import("../views/mobile/Accounts/MobileAccount"));
 const Debts = lazyPage(() => import("../views/mobile/Debts/MobileDebts"));
 const Debtor = lazyPage(() => import("../views/mobile/Debts/MobileDebtor"));
+const Loans = lazyPage(() => import("../views/mobile/Loans/MobileLoans"));
+const Loan = lazyPage(() => import("../views/mobile/Loans/MobileLoan"));
 const Goals = lazyPage(() => import("../views/mobile/Goals/MobileGoals"));
 const Goal = lazyPage(() => import("../views/mobile/Goals/MobileGoal"));
 const Budgets = lazyPage(() => import("../views/mobile/Budgets/MobileBudgets"));
@@ -36,6 +38,9 @@ const Asset = lazyPage(() => import("../views/mobile/Assets/MobileAsset"));
 const Templates = lazyPage(() => import("../views/mobile/Templates/MobileTemplates"));
 const Payments = lazyPage(() => import("../views/mobile/Payments/MobilePayments"));
 const Week = lazyPage(() => import("../views/mobile/Week/MobileWeek"));
+const Month = lazyPage(() => import("../views/mobile/Recap/MobileMonth"));
+const Year = lazyPage(() => import("../views/mobile/Recap/MobileYear"));
+const Forecast = lazyPage(() => import("../views/mobile/Forecast/MobileForecast"));
 const Reminders = lazyPage(() => import("../views/mobile/Reminders/MobileReminders"));
 const Shopping = lazyPage(() => import("../views/mobile/Shopping/MobileShopping"));
 const ShoppingList = lazyPage(() => import("../views/mobile/Shopping/MobileShoppingList"));
@@ -59,6 +64,7 @@ const SCREENS: Record<string, (isMobile: boolean) => Preloadable[]> = {
   statistics: () => [Statistics, StatDetail],
   accounts: () => [Accounts, Account],
   debts: () => [Debts, Debtor],
+  loans: () => [Loans, Loan],
   goals: () => [Goals, Goal],
   budgets: () => [Budgets, Budget],
   assets: () => [Assets, Asset],
@@ -66,6 +72,9 @@ const SCREENS: Record<string, (isMobile: boolean) => Preloadable[]> = {
   templates: () => [Templates],
   payments: () => [Payments],
   week: () => [Week],
+  month: () => [Month],
+  year: () => [Year],
+  forecast: () => [Forecast],
   shopping: () => [Shopping, ShoppingList],
   wishlist: () => [Wishlist, WishlistItems],
   utility: () => [Utility, Meter],
@@ -101,6 +110,7 @@ function section(base: string, List: Screen, Detail: Screen) {
 
 export const AccountsPage = section("/accounts", Accounts, Account);
 export const DebtsPage = section("/debts", Debts, Debtor);
+export const LoansPage = section("/loans", Loans, Loan);
 export const GoalsPage = section("/goals", Goals, Goal);
 export const BudgetsPage = section("/budgets", Budgets, Budget);
 export const AssetsPage = section("/assets", Assets, Asset);
@@ -155,6 +165,30 @@ export function WeekPage() {
   return (
     <BoardPage>
       <Week />
+    </BoardPage>
+  );
+}
+
+export function MonthPage() {
+  return (
+    <BoardPage>
+      <Month />
+    </BoardPage>
+  );
+}
+
+export function YearPage() {
+  return (
+    <BoardPage>
+      <Year />
+    </BoardPage>
+  );
+}
+
+export function ForecastPage() {
+  return (
+    <BoardPage>
+      <Forecast />
     </BoardPage>
   );
 }

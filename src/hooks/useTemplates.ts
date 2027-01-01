@@ -5,7 +5,7 @@ import { deleteTemplateApi, getTemplatesApi, skipTemplateApi, unskipTemplateApi,
 import { undoToast } from "../mobile/undoToast";
 
 /** Регулярний платіж видно і в шаблонах, і в нагадуваннях. */
-export const TEMPLATE_KEYS = ["templates", "reminders"];
+export const TEMPLATE_KEYS = ["templates", "reminders", "loans"];
 
 export function useTemplates(enabled = true) {
   const { data: templates = [], isLoading, isSuccess } = useQuery({ queryKey: ["templates"], queryFn: getTemplatesApi, enabled });

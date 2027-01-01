@@ -26,7 +26,7 @@ export interface OutboxFile {
 /** Що зробить запис зі списком покупок, коли дійде: доти показуємо це самі. */
 export type ShoppingChange =
   | { op: "add"; listId: string; item: ShoppingItem }
-  | { op: "patch"; id: string; patch: Partial<Pick<ShoppingItem, "name" | "is_bought">> }
+  | { op: "patch"; id: string; patch: Partial<Pick<ShoppingItem, "name" | "is_bought" | "maybe_name">> }
   | { op: "delete"; id: string }
   | { op: "clear"; listId: string };
 

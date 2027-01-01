@@ -7,7 +7,7 @@ import styled from "styled-components";
 
 import type { Transaction } from "../../../types";
 import { getAccountsApi } from "../../../services/apiAccounts";
-import { cancelAssetSale, deleteAsset, getAssetById } from "../../../services/apiAssets";
+import { cancelAssetSale, deleteAsset, getAssetById, getFuelStatsApi } from "../../../services/apiAssets";
 import { getCategoriesApi } from "../../../services/apiCategories";
 import { getTransactionsApi } from "../../../services/apiTransactions";
 import { getUsersApi } from "../../../services/apiUsers";
@@ -125,6 +125,12 @@ export default function MobileAsset() {
     queryFn: () => getTransactionsApi({ asset_id: id, limit: 100 }),
     enabled: !!id,
   });
+  const { data: fuel } = useQuery({
+    queryKey: ["asset", id, "fuel"],
+    queryFn: () => getFuelStatsApi(id),
+    enabled: !!asset && isCar(asset.type),
+    retry: false,
+  });
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategoriesApi,
@@ -183,6 +189,10 @@ export default function MobileAsset() {
   const tco = asset.stats?.tco ?? asset.price + maintenance - income;
   const owner = members.length > 1 ? members.find((m) => m.id === asset.user_id) : undefined;
   const service = nextService(asset);
+  const number = (value: number) => value.toLocaleString("uk-UA");
+  // Уся вартість кілометра: за тим, скільки проїхали відтоді, як авто додали.
+  const driven = (asset.mileage ?? 0) - (asset.initial_mileage ?? 0);
+  const perKm = asset.initial_mileage && driven >= 500 && maintenance > 0 ? maintenance / driven : 0;
   const valueNote = asset.is_sold
     ? `Продано${asset.sold_date ? ` ${dateLabel(asset.sold_date)}` : ""}`
     : asset.current_price
@@ -251,6 +261,7 @@ export default function MobileAsset() {
         <Group>
           <Row title="Дата покупки" trailing={dateLabel(asset.purchase_date)} />
           <Row title="Ціна покупки" trailing={money(asset.price)} />
+          {asset.purchase_transaction_id && <Row to={`/transactions/${asset.purchase_transaction_id}`} title="Операція з чеком" chevron />}
           {!!asset.estimated_life && !asset.is_sold && (
             <Row
               title="З урахуванням зносу"
@@ -283,6 +294,29 @@ export default function MobileAsset() {
                 }
               />
               {service && !asset.is_sold && <Row title="Наступне ТО" trailing={service} />}
+            </Group>
+          </Section>
+        )}
+
+        {isCar(asset.type) && ((fuel?.fills ?? 0) > 0 || perKm > 0) && (
+          <Section caption="Витрата й ціна кілометра">
+            <Group>
+              {!!fuel?.fills && (
+                <Row
+                  title="Пальне на 100 км"
+                  subtitle={
+                    !fuel.km
+                      ? "Порахуємо після двох повних баків із пробігом"
+                      : fuel.km === fuel.last_km
+                        ? `За ${number(fuel.km)} км`
+                        : `За ${number(fuel.km)} км. Останні ${number(fuel.last_km)} км: ${number(fuel.last_100)} л`
+                  }
+                  wrapSubtitle
+                  trailing={fuel.km ? `${number(fuel.per_100)} л` : "—"}
+                />
+              )}
+              {!!fuel?.per_km && <Row title="Пальне на 1 км" trailing={formatMoney(fuel.per_km, fuel.currency, language)} />}
+              {perKm > 0 && <Row title="Усі витрати на 1 км" subtitle={`З ТО, ремонтом і страховкою, за ${number(driven)} км`} wrapSubtitle trailing={formatMoney(perKm, asset.currency, language)} />}
             </Group>
           </Section>
         )}

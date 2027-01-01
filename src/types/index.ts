@@ -153,6 +153,9 @@ export interface Transaction extends BaseEntity {
   mileage?: number;
   /** Планове ТО авто. */
   is_service?: boolean;
+  /** Заправка: літри й чи повний бак. */
+  liters?: number | null;
+  full_tank?: boolean;
 
   asset?: Asset;
 
@@ -216,6 +219,8 @@ export interface Asset {
   sold_date?: number | null;
   /** Дохід, записаний разом із продажем. */
   sale_transaction_id?: string;
+  /** Операція з чеком, за якою додали актив. */
+  purchase_transaction_id?: string;
   /** «Можна продати». */
   for_sale?: boolean;
   stats?: {
@@ -264,9 +269,16 @@ export interface UtilityMeter extends BaseEntity {
 
   tariff: number;
   currency: string;
+  /** Двозонний: tariff — день, tariff_night — ніч. */
+  two_zone?: boolean;
+  tariff_night?: number;
+  /** Копійки за місяць: доставка додається, субсидія віднімається. */
+  fixed_fee?: number;
+  subsidy?: number;
 
   last_reading_date?: number;
   last_reading_value?: number;
+  last_reading_night?: number | null;
   new_asset?: CreateAssetOnFlyInput | null;
 }
 
@@ -278,6 +290,16 @@ export interface UtilityReading extends BaseEntity {
   diff: number;
   tariff_at_date: number;
   calculated_cost: number;
+
+  value_night?: number | null;
+  diff_night?: number;
+  tariff_night?: number;
+  /** Скільки доставки й субсидії враховано в нарахуванні. */
+  fixed_fee?: number;
+  subsidy?: number;
+  /** Лише для нового показника: цього разу сума інша, ніж у лічильнику. */
+  fixed_fee_now?: number;
+  subsidy_now?: number;
 
   is_paid: boolean;
 
@@ -336,8 +358,13 @@ export interface WishlistItem {
   priority: number;
   status: "planning" | "bought";
   visibility: "public" | "private";
+  hidden_from?: string;
 
   photo_url?: string;
+
+  /** Ціль, на якій збирають на це бажання; є лише в тих, хто її бачить. */
+  goal_id?: string | null;
+  goal?: { id: string; name: string } | null;
 
   reserved_by?: string | null;
 

@@ -58,7 +58,7 @@ export function dueDays(first: string, repeat: string | undefined, anchor: numbe
 const KIND: Record<string, PlannedKind> = { income: "in", loan_repay: "in", debt_take: "in", transfer: "move" };
 
 /** Нагадування, які належать до грошей і справ. Гарантії й показники лишаються в «Нагадуваннях». */
-const REMINDERS = new Set(["custom", "insurance", "service"]);
+const REMINDERS = new Set(["custom", "insurance", "service", "credit"]);
 
 export function plannedUntil(templates: OperationTemplate[], reminders: ReminderItem[], accounts: Pick<Account, "id" | "currency">[], currency: string, today: string, until: string): Planned[] {
   const list: Planned[] = [];
@@ -68,7 +68,7 @@ export function plannedUntil(templates: OperationTemplate[], reminders: Reminder
 
   for (const t of templates) {
     if (!t.repeat || !t.next_date) continue;
-    add(dueDays(t.next_date, t.repeat, t.anchor_day, until), (day, nearest) => ({
+    add(dueDays(t.next_date, t.repeat, t.anchor_day, t.end_date && t.end_date < until ? t.end_date : until), (day, nearest) => ({
       key: `${t.id}:${day}`,
       day,
       title: t.title,

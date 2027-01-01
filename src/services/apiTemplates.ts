@@ -48,6 +48,9 @@ export interface OperationTemplate extends TemplateInput {
   anchor_day?: number;
   /** Чому не вдалося записати самому. */
   auto_error?: string;
+  /** Платіж кредиту: після end_date його немає. */
+  loan_id?: string;
+  end_date?: string;
 }
 
 export const getTemplatesApi = async (): Promise<OperationTemplate[]> => {

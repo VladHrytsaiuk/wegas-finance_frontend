@@ -354,7 +354,10 @@ export default function MobileStatistics() {
       <LargestList flow={flow} filters={filters} categories={categories} />
       {flow === "expense" && (
         <Group>
-          <Row to="/week" title="Підсумок тижня" subtitle="Куди пішло, що вийшло краще й що попереду" wrapSubtitle chevron />
+          <Row to="/week" title="Підсумок тижня" chevron />
+          <Row to="/month" title="Підсумок місяця" chevron />
+          <Row to="/year" title="Підсумок року" chevron />
+          <Row to="/forecast" title="Прогноз залишку" chevron />
         </Group>
       )}
     </>

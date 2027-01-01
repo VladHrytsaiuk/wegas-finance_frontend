@@ -15,6 +15,8 @@ export interface UserProfile {
   has_password?: boolean;
   has_pin?: boolean;
   has_passkeys?: boolean;
+  /** Коли зітреться акаунт; 0 — не видаляється, поля немає на старому сервері. */
+  delete_at?: number;
 }
 
 export interface UpdateUserData {
@@ -62,6 +64,14 @@ export const removePinApi = async (): Promise<{ status: string }> => {
   return response.data;
 };
 
+/** Видалити свій акаунт через 30 днів; повертає дату. */
+export const askDeletionApi = async (password: string) =>
+  (await api.post<{ delete_at: number }>("/users/me/deletion", { password })).data.delete_at;
+
+export const keepAccountApi = async () => {
+  await api.delete("/users/me/deletion");
+};
+
 // Видалити всі Passkeys
 export const removePasskeysApi = async (): Promise<{ status: string }> => {
   const response = await api.delete<{ status: string }>("/users/passkeys");
@@ -101,6 +111,11 @@ export const updateUserApi = async ({
 }: UpdateUserData): Promise<UserProfile> => {
   const response = await api.put<UserProfile>(`/users/${id}`, data);
   return response.data;
+};
+
+/** Вийти з родини у власну: рахунки з операціями переходять разом із людиною. */
+export const leaveFamilyApi = async () => {
+  await api.post("/family/leave");
 };
 
 // Видалити користувача з сім'ї

@@ -25,7 +25,7 @@ import { deleteBudgetApi } from "../../../services/apiBudgets";
 import { getTransactionsApi } from "../../../services/apiTransactions";
 import { formatMoney } from "../../../utils/helpers";
 import { BudgetSheet } from "./BudgetSheet";
-import { budgetLevel, budgetPercent, categoryBranch, daysLeftInMonth, LEVEL_COLOR } from "./budgets";
+import { budgetBranch, budgetLevel, budgetName, budgetPercent, daysLeft, LEVEL_COLOR } from "./budgets";
 
 // Один ліміт: скільки лишилось, як було раніше і з чого склалась сума.
 
@@ -58,21 +58,21 @@ export default function MobileBudget() {
   const queryClient = useQueryClient();
   const { language } = useSettings();
   const { owner: scopeOwner } = useMoneyScope();
-  const { budgets, isLoading, isMine, from, to } = useBudgets();
+  const { budgets, isLoading, isMine } = useBudgets();
   const owner = isMine ? scopeOwner : undefined;
   const categories = useCategories();
   const budget = budgets.find((b) => b.id === id);
-  usePageTitle(budget ? categoryLabel(categories, budget.category_id) : "Бюджети");
-  const branch = budget ? categoryBranch(categories, budget.category_id) : [];
-  const { months } = usePastMonths(budget?.category_id ?? "", budget?.currency ?? "", categories);
+  usePageTitle(budget ? budgetName(categories, budget) : "Бюджети");
+  const branch = budget ? budgetBranch(categories, budget.category_ids) : [];
+  const { months } = usePastMonths(budget?.category_ids ?? [], budget?.currency ?? "", categories);
   const [editing, setEditing] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
   const { data: operations } = useQuery({
-    queryKey: ["transactions", "budget", branch.join(","), from, owner ?? ""],
+    queryKey: ["transactions", "budget", branch.join(","), budget?.from, owner ?? ""],
     queryFn: () =>
-      getTransactionsApi({ type: "expense", category_id: branch, date_from: from, date_to: to, owner, limit: LIMIT }) as Promise<{
+      getTransactionsApi({ type: "expense", category_id: branch, date_from: budget?.from, date_to: budget?.to, owner, limit: LIMIT }) as Promise<{
         data: TransactionListItem[] | null;
       }>,
     enabled: !!budget && categories.length > 0,
@@ -101,13 +101,20 @@ export default function MobileBudget() {
 
   const category = categories.find((c) => c.id === budget.category_id);
   const level = budgetLevel(budget);
-  const left = budget.amount - budget.spent;
-  const days = daysLeftInMonth();
+  const left = budget.limit - budget.spent;
+  const yearly = budget.period === "year";
+  const days = daysLeft(budget.to);
+  // До кінця року рахувати по днях незручно: кажемо, скільки можна на місяць.
+  const perMonth = yearly && days > 45;
+  const share = left / (perMonth ? days / 30.4 : days);
   const money = (minor: number) => formatMoney(minor, budget.currency, language, false);
   const rows = operations?.data ?? [];
   const shown = showAll ? rows : rows.slice(0, SHOWN);
+  const several = budget.category_ids.length > 1;
+  // Річний ліміт чи ліміт із перенесенням з окремим місяцем не порівняти.
+  const comparable = !yearly && !budget.rollover;
   // Найдовша смужка — найбільший із місяців або сам ліміт.
-  const scale = Math.max(budget.amount, ...months.map((m) => m.total));
+  const scale = Math.max(comparable ? budget.amount : 1, ...months.map((m) => m.total));
 
   return (
     <Page>
@@ -134,32 +141,38 @@ export default function MobileBudget() {
       <Body>
         <DetailHero
           tile={<Tile iconName={category?.icon} color={category?.color} size={48} />}
-          title={categoryLabel(categories, budget.category_id)}
-          meta={level === 2 ? "Ліміт перевищено на" : "Лишилось цього місяця"}
+          title={budgetName(categories, budget)}
+          meta={level === 2 ? "Ліміт перевищено на" : yearly ? "Лишилось цього року" : "Лишилось цього місяця"}
           amount={money(Math.abs(left))}
           tone={(["default", "warn", "danger"] as const)[level]}
           note={
             <Progress>
               <ProgressBar pct={budgetPercent(budget)} color={LEVEL_COLOR[level]} height={8} />
               <span>
-                Витрачено {money(budget.spent)} з {money(budget.amount)}
+                Витрачено {money(budget.spent)} з {money(budget.limit)}
               </span>
             </Progress>
           }
         />
 
-        {left > 0 && days > 1 && (
+        {((left > 0 && days > 1) || budget.carry > 0 || several) && (
           <Group>
-            <Row
-              title="Можна витрачати на день"
-              subtitle="Щоб вистачило до кінця місяця"
-              trailing={<Amount>{money(left / days)}</Amount>}
-            />
+            {left > 0 && days > 1 && (
+              <Row
+                title={perMonth ? "Можна витрачати на місяць" : "Можна витрачати на день"}
+                subtitle={yearly ? "Щоб вистачило до кінця року" : "Щоб вистачило до кінця місяця"}
+                trailing={<Amount>{money(share)}</Amount>}
+              />
+            )}
+            {budget.carry > 0 && (
+              <Row title="Перенесено" subtitle={`Невитрачене раніше, понад ${money(budget.amount)}`} trailing={<Amount>{money(budget.carry)}</Amount>} />
+            )}
+            {several && <Row title="Категорії" subtitle={budget.category_ids.map((c) => categoryLabel(categories, c)).filter(Boolean).join(", ")} wrapSubtitle />}
           </Group>
         )}
 
         {rows.length > 0 && (
-          <Section title="Витрати цього місяця">
+          <Section title={yearly ? "Витрати цього року" : "Витрати цього місяця"}>
             <Group>
               {shown.map((tx) => (
                 <TxRow
@@ -173,7 +186,7 @@ export default function MobileBudget() {
               {rows.length > SHOWN && (
                 <Row
                   onClick={() => setShowAll((v) => !v)}
-                  title={<MoreLabel>{showAll ? "Згорнути" : `Показати всі ${rows.length}`}</MoreLabel>}
+                  title={<MoreLabel>{showAll ? "Згорнути" : rows.length === LIMIT ? `Показати останні ${LIMIT}` : `Показати всі ${rows.length}`}</MoreLabel>}
                 />
               )}
             </Group>
@@ -189,13 +202,13 @@ export default function MobileBudget() {
                   title={monthName(m.month)}
                   subtitle={
                     <Past>
-                      <ProgressBar pct={(m.total / scale) * 100} color={m.total > budget.amount ? "var(--m-warn)" : "var(--m-chart-before)"} />
+                      <ProgressBar pct={(m.total / scale) * 100} color={comparable && m.total > budget.amount ? "var(--m-warn)" : "var(--m-chart-before)"} />
                     </Past>
                   }
                   trailing={
                     <>
                       <Amount style={{ minWidth: 84 }}>{money(m.total)}</Amount>
-                      {m.total > budget.amount && <Meta>понад ліміт</Meta>}
+                      {comparable && m.total > budget.amount && <Meta>понад ліміт</Meta>}
                     </>
                   }
                 />

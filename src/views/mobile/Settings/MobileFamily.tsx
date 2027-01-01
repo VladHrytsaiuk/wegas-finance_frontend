@@ -1,13 +1,14 @@
 import { useCallback, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { HiOutlineLink, HiPlus } from "react-icons/hi2";
+import { HiOutlineArrowRightOnRectangle, HiOutlineLink, HiPlus } from "react-icons/hi2";
 import styled from "styled-components";
 
 import { usePageTitle } from "../../../hooks/usePageTitle";
 import { useUserRole } from "../../../hooks/useUserRole";
 import { useWebSocketAuth } from "../../../hooks/useWebSocketAuth";
-import { getUsersApi, type UserProfile } from "../../../services/apiUsers";
+import { getUsersApi, leaveFamilyApi, type UserProfile } from "../../../services/apiUsers";
+import { clearSavedQueries } from "../../../offline/savedQueries";
 import { AvatarFace } from "../../../mobile/ui/Avatar";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
@@ -18,7 +19,7 @@ import { InviteSheet } from "./InviteSheet";
 import { JoinSheet } from "./JoinSheet";
 import { MemberSheet } from "./MemberSheet";
 import { SettingsScreen } from "./SettingsScreen";
-import { roleOf } from "./family";
+import { deletionDay, errorText, roleOf } from "./family";
 import { Empty } from "../../../mobile/ui/Empty";
 
 // Родина: учасники з ролями; адмін додає (вручну чи за кодом), змінює й вилучає.
@@ -44,10 +45,21 @@ export default function MobileFamily() {
   const [adding, setAdding] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [joining, setJoining] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [editing, setEditing] = useState<UserProfile | null>(null);
 
   const { data = [], isLoading } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
   const members = Array.isArray(data) ? data : [];
+
+  const leave = useMutation({
+    mutationFn: leaveFamilyApi,
+    onSuccess: () => {
+      // Збережене на пристрої — дані старої родини.
+      clearSavedQueries();
+      window.location.assign("/");
+    },
+    onError: (err) => toast.error(errorText(err, "Не вдалося вийти з родини")),
+  });
 
   // Хтось приєднався за кодом — оновлюємо список і закриваємо код.
   const onMessage = useCallback(
@@ -93,7 +105,7 @@ export default function MobileFamily() {
                     </Avatar>
                   }
                   title={self ? `${member.name} (ви)` : member.name}
-                  subtitle={member.email}
+                  subtitle={member.delete_at ? `Акаунт буде видалено ${deletionDay(member.delete_at)}` : member.email}
                   trailing={<Meta>{role.label}</Meta>}
                   chevron={canManageTeam}
                 />
@@ -110,6 +122,14 @@ export default function MobileFamily() {
           title="Приєднатися до родини за кодом"
           chevron
         />
+        {members.length > 1 && me?.role_id !== "child" && (
+          <Row
+            onClick={leave.isPending ? undefined : () => setLeaving(true)}
+            leading={<Tile icon={<HiOutlineArrowRightOnRectangle size={18} />} tint="gray" size={30} />}
+            title={<span style={{ color: "var(--m-danger)" }}>Вийти з родини</span>}
+            trailing={leave.isPending ? <Meta>…</Meta> : undefined}
+          />
+        )}
       </Group>
 
       <ConfirmSheet
@@ -120,6 +140,12 @@ export default function MobileFamily() {
           { label: "Запросити за кодом", onSelect: () => setInviting(true) },
           { label: "Створити вручну", onSelect: () => setAdding(true) },
         ]}
+      />
+      <ConfirmSheet
+        open={leaving}
+        onOpenChange={setLeaving}
+        message="Вийти з родини? Ваші рахунки з усіма операціями, особисті ліміти, цілі, активи й чеки перейдуть із вами. Сімейні ліміти й чужі рахунки лишаться родині."
+        actions={[{ label: "Вийти", destructive: true, onSelect: () => leave.mutate() }]}
       />
       {adding && <MemberSheet open={adding} onOpenChange={(open) => !open && setAdding(false)} />}
       {editing && (

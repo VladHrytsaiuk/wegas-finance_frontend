@@ -5,7 +5,7 @@ import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 // API
-import { uploadBankStatementApi } from "../../services/apiImport";
+import { uploadBankStatementApi, type StatementMapping, type StatementTable } from "../../services/apiImport";
 import { batchCreateTransactionsApi } from "../../services/apiTransactions";
 import { getCategoriesApi } from "../../services/apiCategories";
 import { createCounterpartyApi, getCounterpartiesApi } from "../../services/apiCounterparties";
@@ -65,7 +65,10 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
   }, [account]);
 
   // State
-  const [step, setStep] = useState<"upload" | "preview">("upload");
+  const [step, setStep] = useState<"upload" | "columns" | "preview">("upload");
+  const [table, setTable] = useState<StatementTable | null>(null);
+  const [left, setLeft] = useState({ unread: 0, otherCurrency: 0 });
+  const lastFile = useRef<File>(undefined);
 
   // Ініціалізуємо state одразу правильним банком або дефолтним (privatbank)
   const [bankType, setBankType] = useState<"privatbank" | "monobank">(
@@ -122,14 +125,27 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
 
   // --- Actions ---
 
-  const processFile = async (file: File) => {
+  /** mapping — колонки незнайомого файлу; "ask" — показати їх, навіть якщо формат відомий. */
+  const processFile = async (file: File, mapping?: StatementMapping | "ask") => {
+    lastFile.current = file;
     setIsLoading(true);
     setFailed(false);
     try {
       await waitForNextPaint();
 
       // Використовуємо account.id
-      const data = await uploadBankStatementApi(account.id, autoDetect ? "auto" : bankType, file);
+      const data = await uploadBankStatementApi(
+        account.id,
+        mapping === "ask" ? "table" : autoDetect ? "auto" : bankType,
+        file,
+        mapping === "ask" ? undefined : mapping,
+      );
+      if (data.table) {
+        setTable(data.table);
+        setStep("columns");
+        return;
+      }
+      setLeft({ unread: data.unread ?? 0, otherCurrency: data.other_currency ?? 0 });
       if (data.bank_type) setDetectedBank({ bank: data.bank_type, corrected: !!data.bank_corrected });
 
       // Загальну «Інше» сервер міг щойно створити: тоді її ще немає в нашому списку
@@ -175,6 +191,10 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const readColumns = (mapping: StatementMapping | "ask") => {
+    if (lastFile.current) void processFile(lastFile.current, mapping);
   };
 
   const handleToggle = (idx: number) => {
@@ -326,6 +346,9 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
       step,
       bankType,
       detectedBank,
+      table,
+      left,
+      isSpreadsheet: /\.(csv|xlsx?)$/i.test(lastFile.current?.name ?? ""),
       isLoading,
       failed,
       ready: categoriesReady && counterpartiesReady,
@@ -353,6 +376,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
       setEditingTx,
       setDuplicatePreview,
       processFile,
+      readColumns,
       handleToggle,
       handleToggleAll,
       handleFillEmptyCategories,

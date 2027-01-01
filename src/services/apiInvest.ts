@@ -740,6 +740,8 @@ export interface BackupCheck {
   size: number;
   ok: boolean;
   error: string;
+  /** Коли копію разом із фото покладено поза сервером; 0 — ще ні. */
+  outside_at?: number;
 }
 
 const get = async <T>(url: string, params?: object) => (await api.get<T>(url, { params })).data;
@@ -838,4 +840,4 @@ export const syncConnectionApi = (id: string) => send<void>("post", `/invest/con
 export const getInvestSettingsApi = () => get<InvestSettings>("/invest/settings");
 export const saveInvestSettingsApi = (data: InvestSettingsInput) => send<InvestSettings>("put", "/invest/settings", data);
 export const getInvestHistoryApi = (limit = 100) => list<InvestHistoryItem>("/invest/history", { limit });
-export const getInvestBackupApi = () => get<{ last: BackupCheck | null; last_good: BackupCheck | null; count: number }>("/invest/backup");
+export const getInvestBackupApi = () => get<{ last: BackupCheck | null; last_good: BackupCheck | null; count: number; outside?: BackupCheck | null; outside_failed?: boolean }>("/invest/backup");

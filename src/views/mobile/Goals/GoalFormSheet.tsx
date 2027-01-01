@@ -113,26 +113,34 @@ interface GoalFormSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingGoal?: Goal | null;
+  /** Нова ціль із уже відомого: наприклад, із бажання. */
+  draft?: Partial<Pick<Goal, "name" | "target_amount" | "external_link" | "visibility" | "hidden_from">> & {
+    currency?: string;
+  };
+  onCreated?: (goalId: string) => void;
 }
 
 export function GoalFormSheet({
   open,
   onOpenChange,
   editingGoal,
+  draft,
+  onCreated,
 }: GoalFormSheetProps) {
+  const from = editingGoal ?? draft;
   const { language } = useSettings();
   const { user: me } = useUserRole();
   const photoInput = useRef<HTMLInputElement>(null);
   const isEdit = !!editingGoal;
 
-  const [name, setName] = useState(editingGoal?.name ?? "");
+  const [name, setName] = useState(from?.name ?? "");
   const [amount, setAmount] = useState(
-    editingGoal
-      ? moneyInput(editingGoal.target_amount)
+    from?.target_amount
+      ? moneyInput(from.target_amount)
       : "",
   );
   const [currency, setCurrency] = useState<string>(
-    editingGoal?.currency ?? "UAH",
+    from?.currency ?? "UAH",
   );
   const [deadline, setDeadline] = useState(
     editingGoal?.date_deadline
@@ -143,17 +151,17 @@ export function GoalFormSheet({
   const [newAccountName, setNewAccountName] = useState("");
   const [existingAccountId, setExistingAccountId] = useState("");
   const [visibility, setVisibility] = useState<"public" | "private">(
-    editingGoal?.visibility ?? "public",
+    from?.visibility ?? "public",
   );
   const [hiddenFrom, setHiddenFrom] = useState<string[]>(
-    editingGoal?.hidden_from
-      ? editingGoal.hidden_from.split(",").filter(Boolean)
+    from?.hidden_from
+      ? from.hidden_from.split(",").filter(Boolean)
       : [],
   );
   const [description, setDescription] = useState(
     editingGoal?.description ?? "",
   );
-  const [link, setLink] = useState(editingGoal?.external_link ?? "");
+  const [link, setLink] = useState(from?.external_link ?? "");
   const [color, setColor] = useState(editingGoal?.color || "#10b981");
   const [icon, setIcon] = useState(editingGoal?.icon || "HiStar");
   const [photoFile, setPhotoFile] = useState<File | null>(null);
@@ -179,7 +187,10 @@ export function GoalFormSheet({
   const members = users.filter((u) => u.id !== me?.id);
 
   const { submit, isLoading } = useCreateGoal(
-    () => onOpenChange(false),
+    (goalId) => {
+      if (!isEdit) onCreated?.(goalId);
+      onOpenChange(false);
+    },
     editingGoal,
   );
 

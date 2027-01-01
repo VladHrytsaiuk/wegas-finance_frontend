@@ -77,17 +77,18 @@ interface HeadProps {
   title: string;
   onPrev?: () => void;
   onNext?: () => void;
+  unit?: "місяць" | "рік";
 }
 
-export function MonthHead({ title, onPrev, onNext }: HeadProps) {
+export function MonthHead({ title, onPrev, onNext, unit = "місяць" }: HeadProps) {
   return (
     <Head>
       <Title aria-live="polite">{title}</Title>
       <Steps>
-        <Step aria-label="Попередній місяць" disabled={!onPrev} onClick={onPrev}>
+        <Step aria-label={`Попередній ${unit}`} disabled={!onPrev} onClick={onPrev}>
           <HiChevronLeft size={22} aria-hidden="true" />
         </Step>
-        <Step aria-label="Наступний місяць" disabled={!onNext} onClick={onNext}>
+        <Step aria-label={`Наступний ${unit}`} disabled={!onNext} onClick={onNext}>
           <HiChevronRight size={22} aria-hidden="true" />
         </Step>
       </Steps>

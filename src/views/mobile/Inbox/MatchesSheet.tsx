@@ -13,6 +13,7 @@ import { Group, Meta, Row } from "../../../mobile/ui/Group";
 import { PrimaryButton, Sheet } from "../../../mobile/ui/Sheet";
 import { linkInboxMatchesApi, type InboxEntry, type InboxMatch } from "../../../services/apiInbox";
 import { formatMoney } from "../../../utils/helpers";
+import { afterReceipt } from "./afterReceipt";
 import { receiptTitle } from "./inboxLabels";
 
 // Чеки, для яких операція знайшлась однозначно: людина переглядає пари й
@@ -63,6 +64,7 @@ export function MatchesSheet({ matches, entries, onClose }: Props) {
     },
     onError: () => toast.error("Не вдалося звʼязати чеки"),
     onSettled: () => {
+      void afterReceipt(queryClient, chosen.map((m) => m.transaction_id));
       for (const key of ["inbox", "transactions", "transactions-infinite", "transaction", "stats"]) queryClient.invalidateQueries({ queryKey: [key] });
     },
   });

@@ -1,17 +1,18 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { endOfMonth, startOfMonth, subMonths } from "date-fns";
 
-import { getBudgetsApi } from "../../services/apiBudgets";
+import { getBudgetDayApi, getBudgetsApi } from "../../services/apiBudgets";
 import { getCategoriesApi } from "../../services/apiCategories";
 import { statsService } from "../../services/apiStats";
 import type { Category } from "../../types";
-import { categoryBranch } from "../../views/mobile/Budgets/budgets";
+import { budgetBranch, budgetMonth } from "../../views/mobile/Budgets/budgets";
 import { useMoneyScope } from "../useMoneyScope";
 
-/** Ліміти цього місяця: сімейні або особисті, залежно від «Сімʼя / Моє». */
+/** Ліміти за нинішній місяць чи рік: сімейні або особисті, залежно від «Сімʼя / Моє». */
 export function useBudgets() {
   const { isMine } = useMoneyScope();
   const now = new Date();
+  // Період рахує сервер; межі потрібні лише старому серверу.
   const from = startOfMonth(now).getTime();
   const to = endOfMonth(now).getTime();
   const query = useQuery({
@@ -19,7 +20,13 @@ export function useBudgets() {
     queryKey: ["stats", "budgets", isMine, from],
     queryFn: () => getBudgetsApi({ from, to, personal: isMine }),
   });
-  return { budgets: query.data ?? [], isLoading: query.isLoading, isSuccess: query.isSuccess, isMine, from, to };
+  return { budgets: query.data ?? [], isLoading: query.isLoading, isSuccess: query.isSuccess, isMine };
+}
+
+/** Число, з якого починається бюджетний місяць. supported: сервер уже вміє нові ліміти. */
+export function useBudgetDay() {
+  const { data, isSuccess } = useQuery({ queryKey: ["stats", "budgets", "day"], queryFn: getBudgetDayApi, staleTime: 60_000, retry: false });
+  return { startDay: data ?? 1, supported: isSuccess };
 }
 
 export function useCategories() {
@@ -29,28 +36,27 @@ export function useCategories() {
 
 const MONTHS = 3;
 
-/** Витрати категорії (з підкатегоріями) за три попередні місяці, новіші спершу. */
-export function usePastMonths(categoryId: string, currency: string, categories: Category[]) {
+/** Витрати категорій (з підкатегоріями) за три попередні місяці, новіші спершу. */
+export function usePastMonths(categoryIds: string[], currency: string, categories: Category[]) {
   // Ліміти бувають сімейні або свої: гроші іншої людини тут ні до чого.
   const { isMine, owner: scopeOwner } = useMoneyScope();
   const owner = isMine ? scopeOwner : undefined;
-  const now = new Date();
-  const branch = new Set(categoryBranch(categories, categoryId));
+  const { startDay } = useBudgetDay();
+  const current = budgetMonth(startDay, new Date()).from;
+  const branch = new Set(budgetBranch(categories, categoryIds));
   return useQueries({
     queries: Array.from({ length: MONTHS }, (_, i) => {
-      const month = subMonths(startOfMonth(now), i + 1);
-      const from = month.getTime();
-      const to = endOfMonth(month).getTime();
+      const { from, to } = budgetMonth(startDay, subMonths(current, i + 1));
       return {
         // Той самий запит, що й у «Статистиці».
         queryKey: ["stats", "mobile-top", "expense", "category", from, to, "", owner ?? "", currency],
         queryFn: () => statsService.getTopStats("expense", "category", { from, to, accountIds: [], currency, owner }, 0),
-        enabled: !!categoryId,
+        enabled: categoryIds.length > 0,
       };
     }),
     combine: (results) => {
       const months = results.map((r, i) => ({
-        month: subMonths(startOfMonth(now), i + 1).getTime(),
+        month: subMonths(current, i + 1).getTime(),
         total: (r.data ?? []).reduce((sum, row) => sum + (row.id && branch.has(row.id) ? row.total : 0), 0),
         // Місяць, коли обліку ще не вели, середнього не занижує.
         hasData: (r.data ?? []).length > 0,

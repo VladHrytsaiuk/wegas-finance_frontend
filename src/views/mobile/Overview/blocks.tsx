@@ -32,6 +32,7 @@ import { Section, SectionAction, Group, Row, Meta } from "../../../mobile/ui/Gro
 import { MoneyText, ProgressBar } from "../../../mobile/ui/Page";
 import { Tile } from "../../../mobile/ui/Tile";
 import { TxRow } from "../../../mobile/ui/TxRow";
+import { useBudgetDay } from "../../../hooks/Budgets/useBudgets";
 import { BudgetRow } from "../Budgets/BudgetRow";
 import { byFullness } from "../Budgets/budgets";
 import { REMINDER_ICONS } from "../Reminders/reminders";
@@ -356,9 +357,10 @@ export function AttentionList({ data, taken }: BlockProps & { taken?: TakenByHas
 
 /** Найповніші ліміти місяця: тут видно і скільки лишилось, і де вже забагато. */
 export function BudgetList({ data, limit = 3 }: BlockProps & { limit?: number }) {
+  const { startDay } = useBudgetDay();
   if (data.budgets.length === 0) return null;
   return (
-    <Section title="Бюджети" period={thisMonth(data.language)} action={<SectionAction to="/budgets">Усі</SectionAction>}>
+    <Section title="Бюджети" period={startDay === 1 ? thisMonth(data.language) : undefined} action={<SectionAction to="/budgets">Усі</SectionAction>}>
       <Group>
         {byFullness(data.budgets)
           .slice(0, limit)

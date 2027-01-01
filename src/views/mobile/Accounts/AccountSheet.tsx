@@ -10,6 +10,7 @@ import { useBanks } from "../../../hooks/useBanks";
 import { useUserRole } from "../../../hooks/useUserRole";
 import {
   createAccountApi,
+  setAccountCreditApi,
   updateAccountApi,
   type Account,
   type AccountPayload,
@@ -39,6 +40,9 @@ const MODES = [
   { value: "savings" as Mode, label: "Накопичення" },
 ];
 const GOAL_NOTE = "Якщо прив'язати ціль, баланс рахунку стане прогресом цілі.";
+// Так закінчують пільговий період українські банки; своє число можна вибрати зі списку.
+const GRACE = [0, 31, 25, 20, 15, 10, 5];
+const graceLabel = (day: number) => (day === 0 ? "Немає" : day === 31 ? "До кінця наступного місяця" : `До ${day}-го наступного місяця`);
 const PAYMENTS = [{ value: "", label: "Інша" }, ...PAYMENT_SYSTEMS];
 
 const modeOf = (account?: Account): Mode =>
@@ -89,7 +93,9 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
   const [ownerId, setOwnerId] = useState(account?.user_id ?? "");
   const [storageTypeId, setStorageTypeId] = useState(account?.storage_type_id ?? "");
   const [goalId, setGoalId] = useState(account?.goal_id ?? "");
-  const [pick, setPick] = useState<null | "skin" | "owner" | "storage" | "goal">(null);
+  const [limit, setLimit] = useState(account?.credit_limit ? moneyInput(account.credit_limit) : "");
+  const [grace, setGrace] = useState(account?.grace_day ?? 31);
+  const [pick, setPick] = useState<null | "grace" | "skin" | "owner" | "storage" | "goal">(null);
   const [newType, setNewType] = useState("");
   const [pendingMode, setPendingMode] = useState<Mode | null>(null);
 
@@ -111,7 +117,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
   };
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const data = {
         name: name.trim(),
         type: (mode === "savings" ? "piggy_bank" : mode) as Account["type"],
@@ -127,7 +133,13 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
         payment_system: mode === "card" ? paymentSystem : "",
         user_id: ownerId || undefined,
       };
-      return account ? updateAccountApi({ ...data, id: account.id }) : createAccountApi(data as unknown as AccountPayload);
+      const saved = await (account ? updateAccountApi({ ...data, id: account.id }) : createAccountApi(data as unknown as AccountPayload));
+      const newLimit = mode === "card" ? parseMinor(limit) : 0;
+      const newGrace = newLimit ? grace : 0;
+      // Новий рахунок уже є: через ліміт його не створюємо вдруге.
+      if (newLimit !== (account?.credit_limit ?? 0) || newGrace !== (account?.grace_day ?? 0))
+        await setAccountCreditApi(saved.id, newLimit, newGrace).catch(() => toast.error("Рахунок збережено, а кредитний ліміт — ні. Спробуйте змінити його ще раз"));
+      return saved;
     },
     onSuccess: (saved) => {
       toast.success(editing ? "Рахунок оновлено" : "Рахунок створено");
@@ -287,6 +299,21 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
         </Section>
       )}
 
+      {mode === "card" && (
+        <Section caption="Кредитна картка">
+          <Group>
+            <Row
+              title="Кредитний ліміт"
+              trailing={<RowInput aria-label="Кредитний ліміт" inputMode="decimal" placeholder="Немає" {...numberField(limit, setLimit)} />}
+            />
+            {parseMinor(limit) > 0 && <Row onClick={() => setPick("grace")} title="Без відсотків" trailing={<Meta>{graceLabel(grace)}</Meta>} chevron />}
+          </Group>
+          {parseMinor(limit) > 0 && (
+            <Footnote>{synced ? "Банк рахує ліміт у балансі, тож борг побачите на екрані рахунку." : "Борг на картці пишіть балансом із мінусом."}</Footnote>
+          )}
+        </Section>
+      )}
+
       {mode === "cash" && (
         <Section caption="Колір">
           <ColorSwatches color={color} onChange={setColor} />
@@ -424,6 +451,13 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
             ))}
         </Group>
       </Sheet>
+
+      <ConfirmSheet
+        open={pick === "grace"}
+        onOpenChange={(o) => !o && setPick(null)}
+        message="До якого дня повернути витрати місяця, щоб не платити відсотків"
+        actions={GRACE.map((day) => ({ label: day === grace ? `✓ ${graceLabel(day)}` : graceLabel(day), onSelect: () => setGrace(day) }))}
+      />
 
       <ConfirmSheet
         open={!!pendingMode}

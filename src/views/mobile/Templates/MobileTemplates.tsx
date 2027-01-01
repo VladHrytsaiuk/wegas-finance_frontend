@@ -80,6 +80,7 @@ export default function MobileTemplates() {
   const using = templates.find((t) => t.id === use);
   const editing = templates.find((t) => t.id === edit);
 
+  const change = (t: OperationTemplate) => (t.loan_id ? navigate(`/loans/${t.loan_id}`) : setEdit(t.id));
   const row = (t: OperationTemplate) => {
     const account = accounts.find((a) => a.id === t.account_id);
     const where = [t.type === "transfer" ? accounts.find((a) => a.id === t.target_account_id)?.name : categoryLabel(categories as Category[], t.category_id), account?.name].filter(Boolean);
@@ -88,14 +89,14 @@ export default function MobileTemplates() {
       <RowLine key={t.id}>
         <Row
           // Операції такої картки завантажує банк: записувати нічого, можна лише змінити.
-          onClick={() => (account?.is_synced ? setEdit(t.id) : setUse(t.id))}
+          onClick={() => (account?.is_synced ? change(t) : setUse(t.id))}
           leading={<TemplateTile template={t} />}
           title={t.title}
           subtitle={t.auto_error ? <Warn>{t.auto_error}</Warn> : when || where.join(", ")}
           wrapSubtitle
           trailing={t.amount > 0 && <Amount $tone={t.type === "income" ? "income" : "default"}>{formatMoney(t.amount, account?.currency ?? currency, language, t.amount % 100 !== 0)}</Amount>}
         />
-        <TemplateMenu template={t} onEdit={() => setEdit(t.id)} />
+        <TemplateMenu template={t} onEdit={() => change(t)} />
       </RowLine>
     );
   };

@@ -69,6 +69,8 @@ import { Tile } from "../../../mobile/ui/Tile";
 import { AddSheet } from "../AddSheet/AddSheet";
 import { CategoryPicker } from "../AddSheet/Pickers";
 import { useAsked } from "../../../hooks/useAsked";
+import { AssetOffers } from "../Assets/AssetOffers";
+import { afterReceipt } from "../Inbox/afterReceipt";
 import { ingestReceiptFileApi, linkInboxTransactionApi } from "../../../services/apiInbox";
 import { useCategoryReview } from "../../../hooks/useCategoryReview";
 import { hasUnsavedEdit } from "../AddSheet/draft";
@@ -351,7 +353,10 @@ export default function MobileTransaction({ id }: { id?: string }) {
     },
     onSuccess: ({ entry, linked }) => {
       refresh();
-      if (linked) return void toast.success("Чек додано");
+      if (linked) {
+        void afterReceipt(queryClient, [transactionId]);
+        return void toast.success("Чек додано");
+      }
       toast.error(entry.status === "linked" ? "Цей чек уже належить іншій операції" : "Чек не збігається з цією операцією. Він чекає в «Чеках»");
       navigate(`/inbox/${entry.id}`);
     },
@@ -701,6 +706,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
                     ? ` · ${tx.mileage.toLocaleString("uk-UA")} км`
                     : ""}
                   {tx.is_service && " · планове ТО"}
+                  {!!tx.liters && ` · ${tx.liters.toLocaleString("uk-UA")} л${tx.full_tank ? ", повний бак" : ""}`}
                 </Meta>
               }
             />
@@ -784,6 +790,8 @@ export default function MobileTransaction({ id }: { id?: string }) {
             if (files.length) attach(files);
           }}
         />
+
+        {receiptSources.length > 0 && type === "expense" && <AssetOffers transactionId={transactionId} />}
 
         {items.length > 0 && (
           <Section caption={`Товари · ${items.length}`}>
