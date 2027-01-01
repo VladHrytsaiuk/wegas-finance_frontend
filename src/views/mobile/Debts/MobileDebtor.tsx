@@ -165,7 +165,7 @@ export default function MobileDebtor() {
 
   // Борг рахується у валюті рахунку, тож і повертати, і списувати його треба
   // з рахунку в тій самій валюті.
-  const openAccounts = accounts.filter((a) => !a.is_group && !a.is_archived);
+  const openAccounts = accounts.filter((a) => !a.is_group && !a.is_archived && !a.closed);
   const accountIn = (currency: string) =>
     openAccounts.find((a) => a.currency === currency && !a.is_synced) ??
     openAccounts.find((a) => a.currency === currency);

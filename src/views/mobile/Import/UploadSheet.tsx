@@ -189,7 +189,7 @@ export function UploadSheet({ open, onOpenChange, dropped }: Props) {
 
   if (statement) {
     const { bank_type, cards, card_ends = [], suggested } = statement.found;
-    const usable = accounts.filter((a) => !a.is_group && !a.is_archived);
+    const usable = accounts.filter((a) => !a.is_group && !a.is_archived && !a.closed);
     const likely = usable.filter((a) => suggested.includes(a.id));
     const others = usable.filter((a) => !suggested.includes(a.id));
     const row = (a: Account) => (

@@ -571,7 +571,7 @@ export default function DesktopOperations() {
           onOpenChange={setFiltersOpen}
           value={filters}
           onChange={setFilters}
-          accounts={owner ? accounts.filter((a) => a.user_id === owner || filters.accounts.includes(a.id)) : accounts}
+          accounts={accounts.filter((a) => !a.closed && (!owner || a.user_id === owner || filters.accounts.includes(a.id)))}
           users={users}
           meId={user?.id}
           categories={categories as Category[]}

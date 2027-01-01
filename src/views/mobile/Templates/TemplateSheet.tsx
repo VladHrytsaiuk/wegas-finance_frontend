@@ -273,7 +273,7 @@ export function TemplateSheet({ template, initial, asPayment, onClose }: Props) 
         open={picker === "account" || picker === "target"}
         onOpenChange={(open) => !open && setPicker(null)}
         title={picker === "target" ? "Куди" : isTransfer ? "Звідки" : "Рахунок"}
-        accounts={picker === "target" ? accounts.filter((a) => a.id !== form.account_id) : accounts}
+        accounts={accounts.filter((a) => (picker === "target" ? a.id !== form.account_id : !a.closed))}
         users={users}
         currentUserId={user?.id}
         value={picker === "target" ? form.target_account_id : form.account_id}

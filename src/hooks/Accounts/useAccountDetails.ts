@@ -11,6 +11,7 @@ import {
   getAccountTurnoverApi,
   updateAccountApi,
   deleteAccountApi,
+  type Account,
 } from "../../services/apiAccounts";
 import { getTransactionsApi } from "../../services/apiTransactions";
 import { getUsersApi } from "../../services/apiUsers";
@@ -63,10 +64,12 @@ export function useAccountDetails() {
     queryFn: getCategoriesApi,
   });
 
+  // Чужий закритий рахунок: сервер віддає лише залишок, решту не питаємо.
+  const closed = (account ?? queryClient.getQueryData<Account[]>(["accounts"])?.find((a) => a.id === accountId))?.closed;
   const { data: recentRes, isLoading: txLoading } = useQuery({
     queryKey: ["transactions", accountId, "recent"],
     queryFn: () => getTransactionsApi({ account_id: accountId, limit: 6 }),
-    enabled: !!accountId,
+    enabled: !!accountId && !closed,
   });
 
   const [monthFrom, monthTo] = useMemo(() => {
@@ -76,7 +79,7 @@ export function useAccountDetails() {
   const { data: monthlyStats = NO_TURNOVER } = useQuery({
     queryKey: ["transactions", accountId, "turnover", monthFrom],
     queryFn: () => getAccountTurnoverApi(accountId!, monthFrom, monthTo),
-    enabled: !!accountId,
+    enabled: !!accountId && !closed,
   });
 
   const recentTransactions = Array.isArray(recentRes)

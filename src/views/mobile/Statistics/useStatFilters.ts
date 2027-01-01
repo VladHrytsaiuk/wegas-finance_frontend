@@ -23,7 +23,9 @@ export function useStatFilters() {
   const { period, setPeriod, custom, setCustom, range } = usePeriodParam("30d");
   const [accountsParam, setAccountsParam] = useUrlState<string>("accounts", "");
   const accountIds = useMemo(() => (accountsParam ? accountsParam.split(",") : []), [accountsParam]);
-  const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
+  const { data: everyAccount = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
+  // Закритий власником рахунок у статистиці нічого не дасть.
+  const accounts = useMemo(() => everyAccount.filter((a) => !a.closed), [everyAccount]);
 
   const filter: StatsFilter = { from: range.from, to: range.to, accountIds, currency, owner };
   // Той самий відрізок раніше: з ним порівнюємо підсумок, графік і кожен рядок.

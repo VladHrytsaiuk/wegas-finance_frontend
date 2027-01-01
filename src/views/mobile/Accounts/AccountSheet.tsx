@@ -11,9 +11,11 @@ import { useUserRole } from "../../../hooks/useUserRole";
 import {
   createAccountApi,
   setAccountCreditApi,
+  setAccountVisibilityApi,
   updateAccountApi,
   type Account,
   type AccountPayload,
+  type AccountVisibility,
 } from "../../../services/apiAccounts";
 import type { Bank } from "../../../services/apiBanks";
 import { getGoalsApi } from "../../../services/apiGoals";
@@ -27,6 +29,7 @@ import { Group, Meta, Row, Section } from "../../../mobile/ui/Group";
 import { Segmented } from "../../../mobile/ui/Segmented";
 import { PrimaryButton, Sheet, SheetTextButton } from "../../../mobile/ui/Sheet";
 import { Tile } from "../../../mobile/ui/Tile";
+import { ACCESS } from "./access";
 import { numberField } from "../../../mobile/numberField";
 
 // Рахунок: створення й зміна. Картка (банк і вигляд, останні цифри, додаткові номери,
@@ -67,7 +70,7 @@ interface AccountSheetProps {
 
 export function AccountSheet({ open, onOpenChange, account, onCreated, nested }: AccountSheetProps) {
   const queryClient = useQueryClient();
-  const { role } = useUserRole();
+  const { role, user } = useUserRole();
   const editing = !!account;
   const synced = !!account?.is_synced;
 
@@ -95,7 +98,8 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
   const [goalId, setGoalId] = useState(account?.goal_id ?? "");
   const [limit, setLimit] = useState(account?.credit_limit ? moneyInput(account.credit_limit) : "");
   const [grace, setGrace] = useState(account?.grace_day ?? 31);
-  const [pick, setPick] = useState<null | "grace" | "skin" | "owner" | "storage" | "goal">(null);
+  const [access, setAccess] = useState<AccountVisibility>(account?.visibility ?? "");
+  const [pick, setPick] = useState<null | "access" | "grace" | "skin" | "owner" | "storage" | "goal">(null);
   const [newType, setNewType] = useState("");
   const [pendingMode, setPendingMode] = useState<Mode | null>(null);
 
@@ -107,6 +111,9 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
   const goalRow = (
     <Row onClick={() => setPick("goal")} title="Ціль" trailing={<Meta>{selectedGoal?.name ?? "Без цілі"}</Meta>} chevron />
   );
+
+  // Закрити рахунок від родини може лише його власник.
+  const canClose = role !== "child" && users.length > 1 && (!ownerId || ownerId === user?.id) && (!account || account.visibility !== undefined);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["accounts"] });
@@ -139,6 +146,8 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
       // Новий рахунок уже є: через ліміт його не створюємо вдруге.
       if (newLimit !== (account?.credit_limit ?? 0) || newGrace !== (account?.grace_day ?? 0))
         await setAccountCreditApi(saved.id, newLimit, newGrace).catch(() => toast.error("Рахунок збережено, а кредитний ліміт — ні. Спробуйте змінити його ще раз"));
+      if (canClose && access !== (account?.visibility ?? ""))
+        await setAccountVisibilityApi(saved.id, access).catch(() => toast.error("Рахунок збережено, а доступ — ні. Спробуйте змінити його ще раз"));
       return saved;
     },
     onSuccess: (saved) => {
@@ -346,6 +355,7 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
         <Section>
           <Group>
             <Row onClick={() => setPick("owner")} title="Власник" trailing={<Meta>{owner?.name ?? "Я"}</Meta>} chevron />
+            {canClose && <Row onClick={() => setPick("access")} title="Хто бачить" trailing={<Meta>{ACCESS.find((a) => a.value === access)?.label}</Meta>} chevron />}
           </Group>
         </Section>
       )}
@@ -387,6 +397,23 @@ export function AccountSheet({ open, onOpenChange, account, onCreated, nested }:
               }}
               title={u.name}
               trailing={(ownerId || "") === u.id ? <Check /> : undefined}
+            />
+          ))}
+        </Group>
+      </Sheet>
+
+      <Sheet nested open={pick === "access"} onOpenChange={(o) => !o && setPick(null)} title="Хто бачить" hideCancel trailing={done}>
+        <Group>
+          {ACCESS.map((a) => (
+            <Row
+              key={a.value}
+              onClick={() => {
+                setAccess(a.value);
+                setPick(null);
+              }}
+              title={a.label}
+              subtitle={a.text}
+              trailing={access === a.value ? <Check /> : undefined}
             />
           ))}
         </Group>

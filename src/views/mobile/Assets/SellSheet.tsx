@@ -52,7 +52,7 @@ export function SellSheet({ asset, onClose }: { asset: Asset; onClose: () => voi
 
   // Картку з банком не чіпаємо: надходження туди прийде з виписки само.
   const accounts = useMemo(
-    () => allAccounts.filter((a) => !a.is_group && !a.is_archived && !a.is_synced),
+    () => allAccounts.filter((a) => !a.is_group && !a.is_archived && !a.is_synced && !a.closed),
     [allAccounts],
   );
   const categories = useMemo(() => (allCategories as Category[]).filter((c) => c.type === "income"), [allCategories]);

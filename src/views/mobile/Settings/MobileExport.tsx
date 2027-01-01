@@ -271,7 +271,7 @@ export default function MobileExport() {
       <AccountsFilterSheet
         open={accountsOpen}
         onOpenChange={setAccountsOpen}
-        accounts={accounts}
+        accounts={accounts.filter((a) => !a.closed)}
         users={users}
         meId={user?.id}
         value={accountIds}

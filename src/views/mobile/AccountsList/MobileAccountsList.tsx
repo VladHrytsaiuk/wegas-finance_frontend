@@ -31,6 +31,7 @@ import { Empty, NothingFound } from "../../../mobile/ui/Empty";
 import { ProgressBar, SortButton } from "../../../mobile/ui/Page";
 import { AccountTile } from "../../../mobile/accountTile";
 import { findBank } from "../../../mobile/bankLogo";
+import { ACCESS_NOTE } from "../Accounts/access";
 import { ACCOUNT_SECTIONS, accountSection } from "../../../mobile/accountSection";
 
 const HeadActions = styled.div`
@@ -135,6 +136,7 @@ function MobileAccountsList() {
     if (account.card_number) parts.push(`•• ${account.card_number.slice(-4)}`);
     if (account.is_synced) parts.push("синхронізується");
     if (account.out_of_total && !account.is_archived) parts.push("не в сумі на Огляді");
+    if (account.visibility && !account.closed) parts.push(ACCESS_NOTE[account.visibility]);
     // Рахунок іншого члена сім'ї — підписуємо, чий він.
     if (account.user_id && user?.id && account.user_id !== user.id) {
       const owner = members.find((m) => m.id === account.user_id);

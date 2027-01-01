@@ -217,7 +217,7 @@ export function ImportEditSheet({ open, onOpenChange, transaction, categories, c
         open={picker === "account"}
         onOpenChange={(o) => !o && setPicker(null)}
         title={incoming ? "З рахунку" : "На рахунок"}
-        accounts={accounts.filter((a) => !a.is_group && (a.id === transaction.target_account_id || (!a.is_archived && !a.is_synced)))}
+        accounts={accounts.filter((a) => !a.is_group && (a.id === transaction.target_account_id || (!a.is_archived && !a.is_synced && !a.closed)))}
         users={users}
         currentUserId={user?.id}
         value={targetId}

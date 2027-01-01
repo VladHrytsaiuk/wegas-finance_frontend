@@ -107,7 +107,7 @@ export const useImportModal = ({ account, onClose, autoDetect }: UseImportModalP
     queryFn: getCounterpartiesApi,
   });
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
-  const savingsAccounts = accounts.filter((item) => item.type === "piggy_bank" && !item.is_archived && item.currency === account.currency && item.id !== account.id);
+  const savingsAccounts = accounts.filter((item) => item.type === "piggy_bank" && !item.is_archived && !item.closed && item.currency === account.currency && item.id !== account.id);
   // Без названого рахунку переказ іде на скарбничку (округлення залишку).
   const hasSelectedTransfers = transactions.some((tx, index) => selectedIndices.has(index) && tx.type === "transfer" && !tx.target_account_id);
 

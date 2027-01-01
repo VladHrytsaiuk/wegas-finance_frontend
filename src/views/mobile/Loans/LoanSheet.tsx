@@ -73,7 +73,7 @@ export function LoanSheet({ loan, onClose, onSaved }: Props) {
   const { data: allCategories = [] } = useQuery({ queryKey: ["categories"], queryFn: getCategoriesApi });
   const { data: counterparties = [] } = useQuery({ queryKey: ["counterparties"], queryFn: getCounterpartiesApi });
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
-  const accounts = allAccounts.filter((a) => !a.is_group && !a.is_archived);
+  const accounts = allAccounts.filter((a) => !a.is_group && !a.is_archived && !a.closed);
   const account = accounts.find((a) => a.id === accountId);
   const categories = (allCategories as Category[]).filter((c) => c.type === "expense");
   // У каталозі вже є категорія для кредитів: її лишається змінити, якщо треба інша.

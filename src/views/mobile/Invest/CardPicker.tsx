@@ -49,7 +49,7 @@ interface Props {
 export function CardPicker({ open, onOpenChange, move, value, onPick, allowNone = true }: Props) {
   const { data: candidates = [], isLoading } = useCardCandidates(move, open);
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi, enabled: open });
-  const byHand = accounts.filter((a) => !a.is_synced && !a.is_archived && !a.is_group);
+  const byHand = accounts.filter((a) => !a.is_synced && !a.is_archived && !a.is_group && !a.closed);
   const byId = new Map(accounts.map((a) => [a.id, a]));
   const exactOnes = candidates.filter((c) => c.exact);
   const others = candidates.filter((c) => !c.exact).slice(0, 15);

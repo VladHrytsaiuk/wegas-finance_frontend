@@ -436,6 +436,8 @@ export default function MobileTransaction({ id }: { id?: string }) {
   const partner = isTransfer
     ? accounts.find((a) => a.id === tx.related_transaction?.account_id)
     : undefined;
+  // Переказ є, а другої половини сервер не показує: власник закрив той рахунок.
+  const noAccount = tx.transfer_related_id && !tx.related_transaction ? "Закритий рахунок" : "Видалений рахунок";
   const partnerAmount = Math.abs(tx.related_transaction?.amount ?? 0);
   const [fromAcc, toAcc] =
     type === "transfer_in" ? [partner, account] : [account, partner];
@@ -658,14 +660,14 @@ export default function MobileTransaction({ id }: { id?: string }) {
                   ) : undefined
                 }
                 title="Звідки"
-                trailing={<Meta>{fromAcc?.name ?? "Видалений рахунок"}</Meta>}
+                trailing={<Meta>{fromAcc?.name ?? noAccount}</Meta>}
               />
               <Row
                 leading={
                   toAcc ? <AccountTile account={toAcc} size={30} /> : undefined
                 }
                 title="Куди"
-                trailing={<Meta>{toAcc?.name ?? "Видалений рахунок"}</Meta>}
+                trailing={<Meta>{toAcc?.name ?? noAccount}</Meta>}
               />
             </>
           ) : (

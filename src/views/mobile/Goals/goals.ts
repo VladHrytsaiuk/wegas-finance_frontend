@@ -168,4 +168,4 @@ export function deadlineLabel(goal: GoalWithDoneStatus, stats: GoalStats) {
 
 /** Гроші цілі лежать у скарбничці чи готівці, ще не зайнятій іншою ціллю. */
 export const freeGoalAccounts = (accounts: Account[]) =>
-  accounts.filter((a) => !a.is_group && !a.is_archived && (a.type === "piggy_bank" || a.type === "cash") && !a.goal_id);
+  accounts.filter((a) => !a.is_group && !a.is_archived && !a.closed && (a.type === "piggy_bank" || a.type === "cash") && !a.goal_id);

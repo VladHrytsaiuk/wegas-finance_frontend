@@ -78,7 +78,7 @@ export default function MobilePhone() {
   const { data: state, isLoading, isError, refetch } = useQuery({ queryKey: ["phone"], queryFn: getPhoneApi });
   const { data: allAccounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: getUsersApi });
-  const accounts = allAccounts.filter((a) => !a.is_group && !a.is_archived);
+  const accounts = allAccounts.filter((a) => !a.is_group && !a.is_archived && !a.closed);
   const nameOf = (id: string) => allAccounts.find((a) => a.id === id)?.name;
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["phone"] });

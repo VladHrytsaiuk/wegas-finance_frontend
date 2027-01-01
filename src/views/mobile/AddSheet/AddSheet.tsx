@@ -556,9 +556,11 @@ export function AddSheet({
     [allAccounts, transaction],
   );
   const manualAccounts = useMemo(
-    () => accounts.filter((a) => !a.is_synced),
+    () => accounts.filter((a) => !a.is_synced && !a.closed),
     [accounts],
   );
+  // Із чужого закритого рахунку не платять, але переказати на нього можна.
+  const openAccounts = useMemo(() => accounts.filter((a) => !a.closed), [accounts]);
   const categories = useMemo(
     () =>
       (allCategories as Category[]).filter(
@@ -674,7 +676,7 @@ export function AddSheet({
     ? pickedAccountId
     : (suitable.find((a) => a.id === lastAccountId)?.id ??
       defaults[0]?.id ??
-      accounts[0]?.id ??
+      openAccounts[0]?.id ??
       "");
   // Категорія операції: обрана вручну, інакше та, на яку припадає більше товарів,
   // інакше звична для обраного магазину, інакше найчастіша.
@@ -957,7 +959,7 @@ export function AddSheet({
   });
 
   const minor = toMinor(amount);
-  const noAccounts = accountsLoaded && accounts.length === 0;
+  const noAccounts = accountsLoaded && openAccounts.length === 0;
   const ready = (() => {
     if (minor <= 0 || !accountId) return false;
     if (kind === "transfer")
@@ -1757,7 +1759,7 @@ export function AddSheet({
         accounts={
           picker === "target"
             ? accounts.filter((a) => a.id !== accountId)
-            : accounts
+            : openAccounts
         }
         users={users}
         currentUserId={me?.id}

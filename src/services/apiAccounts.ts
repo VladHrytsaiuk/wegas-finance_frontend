@@ -9,6 +9,8 @@ export interface StorageType {
   is_system: boolean;
 }
 
+export type AccountVisibility = "" | "sum" | "private";
+
 // 🔥 ПОВНИЙ ІНТЕРФЕЙС РАХУНКУ
 export interface Account {
   // Base Entity
@@ -54,6 +56,10 @@ export interface Account {
   /** Не входить у «Усього на рахунках». Поля немає — сервер ще не вміє. */
   out_of_total?: boolean;
   is_group?: boolean;
+  /** Що бачить решта родини: "" — усе, sum — рахунок і залишок, private — нічого. Поля немає — сервер ще не вміє. */
+  visibility?: AccountVisibility;
+  /** Чужий рахунок, операцій якого вам не показують. */
+  closed?: boolean;
   /** Кредитний ліміт; поля немає — сервер ще не вміє. */
   credit_limit?: number;
   /** До якого числа наступного місяця діє пільговий період; 31 — останній день, 0 — періоду немає. */
@@ -120,6 +126,9 @@ export const updateMobileAccountsOrderApi = async (accountIds: string[]) => {
 /** Рахувати гроші рахунку в загальній сумі чи ні. */
 export const setOutOfTotalApi = async (id: string, out: boolean) =>
   (await api.patch<Account>(`/accounts/${id}/total`, { out_of_total: out })).data;
+
+export const setAccountVisibilityApi = async (id: string, visibility: AccountVisibility) =>
+  (await api.patch<Account>(`/accounts/${id}/visibility`, { visibility })).data;
 
 export interface AccountCredit {
   limit: number;

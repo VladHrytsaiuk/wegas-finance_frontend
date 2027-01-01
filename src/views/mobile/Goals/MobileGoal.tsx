@@ -200,10 +200,10 @@ export default function MobileGoal() {
   const canPause =
     goal.status === "paused" || (goal.status === "active" && !stats.isCompleted);
   // Гроші на ціль — це переказ на її рахунок; банківський рахунок поповнює лише банк.
-  const topUpAccount = accounts.find((a) => !a.is_synced && !a.is_archived);
+  const topUpAccount = accounts.find((a) => !a.is_synced && !a.is_archived && !a.closed);
   const canTopUp = !!topUpAccount && !stats.isCompleted && !stats.isPaused;
   // Закрита ціль: гроші йдуть з її рахунку туди, звідки платитимуть за покупку.
-  const takeFrom = stats.isCompleted ? accounts.find((a) => !a.is_synced && !a.is_archived && (a.balance ?? 0) > 0) : undefined;
+  const takeFrom = stats.isCompleted ? accounts.find((a) => !a.is_synced && !a.is_archived && !a.closed && (a.balance ?? 0) > 0) : undefined;
   const take = () => {
     setParty(false);
     // Без цієї позначки ціль, з якої забрали гроші, знову вважалася б незібраною.

@@ -30,6 +30,7 @@ import { AddSheet } from "../AddSheet/AddSheet";
 import { emptyInitial, type Kind } from "../AddSheet/editState";
 import { ImportSheet } from "../Import/ImportSheet";
 import { dayText } from "../Loans/loans";
+import { ACCESS_NOTE } from "./access";
 import { AccountSheet } from "./AccountSheet";
 import { ActionButton, Actions, Body, DetailHero, Page, ProgressBar } from "../../../mobile/ui/Page";
 import { Empty } from "../../../mobile/ui/Empty";
@@ -81,7 +82,7 @@ export default function MobileAccount() {
     onError: () => toast.error("Не вдалося змінити рахунок. Спробуйте ще раз"),
   });
 
-  const isCredit = account?.type === "card" && !!(account as { credit_limit?: number }).credit_limit;
+  const isCredit = account?.type === "card" && !account.closed && !!(account as { credit_limit?: number }).credit_limit;
   const { data: credit } = useQuery({ queryKey: ["account", accountId, "credit"], queryFn: () => getAccountCreditApi(accountId!), enabled: isCredit });
 
   if (isLoading || !account) {
@@ -103,7 +104,7 @@ export default function MobileAccount() {
   const recent = recentTransactions.slice(0, 5);
   const hasMore = recentTransactions.length > 5;
   const bankLabel = account.bank_name === "other" ? "" : (findBank(banks, account.bank_name)?.name ?? account.bank_name);
-  const meta = [TYPE_LABEL[account.type] ?? "Рахунок", bankLabel, lastDigits, owner, account.is_archived && "в архіві"].filter(Boolean).join(" · ");
+  const meta = [TYPE_LABEL[account.type] ?? "Рахунок", bankLabel, lastDigits, owner, account.visibility && !account.closed && ACCESS_NOTE[account.visibility], account.is_archived && "в архіві"].filter(Boolean).join(" · ");
   const pct = linkedGoal && linkedGoal.target_amount > 0 ? Math.min(100, (linkedGoal.current_amount / linkedGoal.target_amount) * 100) : 0;
   const isSyncingNow = syncing || statusData.is_running;
   // Виписку читаємо від будь-якого банку: колонки незнайомої покаже сама людина.
@@ -122,6 +123,28 @@ export default function MobileAccount() {
       setSyncing(false);
     }
   };
+
+  const hero = (
+    <DetailHero
+      tile={<AccountTile account={account} size={48} />}
+      title={account.name}
+      meta={meta}
+      amount={formatMoney(account.balance, account.currency, language)}
+      balance
+      note={base !== undefined ? `≈ ${balanceText(formatMoney(base, currency, language, false))}` : undefined}
+    />
+  );
+
+  if (account.closed)
+    return (
+      <Page>
+        <NavBar backLabel="Рахунки" onBack={() => navigate("/accounts")} />
+        <Body>
+          {hero}
+          <Empty>{owner ? `${owner}: показано лише суму. Операцій цього рахунку ви не бачите.` : "Операцій цього рахунку ви не бачите."}</Empty>
+        </Body>
+      </Page>
+    );
 
   return (
     <Page>
@@ -165,14 +188,7 @@ export default function MobileAccount() {
         }
       />
       <Body>
-        <DetailHero
-          tile={<AccountTile account={account} size={48} />}
-          title={account.name}
-          meta={meta}
-          amount={formatMoney(account.balance, account.currency, language)}
-          balance
-          note={base !== undefined ? `≈ ${balanceText(formatMoney(base, currency, language, false))}` : undefined}
-        />
+        {hero}
 
         {account.is_archived ? (
           <Actions>
