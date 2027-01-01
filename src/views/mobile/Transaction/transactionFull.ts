@@ -10,5 +10,7 @@ export type TransactionFull = Transaction & {
   related_transaction?: { account_id?: string; amount: number } | null;
   user?: { id: string; name: string; avatar_url?: string; role_id?: string } | null;
   tags?: Tag[];
+  /** Скільки змін в історії; старий сервер цього не знає. */
+  edits?: number;
   asset?: Asset | null;
 };

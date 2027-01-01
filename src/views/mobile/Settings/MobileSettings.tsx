@@ -4,6 +4,7 @@ import {
   HiOutlineArrowDownTray,
   HiOutlineArrowRightOnRectangle,
   HiOutlineBell,
+  HiOutlineClock,
   HiOutlineCog6Tooth,
   HiOutlinePuzzlePiece,
   HiOutlineQuestionMarkCircle,
@@ -137,6 +138,12 @@ function MobileSettings() {
             to="/settings/export"
             leading={icon(<HiOutlineArrowDownTray size={18} />)}
             title="Експорт і резервна копія"
+            chevron
+          />
+          <Row
+            to="/settings/history"
+            leading={icon(<HiOutlineClock size={18} />)}
+            title="Історія змін"
             chevron
           />
           <Row

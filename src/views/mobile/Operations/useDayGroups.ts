@@ -15,7 +15,7 @@ export interface DayGroup {
   items: DisplayTransaction[];
 }
 
-function dayLabel(date: Date, locale: Locale) {
+export function dayLabel(date: Date, locale: Locale) {
   if (isToday(date)) return "Сьогодні";
   if (isYesterday(date)) return "Вчора";
   return format(date, isThisYear(date) ? "d MMMM" : "d MMMM yyyy", { locale });

@@ -96,6 +96,7 @@ const Phone = lazyPage(() => import("./views/mobile/Settings/MobilePhone"));
 const Security = lazyPage(() => import("./views/mobile/Settings/MobileSecurity"));
 const Categories = lazyPage(() => import("./views/mobile/Settings/MobileCategories"));
 const Tags = lazyPage(() => import("./views/mobile/Settings/MobileTags"));
+const History = lazyPage(() => import("./views/mobile/Settings/MobileHistory"));
 const Trash = lazyPage(() => import("./views/mobile/Settings/MobileTrash"));
 const Counterparties = lazyPage(() => import("./views/mobile/Settings/MobileCounterparties"));
 const FamilySettings = lazyPage(() => import("./views/mobile/Settings/MobileFamily"));
@@ -490,6 +491,10 @@ function AppRoutes() {
               <Route
                 path="categories"
                 element={withRouteSuspense(<Categories />)}
+              />
+              <Route
+                path="history"
+                element={withRouteSuspense(<History />)}
               />
               <Route
                 path="trash"

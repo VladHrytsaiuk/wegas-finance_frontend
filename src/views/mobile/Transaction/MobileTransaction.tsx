@@ -16,6 +16,7 @@ import {
   HiExclamationTriangle,
   HiOutlineArrowTopRightOnSquare,
   HiOutlineCamera,
+  HiOutlineClock,
   HiOutlineGift,
   HiOutlineListBullet,
   HiOutlineUser,
@@ -23,6 +24,7 @@ import {
 } from "react-icons/hi2";
 
 import type { TransactionFull } from "./transactionFull";
+import { HistorySheet } from "./HistorySheet";
 import { SurpriseSheet } from "./SurpriseSheet";
 import { surpriseDay, surpriseOf, surprisePeople, type Surprise } from "./surprise";
 import { useSettings } from "../../../context/SettingsContext";
@@ -234,6 +236,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
   const [repeating, setRepeating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [hiding, setHiding] = useState(false);
+  const [history, setHistory] = useState(false);
 
   const {
     data: tx,
@@ -791,6 +794,15 @@ export default function MobileTransaction({ id }: { id?: string }) {
               trailing={<Meta>{tx.user.name}</Meta>}
             />
           )}
+          {!!tx.edits && (
+            <Row
+              onClick={() => setHistory(true)}
+              leading={<Tile icon={<HiOutlineClock size={18} />} tint="gray" size={30} />}
+              title="Історія змін"
+              trailing={<Meta>{tx.edits}</Meta>}
+              chevron
+            />
+          )}
         </Group>
 
         {note && (
@@ -1012,6 +1024,7 @@ export default function MobileTransaction({ id }: { id?: string }) {
           title="Повторити"
         />
       )}
+      {history && <HistorySheet transaction={tx} onClose={() => setHistory(false)} />}
       {hiding && <SurpriseSheet people={toSurprise} value={surprise} busy={hide.isPending} onClose={() => setHiding(false)} onSave={(value) => hide.mutate(value)} />}
       {saving && <TemplateSheet initial={templateFromTransaction(tx, view.title)} onClose={() => setSaving(false)} />}
     </Page>
