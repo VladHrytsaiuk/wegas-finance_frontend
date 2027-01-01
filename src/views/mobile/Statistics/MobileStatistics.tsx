@@ -358,6 +358,7 @@ export default function MobileStatistics() {
           <Row to="/month" title="Підсумок місяця" chevron />
           <Row to="/year" title="Підсумок року" chevron />
           <Row to="/forecast" title="Прогноз залишку" chevron />
+          <Row to="/prices" title="Моя інфляція" chevron />
         </Group>
       )}
     </>
