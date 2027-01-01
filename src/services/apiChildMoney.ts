@@ -42,6 +42,8 @@ export interface MoneyRequest {
   given: number;
   answer: string;
   created_at: number;
+  /** Не порожньо — це винагорода за справу. */
+  chore_id?: string;
 }
 
 /** null — сервер ще старий і про гроші дитини не знає. */
@@ -65,3 +67,33 @@ export const askMoneyApi = (input: { amount: number; reason: string; account_id:
 export const cancelMoneyRequestApi = (id: string) => api.delete(`/money-requests/${id}`);
 export const giveMoneyApi = (id: string, input: { account_id: string; amount: number; answer: string }) => api.post(`/money-requests/${id}/give`, input);
 export const declineMoneyApi = (id: string, answer: string) => api.post(`/money-requests/${id}/decline`, { answer });
+
+export type ChoreRepeat = "" | "day" | "week";
+
+/** Справа дитини з винагородою. «Зроблено» чекає підтвердження так само, як прохання про гроші. */
+export interface Chore {
+  id: string;
+  user_id: string;
+  title: string;
+  amount: number;
+  currency: string;
+  repeat: ChoreRepeat;
+  next_date: string;
+  state: "open" | "waiting" | "later";
+  request_id?: string;
+  /** Останнього разу дорослий відповів «Ще не готово». */
+  not_yet: boolean;
+  answer?: string;
+}
+
+export interface ChoreInput {
+  child_id: string;
+  title: string;
+  amount: number;
+  repeat: ChoreRepeat;
+}
+
+export const getChoresApi = () => listOrNull<Chore>("/chores");
+export const saveChoreApi = (input: ChoreInput, id?: string) => (id ? api.put(`/chores/${id}`, input) : api.post("/chores", input));
+export const deleteChoreApi = (id: string) => api.delete(`/chores/${id}`);
+export const choreDoneApi = (id: string) => api.post(`/chores/${id}/done`);

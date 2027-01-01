@@ -62,10 +62,10 @@ export function useHasykTasks(receipts: number, language: string) {
     tasks.push({
       key: `ask-${request.id}`,
       icon: "money",
-      title: `${family.data?.find((u) => u.id === request.user_id)?.name ?? "Дитина"} просить гроші`,
+      title: `${family.data?.find((u) => u.id === request.user_id)?.name ?? "Дитина"}${request.chore_id ? ": справу зроблено" : " просить гроші"}`,
       text: request.reason || undefined,
       amount: short(request.amount, request.currency, language),
-      action: "Відповісти",
+      action: request.chore_id ? "Підтвердити" : "Відповісти",
       to: `/dashboard?ask=${request.id}`,
     });
   }

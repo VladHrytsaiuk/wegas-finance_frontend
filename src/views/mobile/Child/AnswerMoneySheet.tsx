@@ -31,6 +31,7 @@ export function AnswerMoneySheet({ request, onClose }: { request: MoneyRequest; 
   const account = accounts.find((a) => a.id === picked) ?? accounts[0];
   const give = useChildMoneyAction("Гроші передано", onClose);
   const decline = useChildMoneyAction("Відповідь надіслано", onClose);
+  const chore = !!request.chore_id;
   const busy = give.isPending || decline.isPending;
   const minor = parseMinor(amount);
   const name = users.find((u) => u.id === request.user_id)?.name ?? "Дитина";
@@ -40,7 +41,7 @@ export function AnswerMoneySheet({ request, onClose }: { request: MoneyRequest; 
     <Sheet
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`${name} просить ${money(request.amount)}`}
+      title={chore ? `${name}: справу зроблено` : `${name} просить ${money(request.amount)}`}
       footer={
         <PrimaryButton
           type="button"
@@ -53,7 +54,7 @@ export function AnswerMoneySheet({ request, onClose }: { request: MoneyRequest; 
     >
       <div>
         <Group>
-          {request.reason && <Row title="На що" trailing={<span>{request.reason}</span>} />}
+          {request.reason && <Row title={chore ? "Справа" : "На що"} trailing={<span>{request.reason}</span>} />}
           <Row
             title={`Дати, ${request.currency}`}
             trailing={<RowInput type="text" name="give-amount" autoComplete="off" inputMode="decimal" aria-label="Скільки дати" {...numberField(amount, setAmount)} />}
@@ -67,7 +68,7 @@ export function AnswerMoneySheet({ request, onClose }: { request: MoneyRequest; 
         {account?.is_synced && <Footnote>Операції цього рахунку завантажує банк, тож переказ зробіть у банку. Тут гроші зʼявляться на рахунку дитини.</Footnote>}
       </div>
       <Group>
-        <Row onClick={busy ? undefined : () => decline.mutate(() => declineMoneyApi(request.id, answer.trim()))} title={<span style={{ color: "var(--m-danger)" }}>Цього разу ні</span>} />
+        <Row onClick={busy ? undefined : () => decline.mutate(() => declineMoneyApi(request.id, answer.trim()))} title={<span style={{ color: "var(--m-danger)" }}>{chore ? "Ще не готово" : "Цього разу ні"}</span>} />
       </Group>
       <AccountPicker open={picking} onOpenChange={setPicking} title="Звідки" accounts={accounts} users={users} currentUserId={user?.id} value={account?.id ?? ""} onSelect={setPicked} language={language} />
     </Sheet>
