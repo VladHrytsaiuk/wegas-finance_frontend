@@ -158,7 +158,7 @@ export default function InvestOverview() {
       trailing={<CurrencySwitch />}
       side={[
         data.attention.length > 0 && (
-          <Section key="attention" title="Зверніть увагу">
+          <Section key="attention" title="Зверніть увагу" action={<SectionAction to="/investments/advice">Усі поради</SectionAction>}>
             <AttentionList items={data.attention} />
           </Section>
         ),

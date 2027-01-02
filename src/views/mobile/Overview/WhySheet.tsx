@@ -76,6 +76,12 @@ export function WhySheet({ open, onOpenChange, title, why, name = "Звідки 
           </Group>
         </Section>
       )}
+      {why.notes?.filter((n) => n.text).map((n) => (
+        <Words key={n.title}>
+          <strong>{n.title}</strong>
+          <span>{n.text}</span>
+        </Words>
+      ))}
       {operations.length > 0 && (
         // Операція відкривається на своєму місці: панель поверх неї зайва.
         <div onClick={(e) => (e.target as HTMLElement).closest("a") && onOpenChange(false)}>

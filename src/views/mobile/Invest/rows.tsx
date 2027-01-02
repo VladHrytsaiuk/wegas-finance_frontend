@@ -9,6 +9,7 @@ import { Amount, Group, Meta, Row } from "../../../mobile/ui/Group";
 import { exact, monthText, PAYOUT_NAME, quantity, shortDay } from "./format";
 import { OperationTile } from "./parts";
 import { useSaveInvestSettings } from "./useInvest";
+import { target } from "./target";
 
 // Рядки, спільні для кількох екранів: операція, виплата, підказка.
 
@@ -202,34 +203,6 @@ const HintList = styled.ul`
   padding: 0;
   list-style: none;
 `;
-
-/** Куди веде підказка. */
-const target = (action: string) => {
-  const [name, id] = action.split(":");
-  const base = "/investments";
-  switch (name) {
-    case "payouts":
-      return `${base}/payouts`;
-    case "import":
-      return `${base}/sources/${id}`;
-    case "connections":
-      return `${base}/sources`;
-    case "problems":
-      return `${base}/operations?problems=1`;
-    case "link":
-      return `${base}/operations/${id}`;
-    case "tax":
-      return `${base}/taxes?year=${id}`;
-    case "quotes":
-      return `${base}/settings`;
-    case "plan":
-      return `${base}/plan`;
-    case "instrument":
-      return `${base}/portfolio/${id}`;
-    default:
-      return `${base}/analytics`;
-  }
-};
 
 /** Що потребує уваги: важливе — з трикутником, поради можна сховати назавжди. */
 export function AttentionList({ items }: { items: InvestAttention[] }) {

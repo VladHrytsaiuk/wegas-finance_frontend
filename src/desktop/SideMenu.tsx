@@ -262,6 +262,7 @@ const INVESTMENTS: typeof FINANCE = [
     items: [
       { to: "/investments/goals", label: "Цілі", icon: <HiOutlineFlag /> },
       { to: "/investments/plan", label: "Що докупити", icon: <HiOutlineAdjustmentsHorizontal /> },
+      { to: "/investments/advice", label: "Поради", icon: <HiOutlineLightBulb /> },
     ],
   },
   {

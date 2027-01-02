@@ -18,6 +18,7 @@ const Operation = lazyPage(() => import("../views/mobile/Invest/InvestOperation"
 const Payouts = lazyPage(() => import("../views/mobile/Invest/InvestPayouts"));
 const Analytics = lazyPage(() => import("../views/mobile/Invest/InvestAnalytics"));
 const Plan = lazyPage(() => import("../views/mobile/Invest/InvestPlan"));
+const Advice = lazyPage(() => import("../views/mobile/Invest/InvestAdvice"));
 const Goals = lazyPage(() => import("../views/mobile/Invest/InvestGoals"));
 const Goal = lazyPage(() => import("../views/mobile/Invest/InvestGoal"));
 const Taxes = lazyPage(() => import("../views/mobile/Invest/InvestTaxes"));
@@ -37,6 +38,7 @@ const SCREENS: Record<string, Preloadable[]> = {
   payouts: [Payouts],
   analytics: [Analytics],
   plan: [Plan],
+  advice: [Advice],
   goals: [Goals, Goal],
   taxes: [Taxes],
   sources: [Sources, Import],
@@ -69,6 +71,7 @@ export const InvestOverviewPage = board(Overview);
 export const InvestPayoutsPage = board(Payouts);
 export const InvestAnalyticsPage = board(Analytics);
 export const InvestPlanPage = board(Plan);
+export const InvestAdvicePage = board(Advice);
 export const InvestTaxesPage = board(Taxes);
 export const InvestTaxRulesPage = board(TaxRules);
 export const InvestSettingsPage = board(Settings);

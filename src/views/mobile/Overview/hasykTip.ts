@@ -41,6 +41,8 @@ export interface HasykWhy {
   text: string;
   facts: [string, string][];
   operations?: TransactionListItem[];
+  /** Пояснення з власним заголовком: ризики, кому підходить. */
+  notes?: { title: string; text: string }[];
   /** Товари, підписки чи магазини, з яких складається порада. */
   lines?: { title: string; items: { title: string; subtitle?: string; value: string }[] };
 }

@@ -72,6 +72,7 @@ import {
   InvestOverviewPage,
   InvestPayoutsPage,
   InvestPlanPage,
+  InvestAdvicePage,
   InvestPortfolioPage,
   InvestSettingsPage,
   InvestSourcesPage,
@@ -473,6 +474,7 @@ function AppRoutes() {
               <Route path="payouts" element={withRouteSuspense(<InvestPayoutsPage />)} />
               <Route path="analytics" element={withRouteSuspense(<InvestAnalyticsPage />)} />
               <Route path="plan" element={withRouteSuspense(<InvestPlanPage />)} />
+              <Route path="advice" element={withRouteSuspense(<InvestAdvicePage />)} />
               <Route path="goals" element={withRouteSuspense(<InvestGoalsPage />)} />
               <Route path="goals/:id" element={withRouteSuspense(<InvestGoalsPage />)} />
               <Route path="taxes" element={withRouteSuspense(<InvestTaxesPage />)} />

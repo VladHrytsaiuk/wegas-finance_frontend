@@ -112,6 +112,40 @@ export interface InvestAttention {
   action: string;
 }
 
+/** Число з розрахунку поради: вигляд і «око» — справа застосунку. */
+export interface InvestFact {
+  label: string;
+  kind: "money" | "percent" | "day";
+  value: string;
+  currency: string;
+  note: string;
+}
+
+export interface InvestAdvice {
+  key: string;
+  kind: string;
+  group: "portfolio" | "idea";
+  /** Для ідей: вид активу. */
+  class: AssetClass | "";
+  title: string;
+  short: string;
+  text: string;
+  risk: string;
+  fits: string;
+  value: InvestFact | null;
+  facts: InvestFact[];
+  lines_title: string;
+  lines: InvestFact[];
+  action: string;
+}
+
+export interface InvestAdviceList {
+  currency: InvestCurrency;
+  items: InvestAdvice[];
+  hidden: string[];
+  empty: boolean;
+}
+
 export interface InvestFreeMoney {
   cash: Num;
   expenses: Num;
@@ -723,7 +757,7 @@ export interface InvestSettings {
 }
 
 export type InvestSettingsInput = Partial<
-  Omit<InvestSettings, "has_quote_key" | "telegram_linked"> & { quote_key: string; dismiss_hint: string }
+  Omit<InvestSettings, "has_quote_key" | "telegram_linked"> & { quote_key: string; dismiss_hint: string; show_hints: string[] }
 >;
 
 export interface InvestHistoryItem {
@@ -796,6 +830,7 @@ export const saveInvestGoalApi = (id: string | undefined, data: InvestGoalInput)
   send<InvestGoal>(id ? "put" : "post", id ? `/invest/goals/${id}` : "/invest/goals", data);
 export const deleteInvestGoalApi = (id: string) => send<void>("delete", `/invest/goals/${id}`);
 export const getPlanApi = (currency: InvestCurrency, fresh: Num) => get<InvestPlan>("/invest/plan", { currency, fresh: fresh || undefined });
+export const getInvestAdviceApi = (currency: InvestCurrency) => get<InvestAdviceList>("/invest/advice", { currency });
 export const saveTargetsApi = (rows: { class: string; share: Num }[]) => send<void>("put", "/invest/targets", { rows });
 export const saveRiskApi = (answers: number[], use_targets: boolean) =>
   send<{ profile: RiskProfile["code"] }>("put", "/invest/risk", { answers, use_targets });

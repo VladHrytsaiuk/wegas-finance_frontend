@@ -8,6 +8,7 @@ import {
   getCalendarApi,
   getConnectionsApi,
   getImportsApi,
+  getInvestAdviceApi,
   getInstrumentApi,
   getInstrumentsApi,
   getInvestGoalsApi,
@@ -57,7 +58,7 @@ export function useSaveInvestSettings() {
     onMutate: (input: InvestSettingsInput) => {
       const before = client.getQueryData<InvestSettings>(["invest", "settings"]);
       // Ключ і сховані підказки в налаштуваннях не лежать: решту показуємо одразу.
-      const change = { ...input, quote_key: undefined, dismiss_hint: undefined };
+      const change = { ...input, quote_key: undefined, dismiss_hint: undefined, show_hints: undefined };
       if (before) client.setQueryData(["invest", "settings"], { ...before, ...change });
       return { before };
     },
@@ -105,6 +106,7 @@ export const useOverview = () => useIn("overview", getOverviewApi);
 export const usePortfolio = () => useIn("portfolio", getPortfolioApi);
 export const useAnalytics = () => useIn("analytics", getAnalyticsApi);
 export const useCalendar = () => useIn("calendar", getCalendarApi);
+export const useInvestAdvice = () => useIn("advice", getInvestAdviceApi);
 export const usePlan = (fresh: string) => useIn("plan", (currency) => getPlanApi(currency, fresh), [fresh]);
 
 export function useInstrumentCard(id: string) {

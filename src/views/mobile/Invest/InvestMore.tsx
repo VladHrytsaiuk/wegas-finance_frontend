@@ -6,6 +6,7 @@ import {
   HiOutlineChartPie,
   HiOutlineCog6Tooth,
   HiOutlineFlag,
+  HiOutlineLightBulb,
   HiOutlineReceiptPercent,
   HiOutlineScale,
 } from "react-icons/hi2";
@@ -55,6 +56,7 @@ export default function InvestMore() {
           icon: <HiOutlineScale size={18} />,
           detail: overview?.free && Number(overview.free.free) > 0 ? `вільно ${money(overview.free.free, "UAH")}` : undefined,
         },
+        { to: "/investments/advice", label: "Поради", icon: <HiOutlineLightBulb size={18} /> },
       ],
     },
     {

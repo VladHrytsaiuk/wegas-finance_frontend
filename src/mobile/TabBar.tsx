@@ -40,7 +40,7 @@ const MORE_SECTIONS = [
   "/settings",
   "/admin",
 ];
-const INVEST_MORE = ["more", "payouts", "analytics", "plan", "goals", "taxes", "sources", "settings"].map((name) => `/investments/${name}`);
+const INVEST_MORE = ["more", "payouts", "analytics", "plan", "advice", "goals", "taxes", "sources", "settings"].map((name) => `/investments/${name}`);
 
 const Bar = styled.nav`
   position: fixed;
