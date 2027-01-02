@@ -7,7 +7,7 @@ import { BoardFrame, PaneColumn, Scroller, Split } from "./ListDetail";
 import { usePane } from "./pane";
 
 /** Розділи з блоків, а не зі списку й запису поруч. */
-const BOARDS = new Set(["", "dashboard", "statistics", "templates", "payments", "reminders", "week", "month", "year", "forecast", "prices", "investments"]);
+const BOARDS = new Set(["", "dashboard", "statistics", "templates", "payments", "reminders", "week", "month", "year", "forecast", "prices", "advice", "investments"]);
 
 /** Обриси екрана, файл якого ще вантажиться, у розкладці цього розділу. */
 export function ScreenFallback() {

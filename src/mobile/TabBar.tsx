@@ -30,6 +30,7 @@ const MORE_SECTIONS = [
   "/assets",
   "/loans",
   "/prices",
+  "/advice",
   "/forecast",
   "/reminders",
   "/templates",

@@ -15,9 +15,8 @@ function read(): string[] {
 }
 let hidden = read();
 
-export function hideTip(key: string) {
-  if (hidden.includes(key)) return;
-  hidden = [...hidden, key].slice(-60);
+function save(next: string[]) {
+  hidden = next;
   try {
     localStorage.setItem(STORAGE, JSON.stringify(hidden));
   } catch {
@@ -25,6 +24,12 @@ export function hideTip(key: string) {
   }
   listeners.forEach((listener) => listener());
 }
+
+export function hideTip(key: string) {
+  if (!hidden.includes(key)) save([...hidden, key].slice(-60));
+}
+
+export const showTips = (keys: string[]) => save(hidden.filter((key) => !keys.includes(key)));
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

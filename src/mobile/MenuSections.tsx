@@ -12,6 +12,7 @@ import {
   HiOutlineCube,
   HiOutlineFlag,
   HiOutlineGift,
+  HiOutlineLightBulb,
   HiOutlineBanknotes,
   HiOutlineUsers,
 } from "react-icons/hi2";
@@ -33,6 +34,7 @@ const SECTIONS: { caption?: string; items: { to: string; label: string; icon: Re
       { to: "/statistics", label: "Статистика", icon: <HiOutlineChartBar size={18} /> },
       { to: "/budgets", label: "Бюджети", icon: <HiOutlineChartPie size={18} /> },
       { to: "/payments", label: "Платежі", icon: <HiOutlineCalendarDays size={18} /> },
+      { to: "/advice", label: "Поради", icon: <HiOutlineLightBulb size={18} /> },
       { to: "/templates", label: "Шаблони", icon: <HiOutlineBookmark size={18} /> },
     ],
   },

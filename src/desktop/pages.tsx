@@ -44,6 +44,7 @@ const Month = lazyPage(() => import("../views/mobile/Recap/MobileMonth"));
 const Year = lazyPage(() => import("../views/mobile/Recap/MobileYear"));
 const Forecast = lazyPage(() => import("../views/mobile/Forecast/MobileForecast"));
 const Prices = lazyPage(() => import("../views/mobile/Prices/MobilePrices"));
+const Advice = lazyPage(() => import("../views/mobile/Advice/MobileAdvice"));
 const Reminders = lazyPage(() => import("../views/mobile/Reminders/MobileReminders"));
 const Shopping = lazyPage(() => import("../views/mobile/Shopping/MobileShopping"));
 const ShoppingList = lazyPage(() => import("../views/mobile/Shopping/MobileShoppingList"));
@@ -79,6 +80,7 @@ const SCREENS: Record<string, (isMobile: boolean) => Preloadable[]> = {
   year: () => [Year],
   forecast: () => [Forecast],
   prices: () => [Prices],
+  advice: () => [Advice],
   shopping: () => [Shopping, ShoppingList],
   wishlist: () => [Wishlist, WishlistItems],
   utility: () => [Utility, Meter],
@@ -203,6 +205,14 @@ export function PricesPage() {
   return (
     <BoardPage>
       <Prices />
+    </BoardPage>
+  );
+}
+
+export function AdvicePage() {
+  return (
+    <BoardPage>
+      <Advice />
     </BoardPage>
   );
 }

@@ -41,6 +41,8 @@ export interface HasykWhy {
   text: string;
   facts: [string, string][];
   operations?: TransactionListItem[];
+  /** Товари, підписки чи магазини, з яких складається порада. */
+  lines?: { title: string; items: { title: string; subtitle?: string; value: string }[] };
 }
 
 type Data = ReturnType<typeof useMobileOverview>;

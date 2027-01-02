@@ -33,9 +33,13 @@ interface WhySheetProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   why: HasykWhy;
+  name?: string;
+  /** Що з цим зробити; без дії — «Зрозуміло». */
+  action?: { label: string; onClick: () => void };
+  onHide?: () => void;
 }
 
-export function WhySheet({ open, onOpenChange, title, why }: WhySheetProps) {
+export function WhySheet({ open, onOpenChange, title, why, name = "Звідки це?", action, onHide }: WhySheetProps) {
   const categories = useCategories();
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
   const operations = why.operations ?? [];
@@ -43,11 +47,12 @@ export function WhySheet({ open, onOpenChange, title, why }: WhySheetProps) {
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title="Звідки це?"
-      hideCancel
+      title={name}
+      hideCancel={!action}
+      cancelLabel="Закрити"
       footer={
-        <PrimaryButton type="button" onClick={() => onOpenChange(false)}>
-          Зрозуміло
+        <PrimaryButton type="button" onClick={action?.onClick ?? (() => onOpenChange(false))}>
+          {action?.label ?? "Зрозуміло"}
         </PrimaryButton>
       }
     >
@@ -55,11 +60,22 @@ export function WhySheet({ open, onOpenChange, title, why }: WhySheetProps) {
         <strong>{title}</strong>
         <span>{why.text}</span>
       </Words>
-      <Group>
-        {why.facts.filter(([, value]) => value).map(([label, value]) => (
-          <Row key={label} title={label} trailing={<Amount>{value}</Amount>} />
-        ))}
-      </Group>
+      {why.facts.length > 0 && (
+        <Group>
+          {why.facts.filter(([, value]) => value).map(([label, value]) => (
+            <Row key={label} title={label} trailing={<Amount>{value}</Amount>} />
+          ))}
+        </Group>
+      )}
+      {!!why.lines?.items.length && (
+        <Section title={why.lines.title}>
+          <Group>
+            {why.lines.items.map((l, i) => (
+              <Row key={i} title={l.title} subtitle={l.subtitle} wrapSubtitle trailing={<Amount>{l.value}</Amount>} />
+            ))}
+          </Group>
+        </Section>
+      )}
       {operations.length > 0 && (
         // Операція відкривається на своєму місці: панель поверх неї зайва.
         <div onClick={(e) => (e.target as HTMLElement).closest("a") && onOpenChange(false)}>
@@ -71,6 +87,11 @@ export function WhySheet({ open, onOpenChange, title, why }: WhySheetProps) {
             </Group>
           </Section>
         </div>
+      )}
+      {onHide && (
+        <Group>
+          <Row onClick={onHide} title="Сховати пораду" />
+        </Group>
       )}
     </Sheet>
   );

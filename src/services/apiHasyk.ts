@@ -35,6 +35,45 @@ export interface HasykServerTip {
   operations: TransactionListItem[];
 }
 
+/** Рядок поради: товар у двох магазинах, підписка чи магазин із дрібними покупками. */
+export interface AdviceLine {
+  title: string;
+  from?: string;
+  to?: string;
+  date?: string;
+  repeat?: TemplateRepeat;
+  unit?: string;
+  count?: number;
+  amount: number;
+  usual: number;
+  save: number;
+}
+
+/**
+ * Порада про звички. amount, usual і count: over — ліміт і середні витрати; grown — на місяць
+ * тепер і раніше, покупок за три місяці; small — разом за 30 днів, межа дрібної й скільки їх;
+ * subscriptions — на рік; fees — за три місяці; loan — скільки внести. save — на місяць,
+ * а в кредиту — на скільки менша переплата.
+ */
+export interface Advice {
+  kind: "over" | "grown" | "cheaper" | "small" | "subscriptions" | "fees" | "loan";
+  key: string;
+  ref_id: string;
+  name: string;
+  amount: number;
+  usual: number;
+  save: number;
+  currency: string;
+  count?: number;
+  count_usual?: number;
+  from?: string;
+  to?: string;
+  /** На категорію вже є ліміт. */
+  limited?: boolean;
+  lines: AdviceLine[];
+  operations: TransactionListItem[];
+}
+
 export interface HasykWeekCategory {
   id: string;
   name: string;
@@ -128,6 +167,7 @@ async function known<T>(path: string, owner?: string, span?: Record<string, stri
 }
 
 export const getHasykTipsApi = (owner?: string) => known<HasykServerTip[]>("/hasyk/tips", owner);
+export const getAdviceApi = (owner?: string) => known<Advice[]>("/hasyk/advice", owner);
 export const getHasykWeekApi = (owner?: string) => known<HasykWeek>("/hasyk/week", owner);
 /** Без місяця чи року — останній завершений. */
 export const getHasykMonthApi = (owner?: string, month?: string) => known<HasykMonth>("/hasyk/month", owner, { month });

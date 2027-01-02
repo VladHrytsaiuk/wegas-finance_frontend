@@ -31,21 +31,23 @@ interface BudgetSheetProps {
   onClose: () => void;
   /** Ліміт, який змінюють; без нього — новий. */
   budget?: Budget;
+  /** З чого почати новий ліміт: категорія й сума. */
+  start?: { categoryId: string; amount: number };
   budgets: Budget[];
   personal: boolean;
 }
 
-export function BudgetSheet({ onClose, budget, budgets, personal }: BudgetSheetProps) {
+export function BudgetSheet({ onClose, budget, start, budgets, personal }: BudgetSheetProps) {
   const queryClient = useQueryClient();
   const { currency: baseCurrency, language } = useSettings();
   const { role } = useUserRole();
   const categories = useCategories();
   const { supported } = useBudgetDay();
-  const [ids, setIds] = useState(budget?.category_ids ?? []);
+  const [ids, setIds] = useState(budget?.category_ids ?? (start ? [start.categoryId] : []));
   const [period, setPeriod] = useState<BudgetPeriod>(budget?.period ?? "month");
   const [rollover, setRollover] = useState(budget?.rollover ?? false);
   const [name, setName] = useState(budget?.name ?? "");
-  const [amount, setAmount] = useState(budget ? moneyInput(budget.amount) : "");
+  const [amount, setAmount] = useState(budget ? moneyInput(budget.amount) : start ? moneyInput(start.amount) : "");
   const [picking, setPicking] = useState(false);
   const [tried, setTried] = useState(false);
 
@@ -76,6 +78,7 @@ export function BudgetSheet({ onClose, budget, budgets, personal }: BudgetSheetP
       return current ? updateBudgetApi({ id: current.id, ...input }) : createBudgetApi({ ...input, personal });
     },
     onSuccess: async () => {
+      void queryClient.invalidateQueries({ queryKey: ["stats", "hasyk"] }); // поради знають про ліміти
       await queryClient.invalidateQueries({ queryKey: ["stats", "budgets"] });
       toast.success(current ? "Ліміт змінено" : "Ліміт додано");
       onClose();
