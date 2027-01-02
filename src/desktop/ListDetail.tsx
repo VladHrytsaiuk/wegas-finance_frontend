@@ -75,6 +75,9 @@ const remember = (base: string, filled: boolean) => {
   if (known[base] !== filled) localStorage.setItem(KNOWN, JSON.stringify({ ...known, [base]: filled }));
 };
 
+/** Рядки, що ведуть в окремий розділ, а не до запису: самі їх не відкриваємо. */
+const INNER = /\/(analytics|books)$/;
+
 /** Скільки чекаємо на перший рядок, перш ніж визнати список порожнім. */
 const EMPTY_AFTER = 700;
 
@@ -100,7 +103,7 @@ export function ListDetail({ base, list, detail, deep }: ListDetailProps) {
     const openFirst = () => {
       const first = [...node.querySelectorAll<HTMLAnchorElement>("a[data-row]")]
         .map((a) => new URL(a.href).pathname)
-        .find((path) => path.startsWith(`${base}/`) && !path.endsWith("/analytics"));
+        .find((path) => path.startsWith(`${base}/`) && !INNER.test(path));
       if (!first) return false;
       // Щойно закритий запис могли видалити: чекаємо, доки список оновиться.
       if (first === lastOpened.current && queryClient.isFetching() > 0) return false;
