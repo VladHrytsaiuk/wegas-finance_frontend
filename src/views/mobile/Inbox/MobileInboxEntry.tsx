@@ -23,6 +23,7 @@ import {
   selectInboxAccountApi,
 } from "../../../services/apiInbox";
 import { getCategoriesApi } from "../../../services/apiCategories";
+import { useHasTrash } from "../../../hooks/useHasTrash";
 import { getAccountsApi } from "../../../services/apiAccounts";
 import { getTransactionsApi, unlinkReceiptSourceApi } from "../../../services/apiTransactions";
 import type { Transaction } from "../../../types";
@@ -199,6 +200,7 @@ function Entry({ inboxId }: { inboxId: string }) {
     enabled: entry?.total != null && entry.status !== "linked",
   });
   const { data: accounts = [] } = useQuery({ queryKey: ["accounts"], queryFn: getAccountsApi });
+  const hasTrash = useHasTrash();
   const { data: queue } = useQuery({
     queryKey: ["inbox", "mobile-pending"],
     queryFn: () => getInboxApi({ status: [...PENDING_INBOX_STATUSES], limit: 100 }),
@@ -375,7 +377,7 @@ function Entry({ inboxId }: { inboxId: string }) {
                 {
                   label: "Видалити чек",
                   destructive: true,
-                  confirm: "Видалити чек? 30 днів його можна буде повернути з кошика в налаштуваннях.",
+                  confirm: hasTrash ? "Видалити чек? 30 днів його можна буде повернути з кошика в налаштуваннях." : "Видалити чек назавжди?",
                   onSelect: () => remove.mutate(),
                 },
               ]}

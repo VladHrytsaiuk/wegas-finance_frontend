@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import styled from "styled-components";
 
+import { useHasTrash } from "../../../hooks/useHasTrash";
 import { ConfirmSheet } from "../../../mobile/ui/ConfirmSheet";
 import { Hasyk } from "../../../mobile/ui/Hasyk";
 import { deleteIcon } from "../../../mobile/ui/menuIcons";
@@ -53,6 +54,7 @@ const Words = styled.p`
 export function LetterSheet({ item, onClose }: { item: ReminderItem; onClose: () => void }) {
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState(false);
+  const hasTrash = useHasTrash();
   const came = letterCame(item);
 
   const remove = useMutation({
@@ -87,7 +89,7 @@ export function LetterSheet({ item, onClose }: { item: ReminderItem; onClose: ()
       <ConfirmSheet
         open={asking}
         onOpenChange={(open) => !open && setAsking(false)}
-        message="Видалити лист? 30 днів його можна буде повернути з кошика в налаштуваннях."
+        message={hasTrash ? "Видалити лист? 30 днів його можна буде повернути з кошика в налаштуваннях." : "Видалити лист назавжди?"}
         actions={[{ label: "Видалити лист", destructive: true, onSelect: () => remove.mutate() }]}
       />
     </Sheet>

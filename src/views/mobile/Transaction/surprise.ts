@@ -1,7 +1,8 @@
 import { addDays, format } from "date-fns";
 import { uk } from "date-fns/locale";
 
-import type { Account, User } from "../../../types";
+import type { Account } from "../../../services/apiAccounts";
+import type { User } from "../../../types";
 
 // Подарунок до дати: вибрані люди бачать суму витрати й «Сюрприз», а решту — у вибраний день.
 
@@ -28,9 +29,12 @@ export const surpriseOf = (tx: Kept): Surprise | null =>
     ? { people: tx.surprise_for.split(","), until: tx.surprise_until }
     : null;
 
-/** Від кого можна сховати: власник рахунку однаково побачить покупку в банку. */
-export const surprisePeople = <T extends Pick<User, "id">>(users: T[], myId?: string, account?: Pick<Account, "user_id">) =>
-  users.filter((u) => u.id !== myId && u.id !== account?.user_id);
+/**
+ * Від кого можна сховати: власник рахунку однаково побачить покупку в банку.
+ * Старий сервер сюрпризів не вміє і показав би подарунок усім: його видно з того, що в рахунку немає поля visibility.
+ */
+export const surprisePeople = <T extends Pick<User, "id">>(users: T[], myId?: string, account?: Pick<Account, "user_id" | "visibility">) =>
+  account?.visibility === undefined ? [] : users.filter((u) => u.id !== myId && u.id !== account.user_id);
 
 /** «14 лютого», а для іншого року «14 лютого 2028». */
 export const surpriseDay = (until: string) => {
